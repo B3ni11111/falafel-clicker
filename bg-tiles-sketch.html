@@ -1,0 +1,8 @@
+<!doctype html><meta charset="utf-8"><title>סקיצה: רקעי בניינים, גרסה 4</title>
+<body style="margin:0;background:#2a2016;color:#eee;font:15px sans-serif;padding:16px">
+<p>גרסה 4 (כמו שנכנס למשחק): נוצר מ-js/rowbg.js. מוצג פי 2.</p><div id="out"></div>
+<script src="js/rowbg.js"></script>
+<script>
+const names = { scoop: 'כף פלאפל', tongs: 'מלקחיים', chipser: 'צ'יפסר: שמן עמוק' };
+setTimeout(function () { ROWBG.build(function () { ROWBG.ids.forEach(function (id) { const c = ROWBG.make(id); c.style.cssText = 'width:' + c.width * 2 + 'px;image-rendering:pixelated;display:block;margin-bottom:14px'; const d = document.createElement('div'); d.textContent = names[id]; document.getElementById('out').append(d, c); }); }); }, 300);
+</script></body>

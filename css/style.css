@@ -1,0 +1,1032 @@
+/* ============================================================
+   פלאפל קליקר – עיצוב "בסטה מלוכלכת"
+   ============================================================ */
+:root {
+  --ink: #2a1d14;
+  --paper: #efe3c0;
+  --dim: #b8a77c;
+  --mustard: #e0a82e;
+  --chili: #c23b22;
+  --pickle: #7a8f2a;
+  --wood-1: #6b4a2b;
+  --wood-2: #563a21;
+  --wood-3: #3d2916;
+  --tile: #cdbf93;
+  --grout: #8f8465;
+  --night: #17110b;
+
+  /* מרקם לכלוך (רעש) */
+  --grime: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='260' height='260'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .17  0 0 0 0 .1  0 0 0 0 .03  0 0 0 .55 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+
+  --font-title: 'Rubik Dirt', 'Secular One', 'Rubik', sans-serif;
+  --font-body: 'Rubik', system-ui, 'Segoe UI', Arial, sans-serif;
+}
+
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+
+html, body { height: 100%; margin: 0; }
+body {
+  font-family: var(--font-body);
+  color: var(--paper);
+  background: var(--night);
+  overflow: hidden;
+  -webkit-user-select: none;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+}
+button { font-family: inherit; color: inherit; }
+
+/* בזמן שהציורים האמיתיים נטענים (ב-game.js, loadArt) לא מציגים את הגרסה הזמנית שלהם. אחרי 3 שניות מציגים בכל מקרה, גם אם משהו נתקע. */
+body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
+@keyframes revealApp { to { visibility: visible; } }
+
+#app {
+  position: relative; z-index: 1;
+  height: 100vh; height: 100dvh;
+  display: grid;
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-columns: minmax(0, 1fr);            /* בלי זה הטקסט של החדשות (nowrap) מרחיב את כל הדף מעבר למסך */
+}
+
+/* ---------- סרגל עליון ---------- */
+#topbar {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  padding: 6px 16px;
+  background: var(--grime), linear-gradient(#4a3420, #2d1f11);
+  border-bottom: 4px solid #120d07;
+  box-shadow: 0 3px 0 rgba(255, 220, 150, .08) inset;
+}
+.logo {
+  margin: 0;
+  font-family: var(--font-title);
+  font-weight: 400;
+  font-size: clamp(22px, 3.2vw, 34px);
+  color: var(--mustard);
+  letter-spacing: .5px;
+  text-shadow: 2px 2px 0 #000, 0 0 14px rgba(224, 168, 46, .35);
+}
+.top-actions { display: flex; gap: 8px; }
+.btn {
+  cursor: pointer;
+  padding: 5px 14px;
+  font-size: 14px; font-weight: 500;
+  background: linear-gradient(#e6d7a6, #c9b782);
+  color: var(--ink);
+  border: 2px solid #3a2a18;
+  border-radius: 4px;
+  box-shadow: 0 2px 0 #3a2a18;
+  transition: transform .06s, box-shadow .06s;
+}
+.btn:hover { background: linear-gradient(#f0e2b2, #d6c48d); }
+.btn:active { transform: translateY(2px); box-shadow: 0 0 0 #3a2a18; }
+.btn.danger { background: linear-gradient(#d9805f, #b5543a); color: #fff3e0; }
+
+/* ---------- חדשות הבסטה ---------- */
+#ticker {                                         /* החדשות בתוך הסרגל העליון: פלאפל קליקר (ימין), חדשות הבסטה והטקסט באמצע, והכפתורים בצד שמאל */
+  flex: 1; min-width: 0; display: flex; align-items: stretch; gap: 0;
+  height: 32px; overflow: hidden; border-radius: 5px;
+  background: #0f0b07;
+  border: 2px solid #000;
+  font-size: 15px;
+}
+.ticker-tag {
+  flex: none; display: flex; align-items: center;
+  padding: 0 14px;
+  background: var(--chili); color: #fff2d6;
+  font-weight: 700; font-size: 13px; letter-spacing: .3px;
+}
+.ticker-text {
+  flex: 1; min-width: 0; display: flex; align-items: center;
+  padding: 0 14px;
+  color: #ffcf5c;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  text-shadow: 0 0 8px rgba(255, 190, 60, .35);
+}
+.ticker-text.in { animation: tickIn .6s ease-out; }
+@keyframes tickIn {
+  from { opacity: 0; transform: translateY(60%); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* ---------- שלוש העמודות ---------- */
+#layout {
+  display: grid;
+  /* עם dir=rtl: העמודה הראשונה היא מימין. להפוך – החלף את סדר השמות בשורה למטה. */
+  grid-template-areas: "main center store";
+  grid-template-columns: minmax(300px, 31%) minmax(0, 1fr) minmax(225px, 19%);        /* החנות צרה: 75% מהרוחב הקודם */
+  min-height: 0;
+}
+#main   { grid-area: main; }
+#center { grid-area: center; }
+#store  { grid-area: store; }
+
+.panel { position: relative; min-height: 0; overflow: hidden; display: flex; flex-direction: column; }
+.scroll { overflow-y: auto; overflow-x: hidden; min-height: 0; }
+.scroll::-webkit-scrollbar { width: 10px; }
+.scroll::-webkit-scrollbar-thumb { background: #5a4228; border-radius: 5px; border: 2px solid #1f160c; }
+.scroll::-webkit-scrollbar-track { background: #1f160c; }
+
+/* ---------- עמודה 1: הפלאפל ---------- */
+#main {
+  padding: 10px 12px 0;
+  gap: 8px;
+  background:
+    radial-gradient(ellipse at 50% 38%, rgba(255, 190, 90, .18), transparent 62%),
+    var(--grime),
+    linear-gradient(#3b2c1b, #281c10);
+  border-inline-end: 6px solid var(--wood-3);
+  box-shadow: inset -10px 0 24px rgba(0, 0, 0, .35);
+}
+/* גשם הפלאפלים: שכבת הרקע של עמודת הקליקר. כל מה שבעמודה (השלט, המונה, הבמה, בעל הבסטה) מעליו */
+#rain { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 0; pointer-events: none; }
+#main > :not(#rain) { position: relative; z-index: 1; }
+#main > canvas#popLayer { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 3; pointer-events: none; }   /* פלאפלים שקופצים בלחיצה: מעל הקליקר */
+
+/* שלט עץ */
+.sign {
+  position: relative; align-self: center;
+  cursor: pointer;
+  min-width: 70%; max-width: 100%;
+  padding: 8px 22px 9px;
+  text-align: center;
+  background:
+    repeating-linear-gradient(180deg, rgba(0, 0, 0, .0) 0 11px, rgba(0, 0, 0, .22) 11px 13px),
+    var(--grime),
+    linear-gradient(#7a5632, #5d3f22);
+  border: 3px solid #2a1b0d;
+  border-radius: 6px;
+  box-shadow: 0 4px 0 #1a1007, inset 0 2px 0 rgba(255, 220, 160, .18);
+  transform: rotate(-.8deg);
+  transition: transform .15s;
+}
+.sign:hover { transform: rotate(.4deg) scale(1.02); }
+.sign::before, .sign::after {          /* שרשראות */
+  content: ''; position: absolute; top: -14px; width: 3px; height: 14px; background: #9a9a8a;
+  box-shadow: 0 0 0 1px #333;
+}
+.sign::before { right: 18%; }
+.sign::after  { left: 18%; }
+.sign-pre { display: block; font-size: 12px; color: #e7d3a0; opacity: .85; }
+.sign-name {
+  display: block;
+  font-family: var(--font-title);
+  font-size: clamp(20px, 2.6vw, 30px);
+  line-height: 1.1;
+  color: #f4e6bd;
+  text-shadow: 2px 2px 0 rgba(0, 0, 0, .55);
+  overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+
+.counter-box {
+  text-align: center;
+  padding: 8px 10px 10px;
+  background: linear-gradient(#1a130b, #0e0a06);
+  border: 3px solid #4a3822;
+  border-radius: 8px;
+  box-shadow: inset 0 0 18px rgba(0, 0, 0, .7), 0 3px 0 rgba(0, 0, 0, .5);
+}
+.count {
+  font-family: 'Secular One', var(--font-body);
+  font-size: clamp(30px, 4.2vw, 50px);
+  line-height: 1.05;
+  color: #ffd567;
+  text-shadow: 0 0 14px rgba(255, 190, 50, .45), 2px 2px 0 #000;
+  direction: ltr;               /* מספרים תמיד משמאל לימין */
+  unicode-bidi: plaintext;
+  white-space: nowrap;
+  overflow: hidden; text-overflow: ellipsis;
+}
+.count-label { font-size: 15px; font-weight: 500; color: var(--paper); margin-top: 1px; }
+.cps { font-size: 13px; color: var(--dim); margin-top: 2px; }
+.cps b { color: #e9d9a8; font-weight: 500; }
+
+/* במה לפלאפל */
+.stage {
+  position: relative; flex: 1; min-height: 160px;
+}
+.stage::before {                          /* זוהר מאחורי הפלאפל */
+  content: ''; position: absolute; inset: 6% 6%;
+  background: radial-gradient(circle, rgba(255, 196, 90, .30) 0%, rgba(255, 196, 90, 0) 66%);
+  animation: glow 4s ease-in-out infinite alternate;
+  pointer-events: none;
+}
+@keyframes glow { from { opacity: .6; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+.falafel-btn {
+  /* הגודל נקבע ב-game.js (sizeFalafel) לפי גודל הבמה; inset+margin:auto ממרכזים בלי transform */
+  position: absolute; inset: 0; margin: auto;
+  width: 200px; height: 200px;
+  padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 50%;                       /* אזור הלחיצה עגול, כמו הפלאפל */
+  outline-offset: 6px;
+  touch-action: manipulation;
+}
+/* --burn (0 → 2) נקבע ב-game.js לפי רצף הלחיצות: 0 = רגיל, 1 = מושחר, 2 = מושחר מאוד */
+.falafel-btn canvas, .falafel-btn img {
+  display: block; width: 100%; height: 100%; object-fit: contain;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: brightness(calc(1 - var(--burn, 0) * .26)) saturate(calc(1 - var(--burn, 0) * .12)) contrast(calc(1 + var(--burn, 0) * .1))
+          drop-shadow(0 14px 10px rgba(0, 0, 0, .55));
+  transition: transform .12s ease-out;
+}
+.falafel-btn:hover canvas { transform: scale(1.035); }
+.falafel-btn:focus-visible { outline: 3px dashed var(--mustard); border-radius: 50%; }
+
+/* אדים מפוקסלים מעל הפלאפל (קומבו) */
+.steam { position: absolute; left: 0; bottom: 0; top: -70px; width: 100%; height: calc(100% + 70px); pointer-events: none; image-rendering: pixelated; }
+
+/* בעל הבסטה + דלפק */
+.vendor-zone {
+  position: relative; flex: none;
+  height: clamp(170px, 27vh, 250px);
+  margin: 0 -12px;                       /* מתיישר לקצוות העמודה */
+  overflow: hidden;
+}
+.vendor-wrap {
+  position: absolute; bottom: 24%; left: 50%;
+  transform: translateX(-50%);
+  cursor: pointer;
+}
+.radio-spot {
+  position: absolute; bottom: 27%; left: calc(50% - 150px); z-index: 3;
+  font-size: 38px; line-height: 1; padding: 4px; background: none; border: 0; cursor: pointer;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); transition: transform .1s;
+}
+.radio-spot:hover { transform: scale(1.1) rotate(-4deg); }
+.radio-spot.on { animation: radioBob .5s ease-in-out infinite alternate; }
+@keyframes radioBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+.vendor-wrap canvas {
+  display: block; image-rendering: pixelated; image-rendering: crisp-edges;
+  animation: bob 1.6s steps(2, jump-none) infinite;
+}
+@keyframes bob { 0% { transform: translateY(0); } 100% { transform: translateY(2px); } }
+
+.sweat {
+  position: absolute; width: 5px; height: 7px; background: #8fd6f5; border: 1px solid #4a95b8;
+  border-radius: 50% 50% 50% 50% / 70% 70% 30% 30%;
+  opacity: 0;                                   /* רגיל: בלי זיעה */
+}
+.vendor-wrap.sweating .sweat { animation: drip 1.5s ease-in infinite; }    /* קומבו: בנימין מזיע */
+.s1 { left: 36%; top: 27%; }
+.s2 { left: 63%; top: 29%; animation-delay: .5s !important; }
+.s3 { left: 49%; top: 21%; animation-delay: 1s !important; }
+.s4 { left: 42%; top: 25%; animation-delay: .25s !important; }
+.s5 { left: 57%; top: 24%; animation-delay: .8s !important; }
+@keyframes drip {
+  0%   { opacity: 0; transform: translateY(0); }
+  15%  { opacity: 1; }
+  100% { opacity: 0; transform: translateY(46px); }
+}
+.fly { position: absolute; width: 4px; height: 4px; background: #111; border-radius: 1px; opacity: .85; }
+.f1 { left: 18%; top: 12%; animation: fly1 3.1s linear infinite; }
+.f2 { left: 70%; top: 30%; animation: fly2 4.3s linear infinite; }
+.f3 { left: 50%; top: -6%; animation: fly3 3.7s linear infinite; }
+@keyframes fly1 { 0% { transform: translate(0,0); } 20% { transform: translate(18px,-8px); } 40% { transform: translate(-6px,-16px); } 60% { transform: translate(22px,6px); } 80% { transform: translate(-12px,10px); } 100% { transform: translate(0,0); } }
+@keyframes fly2 { 0% { transform: translate(0,0); } 25% { transform: translate(-20px,10px); } 50% { transform: translate(10px,-12px); } 75% { transform: translate(-8px,-4px); } 100% { transform: translate(0,0); } }
+@keyframes fly3 { 0% { transform: translate(0,0); } 33% { transform: translate(26px,12px); } 66% { transform: translate(-22px,16px); } 100% { transform: translate(0,0); } }
+
+.bubble {
+  position: absolute; left: 60%; top: 6px;
+  transform: translate(0, 6px) scale(.9);
+  max-width: 38%; padding: 6px 12px;
+  background: #fff7dc; color: var(--ink);
+  border: 2px solid var(--ink); border-radius: 10px;
+  font-size: 14px; font-weight: 500; text-align: center;
+  opacity: 0; pointer-events: none;
+  transition: opacity .15s, transform .15s;
+  z-index: 3;
+}
+.bubble::after {
+  content: ''; position: absolute; left: 16px; bottom: -9px;
+  border: 7px solid transparent; border-top-color: var(--ink); border-bottom: 0;
+}
+.bubble.show { opacity: 1; transform: translate(0, 0) scale(1); }
+
+.counter-front {
+  position: absolute; left: 0; right: 0; bottom: 0; height: 28%;
+  display: grid; place-items: center;
+  background:
+    radial-gradient(ellipse at 20% 40%, rgba(120, 90, 20, .35), transparent 40%),
+    radial-gradient(ellipse at 78% 70%, rgba(90, 60, 10, .30), transparent 35%),
+    repeating-linear-gradient(90deg, transparent 0 46px, var(--grout) 46px 49px),
+    repeating-linear-gradient(0deg, transparent 0 22px, var(--grout) 22px 25px),
+    var(--tile);
+  border-top: 6px solid #8a7a52;
+  box-shadow: 0 -4px 0 #4b3b20, inset 0 8px 12px rgba(0, 0, 0, .18);
+  z-index: 2;
+}
+.menu-note {
+  font-family: var(--font-title);
+  font-size: 15px; color: #4a3a22;
+  padding: 1px 12px; background: rgba(255, 247, 220, .55); border: 1px dashed #6a5836;
+  transform: rotate(-1.2deg);
+}
+
+/* ---------- עמודה 2: מרכז ---------- */
+/* קיר אבנים (ברקע העמודה האמצעית): אבנים גדולות בשורות מוזזות, עם רובה בין האבנים, כמו קיר העמבה שליד הדלפק.
+   הקיר בהיר, כמו הקיר שמתחת לבנימין (בלי שכבה כהה מעליו). הטקסטים שעליו יושבים על לוחות כהים (למטה). הצבעים זמניים. */
+#center {
+  background:
+    url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='128'><rect width='240' height='128' fill='%238f8465'/><rect x='2' y='2' width='116' height='60' fill='%23cfc196'/><rect x='122' y='2' width='116' height='60' fill='%23c7b98d'/><rect x='0' y='66' width='58' height='60' fill='%23c4b58a'/><rect x='62' y='66' width='116' height='60' fill='%23d2c59b'/><rect x='182' y='66' width='58' height='60' fill='%23c4b58a'/><g fill='white' opacity='.12'><rect x='2' y='2' width='116' height='4'/><rect x='122' y='2' width='116' height='4'/><rect x='62' y='66' width='116' height='4'/></g><g fill='black' opacity='.12'><rect x='2' y='58' width='116' height='4'/><rect x='122' y='58' width='116' height='4'/><rect x='62' y='122' width='116' height='4'/><rect x='0' y='122' width='58' height='4'/><rect x='182' y='122' width='58' height='4'/></g></svg>") 0 0 / 240px 128px;
+}
+.wall { position: absolute; inset: 0; z-index: 0; overflow: hidden; pointer-events: none; }
+#wallStains {                                         /* כתמי עמבה וטחינה מפוקסלים (מצוירים ב-game.js, drawWall). נראים רק איפה שאין שורות בניינים מעליהם */
+  position: absolute; inset: 0; width: 100%; height: 100%;
+  image-rendering: pixelated; image-rendering: crisp-edges;
+}
+/* מסגרת תלויה על הקיר: חוט ומסמר למעלה, מסגרת עץ, ובפנים משטח ריק (יתווסף בו משהו בעתיד). מוטה קצת, כמו שתולים ביד */
+/* אופקית, בצד שמאל. הגובה (top) נקבע ב-game.js (placeFrame): המסמר טיפה בתוך המלבן העליון של הבסטה (רצועת הבניינים הממוזערים,
+   ואם אין, השורה הראשונה), והחוט יוצא מתחתיו. הערך כאן הוא רק ברירת מחדל */
+.frame { position: absolute; left: 18%; top: 190px; width: clamp(96px, 34%, 150px); transform: translateX(-50%) rotate(-3deg); transform-origin: 50% 0; }
+.frame-wire { display: block; width: 100%; height: auto; margin-bottom: -2px; overflow: visible; }
+.frame-body {
+  aspect-ratio: 5 / 4; padding: 7px; box-sizing: border-box;
+  background: linear-gradient(135deg, #7a5230, #4e3118); border: 3px solid #2a1a0a;
+  box-shadow: 3px 6px 0 rgba(0, 0, 0, .28), inset 2px 2px 0 rgba(255, 210, 150, .25);
+}
+.frame-art { width: 100%; height: 100%; background: #eadfc0; border: 2px solid #2a1a0a; box-shadow: inset 3px 3px 0 rgba(0, 0, 0, .22); }
+#center > :not(.wall) { position: relative; z-index: 1; }
+/* הקיר בהיר, אז כל מה שכתוב עליו (הבסטה ריקה, סטטיסטיקות, כותרות) יושב על לוח כהה, והשורות של הבניינים כהות יותר */
+#center .row { background: var(--grime), linear-gradient(90deg, rgba(112, 80, 42, .84), rgba(58, 40, 20, .84)); }
+#center .empty-note { margin: 10px 0; padding: 22px 14px; background: rgba(32, 22, 12, .86); border-radius: 8px; }
+#center .stat { background: rgba(32, 22, 12, .86); }
+#center .section-title { display: inline-block; padding: 2px 10px; background: rgba(32, 22, 12, .88); border-bottom: 0; border-radius: 4px; }
+#center .minbar { background: rgba(32, 22, 12, .72); }
+.tabs { display: flex; gap: 4px; padding: 8px 10px 0; background: rgba(0, 0, 0, .35); border-bottom: 4px solid var(--wood-3); }
+.tab {
+  cursor: pointer; padding: 7px 18px;
+  font-size: 14px; font-weight: 500;
+  background: #3f2e1a; color: var(--dim);
+  border: 2px solid #1f160c; border-bottom: 0;
+  border-radius: 6px 6px 0 0;
+}
+.tab:hover { color: var(--paper); }
+.tab.active { background: var(--wood-1); color: #fff3d0; }
+.tab-body { flex: 1; padding: 10px; }
+/* סטטיסטיקות והישגים: רקע כהה ומלוכלך כמו של החנות (ולא שקוף על הקיר). הכיתה מתחלפת ב-game.js לפי הלשונית */
+.tab-body.dark-bg { background: var(--grime), linear-gradient(#34261a, #231910); box-shadow: inset 10px 0 24px rgba(0, 0, 0, .35); }
+
+/* שורה לכל בניין: גובה קבוע (פי 1.5 מהקודם), בלי שם ובלי ספירה.
+   היחידות עומדות על "רצפה" בתחתית השורה, וכשיש יותר ממה שנכנס הן ממשיכות מעבר לקצה ונחתכות. */
+.row {
+  --row-h: 96px;
+  position: relative; display: flex; align-items: flex-end;
+  height: var(--row-h); margin-bottom: 8px; padding: 6px 10px 8px;
+  overflow: hidden;
+  background: var(--grime), linear-gradient(90deg, rgba(120, 85, 45, .55), rgba(60, 42, 22, .55));
+  border: 2px solid rgba(0, 0, 0, .55);
+  border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .15);
+}
+/* רקעי שורות לבניינים (js/rowbg.js): התמונה היא כל המלבן, הסרגל התחתון שלה נשאר פנוי מהאייקונים */
+.row[data-id="scoop"], .row[data-id="tongs"], .row[data-id="chipser"] { border: 0; box-shadow: none; image-rendering: pixelated; }
+#center .row[data-id="scoop"]   { background: var(--bg-scoop) 0 0 / 100% 100% no-repeat;   padding-bottom: 20px; }
+#center .row[data-id="tongs"]   { background: var(--bg-tongs) 0 0 / 100% 100% no-repeat; }
+#center .row[data-id="chipser"] { background: var(--bg-chipser) 0 0 / 100% 100% no-repeat; }
+/* כפתור שדרוג בפלאפל זהב בכל שורה (בצד ימין). היחידות נדחפות שמאלה כדי לפנות לו מקום */
+.row { padding-right: 56px; }
+.row-gold {
+  position: absolute; right: 2px; bottom: 2px; z-index: 2; min-width: 48px; height: 20px; padding: 0 6px;     /* מלבן קטן בפינה הימנית התחתונה: LVL, ואחריו חץ */
+  font: inherit; font-weight: 800; color: #8a7a60; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 4px;
+  background: linear-gradient(#4a3722, #2d2113); border: 2px solid #1b1208; border-radius: 6px 3px 6px 3px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .18); direction: ltr;
+}
+.row-gold .g-arrow { width: 8px; height: 10px; display: block; flex: none; }
+.row-gold .g-lvl { font-size: 10px; line-height: 12px; letter-spacing: 0; white-space: nowrap; }
+.row-gold.can { color: #ffd23a; border-color: #e0b030; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .3), 0 0 8px rgba(255, 200, 60, .35); }
+.row-gold:hover { border-color: var(--mustard); }
+.cur.gold { filter: sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.5) contrast(1.15) drop-shadow(0 0 3px rgba(255, 210, 60, .9)); }
+.gold-counter { display: flex; align-items: center; gap: 4px; padding: 2px 8px; font-weight: 800; color: #ffd23a; background: rgba(20, 14, 8, .75); border: 2px solid #5a4228; border-radius: 6px; cursor: default; direction: ltr; }
+.gold-counter .cur { margin: 0; }
+.row[data-id="tongs"] .mini { zoom: 1.5; }          /* כל התמונה גדלה פי 1.5 (לא חיתוך): גם הפלאפל בקצה נשאר שלם */
+.row-icons { flex: 1; display: flex; flex-wrap: nowrap; gap: 2px; align-items: flex-end; min-width: 0; overflow: hidden; }
+.row-icons .mini { flex: none; }
+.row-min {                                       /* כפתור "מזער": מופיע כשהעכבר על השורה */
+  position: absolute; top: 5px; inset-inline-end: 6px; z-index: 2;
+  width: 22px; height: 22px; padding: 0; line-height: 18px; font-size: 16px; font-weight: 700; cursor: pointer;
+  color: var(--paper); background: rgba(20, 14, 8, .75); border: 2px solid #1f160c; border-radius: 4px;
+  opacity: 0; transition: opacity .12s;
+}
+.row:hover .row-min, .row-min:focus-visible { opacity: 1; }
+.row-min:hover { background: var(--wood-1); }
+
+/* רצועת הבניינים המוקטנים (בראש העמודה האמצעית) */
+.minbar {
+  display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; padding: 6px;
+  background: rgba(0, 0, 0, .35); border: 2px solid rgba(0, 0, 0, .55); border-radius: 6px;
+}
+.minico {
+  width: 60px; height: 60px; padding: 0; cursor: pointer;
+  background: radial-gradient(circle, #6e5535, #3d2c18); border: 2px solid #1b1208; border-radius: 6px;
+}
+.minico:hover { border-color: var(--mustard); }
+.minico .ico { width: 100%; height: 100%; display: grid; place-items: center; font-size: 30px; line-height: 1; }
+/* יחידה בעמודה האמצעית: התמונה מוצגת בגודל המקורי שלה (גוף של דמות יכול להיות צר וגבוה) */
+.mini { min-width: 32px; min-height: 32px; display: grid; place-items: end center; font-size: 28px; line-height: 1; filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.mini img { image-rendering: pixelated; display: block; }
+/* איקונים בחנות / בשדרוגים / בטולטיפ: תמונה של 48×48 מוצגת 1:1 (התיבה היא 48 + מסגרת) */
+.ico img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; display: block; }
+.cur { display: inline-block; width: 16px; height: 16px; vertical-align: -3px; margin-inline: 0 5px; image-rendering: pixelated; }
+.cur.big { width: 56px; height: 56px; margin: 0; }
+.empty-note { text-align: center; padding: 36px 14px; color: var(--paper); }
+.empty-note .empty-emoji { font-size: 54px; filter: grayscale(.4); }
+.empty-note p { margin: 6px 0; }
+.dim { color: var(--dim); }
+
+.stat { display: flex; justify-content: space-between; gap: 10px; padding: 8px 12px; margin-bottom: 6px;
+  background: rgba(0, 0, 0, .3); border: 1px solid rgba(255, 255, 255, .06); border-radius: 5px; font-size: 15px; }
+.stat span:last-child { color: var(--mustard); font-weight: 700; direction: ltr; unicode-bidi: plaintext; }
+
+/* השדרוגים שנקנו (בתחתית הסטטיסטיקות): ריבועים אחד אחרי השני, כמו בחנות. מעבר עכבר מציג מידע (טולטיפ) */
+#statUps .section-title { margin-top: 14px; }
+.owned-grid { display: flex; flex-wrap: wrap; gap: 5px; }
+.own {
+  position: relative; width: 66px; height: 66px; padding: 1px; cursor: default;
+  background: linear-gradient(#5a4228, #3c2a17); border: 2px solid #1b1208; border-radius: 6px;
+  display: grid; place-items: center; font-size: 34px; line-height: 1;
+}
+.own .ico { width: 100%; height: 100%; display: grid; place-items: center; }
+.own::after {
+  content: attr(data-badge); position: absolute; bottom: -3px; inset-inline-end: -3px;
+  font-size: 10px; font-weight: 900; padding: 0 3px; line-height: 14px;
+  background: var(--chili); color: #fff; border-radius: 4px; border: 1px solid #000; direction: ltr; unicode-bidi: isolate;
+}
+.own.glob::after { background: var(--pickle); }
+.own:hover { border-color: var(--mustard); }
+.owned-none { margin: 8px 2px; font-size: 14px; }
+/* דרגת שדרוג של בניין (1 עד 5): צבע המסגרת, כדי להבדיל ביניהם עד שיהיו להם תמונות משלהם */
+.upg[data-tier="2"], .own[data-tier="2"] { border-color: #b8bcc8; }
+.upg[data-tier="3"], .own[data-tier="3"] { border-color: #e0b030; }
+.upg[data-tier="4"], .own[data-tier="4"] { border-color: #55d8e8; }
+.upg[data-tier="5"], .own[data-tier="5"] { border-color: #b070ff; }
+
+/* ---------- עמודה 3: החנות ---------- */
+#store {
+  background: var(--grime), linear-gradient(#34261a, #231910);
+  border-inline-start: 6px solid var(--wood-3);
+  box-shadow: inset 10px 0 24px rgba(0, 0, 0, .35);
+}
+.store-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 8px 10px;
+  background: linear-gradient(var(--wood-1), var(--wood-2));
+  border-bottom: 4px solid var(--wood-3);
+}
+.store-head h2 { margin: 0; font-family: var(--font-title); font-weight: 400; font-size: 24px; color: #f6e7b7; text-shadow: 2px 2px 0 rgba(0, 0, 0, .5); }
+.store-head { flex-wrap: wrap; }
+.amounts, .modes { display: flex; gap: 4px; }
+.amt, .md {
+  cursor: pointer; padding: 3px 9px; font-size: 13px; font-weight: 700;
+  background: #3f2e1a; color: var(--dim); border: 2px solid #1f160c; border-radius: 4px;
+}
+.amt.active, .md.active { background: var(--mustard); color: var(--ink); }
+.md[data-mode="sell"].active { background: #ff8a70; }
+/* מצב מכירה: המחיר בבניינים הוא מה שמקבלים, בצבע אחר */
+#store.selling .bld.can .bld-cost { color: #ffc15a; }
+#store.selling .bld:not(.can) .bld-cost { color: #8d7c58; }
+
+.store-scroll { flex: 1; padding: 8px 10px 14px; }
+.section-title {
+  margin: 10px 2px 6px; padding-bottom: 3px;
+  font-size: 12px; letter-spacing: 1px; color: var(--dim); font-weight: 700;
+  border-bottom: 1px dashed rgba(255, 255, 255, .15);
+}
+.section-title:first-child { margin-top: 2px; }
+
+/* כותרת השדרוגים, עם מספר השדרוגים הזמינים */
+.up-count { color: var(--mustard); }
+/* שדרוגים בשורה אחת. כשהעכבר על השורה, כל הרשימה נפתחת מעל מה שמתחתיה (בלי להזיז את החנות) */
+.upg-wrap { position: relative; }
+.upg-wrap.min .upgrades { max-height: 72px; overflow: hidden; }
+.upg-wrap.min.has { height: 72px; }
+.upg-wrap.min.hov:hover .upgrades {
+  position: absolute; top: -6px; left: -6px; right: -6px; z-index: 30;
+  max-height: none; overflow: visible; padding: 6px;
+  background: linear-gradient(#34261a, #231910); border: 2px solid #8a6a3a; border-radius: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, .6);
+}
+.upgrades { display: flex; flex-wrap: wrap; gap: 5px; min-height: 8px; }
+.upgrades:empty::before { content: 'אין שדרוגים כרגע'; font-size: 13px; color: var(--dim); }
+.upg {
+  position: relative; width: 66px; height: 66px; padding: 1px; cursor: pointer;
+  background: linear-gradient(#5a4228, #3c2a17);
+  border: 2px solid #1b1208; border-radius: 6px;
+  display: grid; place-items: center; font-size: 34px; line-height: 1;
+}
+.upg .ico { width: 100%; height: 100%; display: grid; place-items: center; }
+.upg::after {
+  content: attr(data-badge); position: absolute; bottom: -3px; inset-inline-end: -3px;     /* "×2" / "קליק" / "+5%": נקבע ב-game.js (upgBadge) */
+  font-size: 10px; font-weight: 900; padding: 0 3px; line-height: 14px;
+  background: var(--chili); color: #fff; border-radius: 4px; border: 1px solid #000;
+  direction: ltr; unicode-bidi: isolate;          /* "×2" ו-"+10%" בלי היפוך בעמוד מימין לשמאל */
+}
+.upg.glob::after { background: var(--pickle); }
+.upg:not(.can) { filter: saturate(.35) brightness(.7); }
+.upg.can:hover { border-color: var(--mustard); }
+
+.buildings { display: flex; flex-direction: column; gap: 6px; }
+.bld {
+  position: relative; width: 100%;
+  display: grid; grid-template-columns: 54px minmax(0, 1fr) auto; align-items: center; gap: 8px; min-height: 54px; overflow: hidden;       /* שורה ב-75% מהגובה הקודם */
+  padding: 0 0 0 8px; text-align: start; cursor: pointer;
+  background: var(--grime), linear-gradient(#5b4328, #402e19);
+  border: 2px solid #1b1208; border-radius: 7px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .14), 0 2px 0 rgba(0, 0, 0, .5);
+  transition: transform .06s;
+}
+.bld:hover { border-color: #8a6a3a; }
+.bld:active { transform: translateY(1px); }
+/* אייקון הבניין בחנות: בלי ריבוע ובלי מסגרת, גדול, צמוד לצד ימין ולרצפת המלבן (כמו הסבתא ב-Cookie Clicker) */
+.bld .ico {
+  width: 54px; height: 54px; align-self: end; display: grid; place-items: end end; font-size: 32px; line-height: 1;
+  background: none; border: 0; border-radius: 0; overflow: hidden;
+}
+.bld .ico img { object-position: right bottom; }
+/* מלקחיים: זום על התפיסה והכדור, עם הכדור קצת באמצע ויותר למעלה וימינה (כל הכדור נשאר בתוך התמונה) */
+.bld[data-id="tongs"] .ico img { transform: scale(1.6); transform-origin: 66% 28%; }
+.bld-name { font-size: 14px; font-weight: 700; line-height: 1.15; color: #fff0c6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.bld-cost { margin-top: 1px; font-size: 13px; font-weight: 500; color: #ff8a70; direction: rtl; text-align: right; }       /* המחיר תמיד בצד ימין, מתחת לשם (גם מספרים קטנים בלי מילה כמו "מיליון") */
+.bld.can .bld-cost { color: #9fe070; }
+.bld-count { font-family: 'Secular One', var(--font-body); font-size: 24px; color: rgba(255, 240, 200, .35); min-width: 28px; text-align: center; }
+.bld:not(.can) { filter: brightness(.82); }
+.bld.locked { cursor: default; }
+.bld.locked .ico > * { filter: brightness(0) contrast(.6); opacity: .55; }
+.bld.locked .bld-name { color: #8d7c58; }
+.bld.locked .bld-cost, .bld.locked .bld-count { visibility: hidden; }
+
+/* ---------- טולטיפ ---------- */
+#tooltip {
+  position: fixed; z-index: 50; display: none; width: 300px; max-width: calc(100vw - 16px);
+  padding: 10px 12px; pointer-events: none;
+  background: linear-gradient(#2a1e12, #1a1209);
+  border: 2px solid #8a6a3a; border-radius: 8px;
+  box-shadow: 0 8px 24px rgba(0, 0, 0, .6);
+  font-size: 14px; color: var(--paper);
+}
+.tip-head { display: flex; align-items: center; gap: 10px; }
+.tip-icon { width: 64px; height: 64px; flex: none; display: grid; place-items: center; font-size: 32px;
+  background: radial-gradient(circle, #6e5535, #3d2c18); border: 2px solid #1b1208; border-radius: 6px; }
+.tip-icon img { width: 100%; height: 100%; image-rendering: pixelated; }
+.tip-title { flex: 1; min-width: 0; }
+.tip-name { font-weight: 700; font-size: 17px; color: #fff0c6; line-height: 1.15; }
+.tip-owned { font-size: 12px; color: var(--dim); }
+.tip-cost { flex: none; font-weight: 700; direction: ltr; unicode-bidi: plaintext; }
+.tip-cost.ok { color: #9fe070; }
+.tip-cost.no { color: #ff8a70; }
+.tip-desc { margin-top: 8px; padding-top: 8px; border-top: 1px solid rgba(255, 255, 255, .12); line-height: 1.35; }
+.tip-quote { margin-top: 6px; font-style: italic; color: var(--dim); font-size: 13px; }
+.tip-stats { margin: 8px 0 0; padding: 8px 0 0 0; padding-inline-start: 18px; border-top: 1px solid rgba(255, 255, 255, .12); font-size: 13px; line-height: 1.5; color: #d9c999; }
+.tip-stats b { color: var(--mustard); }
+.tip-hint { margin-top: 6px; font-size: 12px; color: var(--dim); }
+
+/* ---------- מספרים צפים ---------- */
+#floaters { position: fixed; inset: 0; pointer-events: none; z-index: 40; overflow: hidden; }
+.floater {
+  position: absolute; font-family: 'Secular One', var(--font-body); font-size: 24px; color: #fff3b0;
+  text-shadow: 0 0 6px rgba(0, 0, 0, .9), 2px 2px 0 #000; white-space: nowrap;
+  animation: floatUp .95s ease-out forwards;
+  transform: translate(-50%, -50%);
+  unicode-bidi: plaintext;              /* "+1" ולא "1+" בתוך עמוד מימין לשמאל */
+}
+@keyframes floatUp {
+  0%   { opacity: 0; margin-top: 0; }
+  12%  { opacity: 1; }
+  100% { opacity: 0; margin-top: -90px; }
+}
+
+/* ---------- חלון קופץ ---------- */
+#modal-root .overlay {
+  position: fixed; inset: 0; z-index: 100; display: grid; place-items: center;
+  background: rgba(0, 0, 0, .65); padding: 16px;
+}
+.modal {
+  width: min(460px, 100%); padding: 16px;
+  background: var(--grime), linear-gradient(#3e2d1a, #2a1d10);
+  border: 3px solid #8a6a3a; border-radius: 10px; box-shadow: 0 12px 40px #000;
+  -webkit-user-select: text; user-select: text;
+}
+.modal h3 { margin: 0 0 10px; font-family: var(--font-title); font-weight: 400; font-size: 24px; color: var(--mustard); }
+.modal p { margin: 0 0 10px; line-height: 1.4; }
+.modal input, .modal textarea {
+  width: 100%; padding: 8px 10px; font: inherit; font-size: 16px;
+  background: #fff7dc; color: var(--ink); border: 2px solid var(--ink); border-radius: 5px;
+}
+.modal textarea { height: 120px; resize: vertical; font-size: 12px; direction: ltr; word-break: break-all; }
+.modal .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin-top: 12px; }
+
+/* ---------- שעון ---------- */
+.clock {
+  flex: none; margin: 0;
+  padding: 1px 9px; font-size: 13px; font-weight: 500; letter-spacing: .5px;
+  color: #cdb87a; background: rgba(0, 0, 0, .35);
+  border: 1px solid rgba(255, 220, 150, .15); border-radius: 10px;
+  direction: ltr; font-variant-numeric: tabular-nums;
+}
+
+/* ---------- תגית השם של בנימין: מקולפת ומסריחה ---------- */
+.nametag { position: absolute; left: 31%; top: 76%; transform: rotate(-6deg); pointer-events: none; z-index: 1; }
+.tag-body {
+  display: block; padding: 1px 8px 2px 7px;
+  font-size: 11px; font-weight: 700; line-height: 1.25; color: #3a2a14; white-space: nowrap;
+  background:
+    radial-gradient(circle at 18% 72%, rgba(110, 80, 20, .45) 0 2px, transparent 3px),
+    radial-gradient(circle at 78% 26%, rgba(120, 90, 30, .35) 0 2px, transparent 3px),
+    radial-gradient(circle at 52% 88%, rgba(90, 70, 20, .3) 0 3px, transparent 4px),
+    linear-gradient(135deg, #efe3b0, #cdb86c);
+  clip-path: polygon(0 0, 100% 0, 100% 52%, 78% 100%, 0 100%);   /* פינה שנקרעה */
+  box-shadow: inset 0 0 0 1px rgba(90, 70, 30, .55);
+}
+.tag-flap {                                                           /* הפינה המקופלת */
+  position: absolute; right: 0; bottom: 0; width: 8px; height: 7px;
+  background: linear-gradient(135deg, #7d6a38 0 45%, #fff3c4 45%);
+  clip-path: polygon(100% 0, 0 100%, 100% 100%);
+  filter: drop-shadow(-1px -1px 0 rgba(0, 0, 0, .35));
+}
+.stink {
+  position: absolute; width: 8px; height: 18px; opacity: 0; pointer-events: none;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='8' height='18'><path d='M4 18 C0 14 8 10 4 6 C1 3 6 1 4 0' fill='none' stroke='%237d9a2a' stroke-width='1.7' stroke-linecap='round'/></svg>") no-repeat center / contain;
+  animation: stink 2.8s ease-in-out infinite;
+}
+.k1 { left: 34%; top: 62%; }
+.k2 { left: 46%; top: 66%; animation-delay: .9s; }
+.k3 { left: 58%; top: 63%; animation-delay: 1.8s; }
+@keyframes stink {
+  0%   { opacity: 0; transform: translateY(6px) scaleY(.7); }
+  30%  { opacity: .85; }
+  100% { opacity: 0; transform: translateY(-20px) scaleY(1.1); }
+}
+
+/* ---------- טולטיפ: כינוי ---------- */
+.tip-aka { margin-top: 2px; font-size: 12px; font-weight: 700; color: var(--mustard); }
+
+/* ---------- בונוסים פעילים (פלאפל זהוב) ---------- */
+.buffs { display: flex; flex-flow: row wrap; justify-content: center; gap: 6px; min-height: 0; }
+.buffs:empty { display: none; }
+.buff {
+  position: relative; overflow: hidden; display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 3px 10px; font-size: 13px; font-weight: 700; color: #3a2606;
+  background: linear-gradient(#ffe38a, #e8b73a);
+  border: 2px solid #7a5410; border-radius: 6px;
+  box-shadow: 0 0 10px rgba(255, 200, 60, .45);
+}
+.buff .bar { position: absolute; inset-inline-start: 0; bottom: 0; height: 3px; background: #7a5410; opacity: .55; }
+.buff b { direction: ltr; unicode-bidi: isolate; font-variant-numeric: tabular-nums; }
+
+/* ---------- פלאפל זהוב ---------- */
+.golden {
+  position: fixed; z-index: 35; padding: 0; border: 0; background: none; cursor: pointer;
+  border-radius: 50%;
+  animation: goldIn .35s ease-out, goldFloat 1.4s ease-in-out .35s infinite alternate;
+}
+.golden img {
+  display: block; width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; pointer-events: none;
+  filter: sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.55) contrast(1.15) drop-shadow(0 0 10px rgba(255, 210, 60, .95)) drop-shadow(0 0 22px rgba(255, 180, 20, .7));
+}
+.golden::before, .golden::after {            /* נצנוצים */
+  content: '✦'; position: absolute; color: #fff6b0; font-size: 18px; text-shadow: 0 0 8px #ffd34a; pointer-events: none;
+  animation: spark 1.1s ease-in-out infinite;
+}
+.golden::before { top: -8px; inset-inline-start: -6px; }
+.golden::after  { bottom: -6px; inset-inline-end: -8px; font-size: 14px; animation-delay: .5s; }
+.golden.fading { animation: goldOut 2s linear forwards; }
+@keyframes goldIn { from { transform: scale(.2); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+@keyframes goldFloat { from { transform: translateY(-5px) rotate(-4deg); } to { transform: translateY(5px) rotate(4deg); } }
+@keyframes goldOut { 0%, 55% { opacity: 1; } 100% { opacity: 0; transform: scale(.7); } }
+@keyframes spark { 0%, 100% { opacity: .15; transform: scale(.6); } 50% { opacity: 1; transform: scale(1.2); } }
+
+/* ---------- גורל מר (קללות) ---------- */
+.buff.bad { background: linear-gradient(#e58b7a, #a8321e); color: #fff4ee; border-color: #4a0f06; box-shadow: 0 0 10px rgba(200, 50, 30, .5); }
+.buff.bad .bar { background: #3a0a04; }
+.floater.bad { color: #ff9a88; }
+.floater.slow { animation-duration: 2.6s; }          /* טקסט פלאפל זהב: נשאר זמן מספיק כדי לקרוא */
+
+/* ---------- ביקורת משרד הבריאות ---------- */
+#inspect-root .insp-overlay {
+  position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; padding: 14px;
+  background: rgba(0, 0, 0, .78);
+}
+.insp-box {
+  width: min(560px, 100%); max-height: 96vh; overflow: auto;
+  background: var(--grime), linear-gradient(#3e2d1a, #2a1d10);
+  border: 4px solid #8a6a3a; border-radius: 10px; box-shadow: 0 14px 50px #000;
+  -webkit-user-select: text; user-select: text;
+}
+.insp-head {
+  display: flex; align-items: center; gap: 10px; padding: 8px 14px;
+  font-family: var(--font-title); font-size: 26px; color: #f1ffd8;
+  background: linear-gradient(#2f7a42, #1c4d27); border-bottom: 3px solid #0f2d17; text-shadow: 2px 2px 0 rgba(0, 0, 0, .45);
+}
+.insp-clip { font-size: 26px; }
+.insp-intro, .insp-play, .insp-result { padding: 14px 16px 16px; text-align: center; }
+.insp-says { margin: 0 0 10px; font-style: italic; color: #e8d9a8; }
+.insp-task { margin: 0 0 10px; line-height: 1.45; }
+.insp-task b { font-size: 20px; color: var(--mustard); }
+.insp-rules { margin: 0 0 14px; font-size: 13px; color: var(--dim); }
+.insp-go, .insp-close { font-size: 18px; padding: 8px 26px; }
+.insp-timer { position: relative; height: 24px; margin-bottom: 10px; background: #1a130b; border: 2px solid #000; border-radius: 6px; overflow: hidden; }
+.insp-timer i { position: absolute; inset-block: 0; inset-inline-start: 0; width: 100%; background: linear-gradient(#5fb36e, #2f7a42); transition: width .2s linear; }
+.insp-timer span { position: relative; display: block; line-height: 20px; font-weight: 700; font-size: 13px; color: #fff; text-shadow: 1px 1px 0 #000; }
+.insp-timer.low i { background: linear-gradient(#e58b7a, #a8321e); }
+.insp-game { margin-bottom: 10px; min-height: 120px; }
+.insp-result-title { margin: 0 0 8px; font-family: var(--font-title); font-weight: 400; font-size: 30px; }
+.insp-result-title.ok { color: #9fe070; }
+.insp-result-title.bad { color: #ff8a70; }
+.insp-extra { margin: 0 0 14px; font-weight: 700; }
+
+/* הודעת הפתיחה של הביקורת: שתי שניות, אורות אדומים וסירנות */
+.insp-alert {
+  position: fixed; inset: 0; z-index: 130; display: grid; place-items: center; overflow: hidden;
+  background: rgba(35, 0, 0, .6); animation: alertIn .12s ease-out;
+}
+.insp-alert::before {                                     /* הבהוב אדום סביב המסך, פעמיים בשנייה */
+  content: ''; position: absolute; inset: 0;
+  background: radial-gradient(ellipse at center, rgba(255, 40, 30, 0) 20%, rgba(255, 30, 20, .8) 100%);
+  animation: sirenFlash .5s steps(1) infinite;
+}
+.alert-text {
+  position: relative; text-align: center; line-height: 1.02; color: #fff;
+  font-family: var(--font-title); font-size: clamp(44px, 10vw, 120px);
+  text-shadow: 0 0 20px #ff2a1e, 5px 5px 0 #7a0a05, -3px -3px 0 #000;
+  animation: alertPulse .5s ease-in-out infinite alternate;
+}
+.siren {                                                  /* פנסי סירנה מסתובבים */
+  position: absolute; top: 6%; width: clamp(56px, 9vw, 110px); aspect-ratio: 1;
+  border-radius: 50% 50% 10px 10px;
+  background: conic-gradient(#ff2a1e, #ffb0a0, #ff2a1e, #4a0a05, #ff2a1e);
+  filter: drop-shadow(0 0 26px #ff2a1e); animation: sirenSpin .6s linear infinite;
+}
+.siren.sl { left: 7%; }
+.siren.sr { right: 7%; animation-direction: reverse; }
+@keyframes alertIn { from { opacity: 0; transform: scale(1.06); } to { opacity: 1; transform: none; } }
+@keyframes sirenFlash { 0% { opacity: 1; } 50% { opacity: .12; } }
+@keyframes alertPulse { from { transform: scale(1) rotate(-1.5deg); } to { transform: scale(1.07) rotate(1.5deg); } }
+@keyframes sirenSpin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .insp-alert::before, .alert-text, .siren { animation: none; } }
+
+/* מבוך */
+.mz-canvas { display: block; margin: 0 auto 8px; width: 304px; height: 304px; border: 3px solid #1b1208; background: #000; touch-action: none; }
+.mz-pad { display: grid; grid-template-columns: repeat(3, 44px); grid-template-areas: ". up ." "left down right"; gap: 4px; justify-content: center; direction: ltr; }
+.mz-pad button { width: 44px; height: 38px; font-size: 18px; cursor: pointer; color: var(--paper); background: #4a3722; border: 2px solid #1b1208; border-radius: 6px; }
+.mz-pad button:active { background: var(--mustard); color: var(--ink); }
+.mz-pad [data-d="up"] { grid-area: up; } .mz-pad [data-d="left"] { grid-area: left; } .mz-pad [data-d="down"] { grid-area: down; } .mz-pad [data-d="right"] { grid-area: right; }
+
+/* וורדל */
+.wd-grid { display: grid; gap: 6px; justify-content: center; margin-bottom: 8px; }
+.wd-row { display: grid; grid-template-columns: repeat(5, 48px); gap: 6px; }
+.wd-row.shake { animation: wdShake .35s; }
+@keyframes wdShake { 0%, 100% { transform: translateX(0); } 20% { transform: translateX(-7px); } 40% { transform: translateX(7px); } 60% { transform: translateX(-5px); } 80% { transform: translateX(5px); } }
+.wd-tile {
+  width: 48px; height: 48px; display: grid; place-items: center; font-size: 26px; font-weight: 700; color: #fff;
+  background: #2a1d10; border: 2px solid #5a4228; border-radius: 5px;
+}
+.wd-tile.filled { border-color: #b8a77c; }
+.wd-tile.ok { background: #3f8a3a; border-color: #2a5f27; }
+.wd-tile.near { background: #c8a01e; border-color: #8a6f10; color: #1a1305; }
+.wd-tile.no { background: #4a4036; border-color: #35302a; color: #a89d8c; }
+.wd-msg { min-height: 20px; margin-bottom: 4px; font-weight: 700; color: var(--mustard); }
+.wd-tip { margin-bottom: 8px; font-size: 12px; color: var(--dim); }
+.wd-go { padding: 6px 28px; font-size: 16px; font-weight: 700; }
+/* בלי מקלדת על המסך: שדה טקסט שקוף מעל הלוח. במחשב מקלידים, ובטלפון נפתחת המקלדת של הטלפון */
+.wd-board { position: relative; display: inline-block; }
+.wd-input {
+  position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; border: 0; outline: 0;
+  opacity: 0; font-size: 16px;                 /* 16px: כדי ש-iOS לא יגדיל את הדף */
+  background: transparent; color: transparent; caret-color: transparent;
+}
+.insp-hint { margin: 0 0 10px; font-size: 13px; line-height: 1.4; color: var(--dim); text-align: center; }
+.insp-hint i { color: #e8d9a8; }
+
+/* ---------- הפיצוציה ממול ---------- */
+.shop-note { display: inline-block; padding: 2px 8px; background: rgba(32, 22, 12, .88); border-radius: 4px; margin: 4px 0 8px; }
+.shop-list { display: grid; gap: 8px; }
+.shop-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(32, 22, 12, .92); border: 2px solid #1b1208; border-radius: 8px; }
+.shop-ico { font-size: 30px; width: 40px; text-align: center; }
+.shop-txt { flex: 1; display: grid; gap: 2px; font-size: 13px; line-height: 1.3; }
+.shop-txt b { font-size: 16px; color: var(--mustard); }
+.shop-txt span { color: #d8c8a8; }
+.shop-buy { font: inherit; font-weight: 700; padding: 5px 12px; border-radius: 6px; border: 2px solid #5a4228; background: #3c2a17; color: #8a7a60; cursor: pointer; direction: ltr; }
+.shop-buy.can { border-color: #e0b030; color: #ffd23a; }
+.shop-done { color: #9bd16a; font-weight: 700; }
+.radio { display: flex; align-items: center; gap: 8px; padding: 8px 10px; background: rgba(32, 22, 12, .92); border-radius: 8px; }
+.radio-name { flex: 1; }
+.radio button { font-size: 18px; padding: 2px 10px; border-radius: 6px; border: 2px solid #5a4228; background: #3c2a17; color: #fff3b0; cursor: pointer; }
+#view-shop .section-title { display: table; }
+
+/* ---------- הישגים ---------- */
+.ach-grid { display: grid; grid-template-columns: repeat(auto-fill, 68px); gap: 6px; margin-bottom: 14px; }
+/* ההישגים בעמוד הסטטיסטיקות: רשת אחת של ריבועים, בלי הפרדה לקבוצות. הישג שעוד לא נפתח: סימן שאלה */
+#statAch .section-title { margin-top: 14px; }
+.ach .ico > img, .ach .ico > svg { max-width: 100%; max-height: 100%; }
+.ach {
+  cursor: default; width: 68px; height: 68px; display: grid; place-items: center;
+  background: linear-gradient(#5a4228, #3c2a17); border: 2px solid #1b1208; border-radius: 6px;
+  box-shadow: inset 0 1px 0 rgba(255, 220, 160, .14);
+}
+.ach .ico { display: grid; place-items: center; font-size: 36px; line-height: 1; }
+.q { font-weight: 900; color: #8a7556; text-shadow: 0 2px 0 rgba(0, 0, 0, .5); }
+.ach:not(.got) .ico { font-size: 38px; }
+.ach.got { border-color: #c79a2a; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .3), 0 0 8px rgba(255, 200, 60, .35); }
+.ach.got .ico { filter: drop-shadow(0 2px 0 rgba(0, 0, 0, .45)); }
+.ach:hover { border-color: var(--mustard); }
+.tip-icon.silhouette > * { filter: brightness(0) contrast(.6); opacity: .55; }
+
+/* ---------- חלון קופץ של הישג ---------- */
+.ach-pop { border-color: #c79a2a; box-shadow: 0 10px 30px rgba(0, 0, 0, .65), 0 0 16px rgba(255, 200, 60, .35); }
+.ach-pop .pop-title { background: linear-gradient(#c79a2a, #8a6516); color: #2a1a04; }
+.pop-desc { margin-top: 1px; font-size: 11px; line-height: 1.25; color: var(--dim); }
+/* מס הכנסה: חלון אדום */
+.tax-pop { border-color: #c23b22; box-shadow: 0 10px 30px rgba(0, 0, 0, .65), 0 0 16px rgba(220, 60, 40, .35); }
+.tax-pop .pop-title { background: linear-gradient(#c23b22, #7d2012); color: #fff2d6; }
+
+/* ---------- סוויץ' אדמין ---------- */
+.top-actions { align-items: center; }
+.switch { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-inline-end: 6px; cursor: pointer; font-size: 12px; color: var(--dim); }
+.switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+.switch .track {
+  position: relative; width: 36px; height: 20px; border-radius: 11px;
+  background: #3a2c1a; border: 2px solid #1f160c; transition: background .15s;
+}
+.switch .track::after {
+  content: ''; position: absolute; top: 2px; inset-inline-start: 2px; width: 12px; height: 12px; border-radius: 50%;
+  background: #b8a77c; transition: inset-inline-start .15s, background .15s;
+}
+.switch input:checked + .track { background: #8a2a18; }
+.switch input:checked + .track::after { inset-inline-start: 18px; background: #ffc2ae; }
+.switch input:checked ~ .sw-label { color: #ff8a70; font-weight: 700; }
+.switch input:focus-visible + .track { outline: 2px dashed var(--mustard); outline-offset: 2px; }
+body.admin .counter-box { cursor: pointer; outline: 2px dashed #ff6a4a; outline-offset: 3px; position: relative; }
+body.admin .counter-box::after {
+  content: 'מצב אדמין · לחץ כדי לקבוע כמות';
+  position: absolute; inset-inline: 0; bottom: -2px; transform: translateY(100%);
+  font-size: 11px; font-weight: 700; color: #ff8a70; text-align: center; pointer-events: none;
+}
+body.admin .buffs { margin-top: 12px; }
+
+/* ---------- חלון קופץ: אפשרות חדשה בחנות ---------- */
+#popups {                                  /* בתחתית המסך (לא מסתיר את הממשק), קטן וקומפקטי. הישן ביותר למטה, והבאים אחריו מעליו. מעל הכול שורת "+N" ו"נקה הכל" */
+  position: fixed; bottom: 12px; left: 50%; transform: translateX(-50%); z-index: 45;
+  display: flex; flex-direction: column-reverse; gap: 6px; width: min(250px, 92vw); pointer-events: none;
+}
+.pop-tools { display: flex; justify-content: space-between; align-items: center; gap: 8px; pointer-events: none; }   /* רק כשיש 3 הודעות על המסך */
+.pop-clear { pointer-events: auto; padding: 1px 10px; font-size: 12px; font-weight: 700; }
+.pop-more {                                /* "+N" בצד, בלי רקע וקפסולה: רק טקסט עם קו מתאר כהה */
+  font-size: 22px; font-weight: 900; line-height: 1; color: #fff0c6; direction: ltr; pointer-events: none;
+  text-shadow: -2px 0 #1b1208, 2px 0 #1b1208, 0 -2px #1b1208, 0 2px #1b1208, -2px -2px #1b1208, 2px -2px #1b1208, -2px 2px #1b1208, 2px 2px #1b1208;
+}
+.popup {
+  position: relative; overflow: hidden; pointer-events: auto;
+  background: var(--grime), linear-gradient(#3e2d1a, #2a1d10);
+  border: 2px solid #8a6a3a; border-radius: 6px; box-shadow: 0 6px 18px rgba(0, 0, 0, .6);
+  animation: popIn .25s ease-out;
+}
+@keyframes popIn { from { opacity: 0; transform: translateY(14px) scale(.96); } to { opacity: 1; transform: none; } }
+.pop-title {
+  display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 1px 3px 1px 8px;
+  font-size: 11px; font-weight: 700; color: #f6e7b7;
+  background: linear-gradient(var(--wood-1), var(--wood-2)); border-bottom: 2px solid var(--wood-3);
+}
+.pop-x { cursor: pointer; width: 18px; height: 18px; line-height: 14px; padding: 0; font-size: 15px; font-weight: 700;
+  background: #3f2e1a; border: 2px solid #1f160c; border-radius: 4px; }
+.pop-x:hover { background: var(--chili); }
+.pop-body { display: flex; align-items: center; gap: 8px; padding: 6px 8px 7px; }
+.pop-body .ico {
+  flex: none; width: 38px; height: 38px; display: grid; place-items: center; font-size: 24px; line-height: 1;
+  background: radial-gradient(circle, #6e5535, #3d2c18); border: 2px solid #1b1208; border-radius: 6px;
+}
+.pop-info { flex: 1; min-width: 0; }
+.pop-name { font-size: 13px; font-weight: 700; color: #fff0c6; line-height: 1.15; }
+.pop-cost { margin-top: 3px; font-size: 14px; font-weight: 500; color: #9fe070; direction: ltr; unicode-bidi: plaintext; text-align: start; }
+.pop-buy { flex: none; padding: 6px 16px; font-size: 15px; font-weight: 700; }
+
+/* ---------- מסכים צרים (טלפון) ---------- */
+@media (max-width: 900px) {
+  body { overflow: auto; }
+  #app { height: auto; min-height: 100dvh; display: block; }
+  #layout { display: flex; flex-direction: column; }
+  #main { border-inline: 0; }
+  .stage { flex: none; height: min(86vw, 340px); }
+  #center { min-height: 260px; }
+  #store { border-inline: 0; }
+  .vendor-zone { height: 170px; }
+  .top-actions .btn { padding: 4px 9px; font-size: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stage::before, .vendor-wrap canvas, .vendor-wrap.sweating .sweat, .fly { animation: none; }
+}
+
+/* הילה זהובה סביב אזור הקליקר כשיש בונוס ייצור פעיל. ::after עם opacity בלבד (זול למעבד הגרפי) */
+#main.boosted::after {
+  content: ''; position: absolute; inset: 0; z-index: 4; pointer-events: none;
+  box-shadow: inset 0 0 22px 3px rgba(255, 214, 90, .75), inset 0 0 70px 10px rgba(255, 170, 30, .32);
+  animation: boostGlow 1.8s ease-in-out infinite alternate;
+}
+@keyframes boostGlow { from { opacity: .55; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #main.boosted::after { animation: none; } }
+
+/* בונוס פעיל: ריבוע עם אייקון ומחוג מחשיך (conic-gradient שמתעדכן בקוד) */
+.buff-sq { position: relative; width: 46px; height: 46px; display: grid; place-items: center; border: 2px solid #7a5410; border-radius: 7px; overflow: hidden; cursor: default;
+  background: linear-gradient(#5a4018, #2f2008); box-shadow: 0 0 10px rgba(255, 200, 60, .45); }
+.buff-sq img, .buff-ico img { width: 34px; height: 34px; object-fit: contain; image-rendering: pixelated; display: block;
+  filter: sepia(1) saturate(5) hue-rotate(-8deg) brightness(1.5) contrast(1.15) drop-shadow(0 0 4px rgba(255, 210, 60, .9)); }
+.buff-sq .buff-sweep { position: absolute; inset: 0; pointer-events: none; }
+.buff-sq.bad { border-color: #4a0f06; background: linear-gradient(#5a1c12, #2a0a05); box-shadow: 0 0 10px rgba(200, 50, 30, .5); }
+.buff-sq.bad img, .buff-ico.bad img { filter: grayscale(1) sepia(1) saturate(6) hue-rotate(-50deg) brightness(.85) drop-shadow(0 0 4px rgba(220, 60, 30, .8)); }
+.buff-ico { width: 48px; height: 48px; display: grid; place-items: center; }
+
+/* הבונוסים הפעילים: רשימה אנכית (אחד מתחת לשני) בצד ימין של אזור הקליקר, עם מרווח מהקצה. צפים, לכן לא משפיעים על הפריסה ועל גודל הפלאפל.
+   המיקום האנכי נקבע בקוד (renderBuffs): מתחת למונה. */
+#main > #buffs.buffs { position: absolute; right: 12px; left: auto; top: 200px; z-index: 6; flex-flow: column nowrap; justify-content: flex-start; align-items: center; gap: 6px; pointer-events: none; margin: 0; }
+#main > #buffs.buffs .buff-sq { pointer-events: auto; }
+body.admin #main > #buffs.buffs { margin-top: 0; }
+
+/* ---------- בורסת הפלאפל SN פיתה (מיני-גיים של הבנק), בסגנון Cookie Clicker ---------- */
+.market { margin: 0 0 10px; padding: 8px 8px 10px; background: #151515; border: 2px solid #1b1208; border-radius: 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
+/* הבורסה (וספר הכישופים) מחוברות לשורת הבניין שמעליהן: בלי רווח, והפינות שנפגשות ישרות. הכיתה joined נקבעת ב-game.js כשהפאנל מוצג */
+.row.joined { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
+.row.joined + .market { border-top: 0; border-top-left-radius: 0; border-top-right-radius: 0; }
+.mk-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-bottom: 4px; }
+.mk-title { display: flex; align-items: baseline; gap: 10px; }
+.mk-title b { font-family: var(--font-title); font-weight: 400; font-size: 32px; line-height: 1; color: #f6e7b7; text-shadow: 2px 2px 0 rgba(0, 0, 0, .55); direction: ltr; }
+.mk-title span { font-size: 14px; color: #b6b6b6; }
+.mk-info { margin-bottom: 7px; font-size: 12px; line-height: 1.35; color: #b6b6b6; text-align: center; }
+.mk-info b { font-size: 13px; direction: ltr; unicode-bidi: isolate; color: #fff; }
+.mk-info b.pl-up { color: #5fe05a; }
+.mk-info b.pl-down { color: #ff5a4a; }
+.mk-locked { font-size: 14px; color: #b6b6b6; line-height: 1.4; }
+/* אריחים: תמיד באותו גודל. שורה אחרונה לא מלאה מתמרכזת כמו קיר לבנים (בלי למתוח אריחים) */
+.mk-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 5px; margin-bottom: 8px; }      /* אריחים בגודל קבוע; כשיש יותר מקום הם פשוט עוברים לשורה, לא נמתחים */
+.stk { flex: 0 0 153px; width: 153px; box-sizing: border-box; display: grid; gap: 3px; padding: 4px 5px 5px; background: linear-gradient(#171717, #0b0b0b); border: 1px solid #383838; border-top: 3px solid #5a5a5a; border-radius: 4px; font-size: 11px; color: #d2d2d2; cursor: default; }
+.stk:hover { border-color: #7a7a7a; }
+.stk-h { display: flex; align-items: center; gap: 5px; direction: ltr; }
+.stk-ico { width: 24px; height: 24px; display: grid; place-items: center; flex: none; }
+.stk-ico img { width: 100%; height: 100%; object-fit: contain; image-rendering: pixelated; }
+.stk-sym { font-size: 13px; letter-spacing: .5px; color: #fff; }
+.stk-delta { margin-inline-start: auto; font-size: 11px; font-weight: 700; }
+.stk-delta.up { color: #5fe05a; }
+.stk-delta.down { color: #ff5a4a; }
+.stk-v, .stk-s { text-align: center; font-size: 12px; color: #bdbdbd; white-space: nowrap; }
+.stk-v b, .stk-s b { color: #fff; direction: ltr; unicode-bidi: isolate; }
+.stk-r { display: grid; grid-template-columns: 26px repeat(4, minmax(0, 1fr)); gap: 2px; align-items: center; }
+.stk-r span { font-size: 10px; color: #8e8e8e; }
+.stk-r button { padding: 0; font: inherit; font-size: 11px; font-weight: 700; color: #c7a8ff; background: #101010; border: 1px solid #5a4a80; border-radius: 2px; cursor: pointer; line-height: 16px; }
+.stk-r:last-child button { color: #7be07a; border-color: #2f6a3c; }
+.stk-r button:hover { background: #2c2c2c; }
+.stk-r button.dis { opacity: .35; cursor: default; }
+.mk-chartwrap { position: relative; display: flex; justify-content: center; }
+.mk-chart { display: block; background: linear-gradient(#222222, #0b0b0b); border: 1px solid #3f3f3f; cursor: default; }
+.mk-mode { position: absolute; top: 5px; inset-inline-start: 6px; padding: 1px 7px; font: inherit; font-size: 11px; color: #dfe6f5; background: rgba(0, 0, 0, .55); border: 1px solid #4d4d4d; border-radius: 3px; cursor: pointer; }
+.mk-follow { position: fixed; z-index: 60; pointer-events: none; min-width: 110px; padding: 6px 10px; background: linear-gradient(#2d2d2d, #161616); border: 2px solid #7a7a7a; border-radius: 6px; color: #fff; text-align: center; box-shadow: 0 4px 12px rgba(0, 0, 0, .6); }
+.mkf-t { display: flex; align-items: center; justify-content: center; gap: 6px; font-size: 14px; }
+.mkf-t img { width: 20px; height: 20px; image-rendering: pixelated; }
+.mkf-v { font-size: 13px; color: #fff3b0; direction: rtl; }
+.mkf-a { font-size: 11px; color: #9c9c9c; }
+.tip-sym { padding: 0 6px; font-size: 12px; color: #fff; background: #242424; border: 1px solid #4d4d4d; border-radius: 3px; direction: ltr; display: inline-block; }
+.tip-name small { font-size: 12px; font-weight: 400; color: #b8a88a; }
+/* כפתור מזעור הבורסה בשורת הבנק: צמוד לכפתור ה-LVL */
+.row-mk { position: absolute; right: 56px; bottom: 2px; z-index: 2; height: 22px; padding: 0 9px; font: inherit; font-size: 13px; font-weight: 800; line-height: 14px; color: #fff3d0; cursor: pointer;
+  background: linear-gradient(#4a3722, #2d2113); border: 2px solid #c9a24a; border-radius: 3px 7px 3px 7px; box-shadow: inset 0 1px 0 rgba(255, 220, 160, .25), 0 0 0 1px #1b1208;
+  text-shadow: -1px -1px 0 #1b1208, 1px -1px 0 #1b1208, -1px 1px 0 #1b1208, 1px 1px 0 #1b1208; white-space: nowrap; }
+.row-mk:hover { border-color: var(--mustard); }
+.row-mk[hidden] { display: none; }
+.row[data-id="tray"] { padding-right: 150px; }
+
+/* מצב בהיר: משנה רק את הגרף עצמו (רקע לבן). שאר הבורסה נשארת שחורה-אפורה תמיד */
+.market.chart-light .mk-chart { background: #ffffff; border-color: #b9b9b9; }
+.market.chart-light .mk-mode { color: #1c1c1c; background: rgba(255, 255, 255, .88); border-color: #aaa; }
+/* מונעים קפיצת רוחב כשפס הגלילה מופיע ונעלם (למשל בפתיחה וסגירה של הבורסה): כל המלבנים נשארים באותו גודל */
+.tab-body.scroll { scrollbar-gutter: stable; }
+
+/* הסמן על הגרף: חץ רגיל תמיד (בלי צלב) */
+.market .mk-chart, .market .mk-chartwrap { cursor: default !important; }
+
+/* ---------- ספר הכישופים (עמדת תפילין), בסגנון Cookie Clicker: שורת ריבועים, ומתחתיה מד הקסם ---------- */
+.mg-list { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin: 6px 0 10px; }
+.sp { position: relative; flex: 0 0 62px; width: 62px; height: 62px; box-sizing: border-box; display: grid; place-items: center; cursor: pointer;
+  background: linear-gradient(#2c2c2c, #151515); border: 2px solid #5a5a5a; border-radius: 5px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .15), 0 2px 0 rgba(0, 0, 0, .6); }
+.sp:hover { border-color: #c9c9c9; background: linear-gradient(#3a3a3a, #1c1c1c); }
+.sp.dis { opacity: .5; }
+.sp-ico { font-size: 32px; line-height: 1; margin-top: -6px; }
+.sp-cost { position: absolute; bottom: 2px; left: 0; right: 0; text-align: center; font-size: 13px; font-weight: 800; color: #ff5a4a; text-shadow: 0 1px 1px #000; direction: ltr; }
+.sp.dis .sp-cost { color: #ff7a6a; }
+.sp-ico-big { font-size: 34px; display: grid; place-items: center; }
+.mg-meterwrap { display: flex; justify-content: center; }
+.mg-meter { position: relative; display: inline-flex; align-items: center; gap: 8px; padding: 3px 12px 3px 8px; font-size: 14px; font-weight: 700; color: #fff; cursor: pointer; direction: ltr;
+  background: linear-gradient(90deg, #4a7bd0 var(--p, 0%), #1a1a1a var(--p, 0%)); border: 1px solid #6a6a6a; border-radius: 4px; text-shadow: 0 1px 2px #000; min-width: 150px; justify-content: center; }
+.mg-meter:hover { border-color: #fff; }
+.mg-orb { font-size: 16px; }
+.mg-cast { margin-top: 4px; text-align: center; font-size: 12px; color: #9c9c9c; }
+.tip-ok { color: #6fe06a; }
+.tip-bad { color: #ff6a5a; }
+.tip-owned b.tip-ok, .tip-owned b.tip-bad { font-size: 14px; }
+.row[data-id="former"] { padding-right: 150px; }
+
+/* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
+.wall-spot { position: absolute; top: 8%; right: 12%; z-index: 1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
+.wall-spot[hidden] { display: none; }
+
+/* ---------- חלון ההגדרות ---------- */
+.set-list { display: grid; gap: 10px; margin: 8px 0 4px; text-align: start; }
+.set-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 15px; line-height: 1.3; }
+.set-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--mustard); flex: none; }
+.set-row small { display: block; color: var(--dim); font-size: 12px; font-weight: 400; }

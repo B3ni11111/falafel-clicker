@@ -1,0 +1,42 @@
+<!doctype html><meta charset="utf-8"><title>סקיצה: כף פלאפל</title>
+<body style="margin:0;background:#3a2d20;color:#eee;font:16px sans-serif;display:flex;gap:30px;padding:20px;align-items:flex-start">
+<div>גרסה מלאה באלכסון<br><canvas id="a"></canvas></div>
+<div>זום לחנות (ראש הכף)<br><canvas id="b"></canvas></div>
+<script>
+// שלב 1: כף ישרה בגריד קטן. שלב 2: סיבוב באלכסון (שכן-קרוב, כדי לשמור על פיקסלים חדים)
+const SW = 64, SH = 84, src = Array.from({ length: SH }, () => Array(SW).fill(null));
+let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+const put = (x, y, c) => { if (x >= 0 && x < SW && y >= 0 && y < SH) src[y][x] = c; };
+const cx = 32, rimY = 36, rx = 14, ry = 6;
+const inEll = (x, y, ex, ey, a, b) => ((x - ex) / a) ** 2 + ((y - ey) / b) ** 2 <= 1;
+const metal = (x, from, to) => { const t = (x - from) / (to - from); return t < .12 ? '#f2f5fa' : t < .35 ? '#cfd4de' : t < .65 ? '#aab0bd' : t < .88 ? '#838a98' : '#5f6573'; };
+// ידית כסופה ארוכה
+for (let y = 46; y < 82; y++) for (let x = 29; x <= 35; x++) put(x, y, metal(x, 29, 35));
+// גוף הכוס: צילינדר (חצי תחתון של אליפסה)
+for (let y = rimY; y <= rimY + 12; y++) for (let x = cx - rx; x <= cx + rx; x++) if (y <= rimY + 10 || inEll(x, y, cx, rimY + 10, rx, ry)) put(x, y, metal(x, cx - rx, cx + rx));
+// טבעת עליונה (שפה) ופנים הכוס
+for (let y = rimY - ry; y <= rimY + ry; y++) for (let x = cx - rx; x <= cx + rx; x++) if (inEll(x, y, cx, rimY, rx, ry)) put(x, y, inEll(x, y, cx, rimY, rx - 2, ry - 2) ? '#7d8390' : '#f4f6fa');
+// ערימת התערובת: כמה כדורים חופפים, לא סימטרית
+const blobs = [[32, 31, 12], [24, 33, 7], [41, 32, 8], [30, 22, 9], [37, 24, 7], [22, 27, 5], [43, 28, 5]];
+for (let y = 8; y < rimY + 4; y++) for (let x = 14; x < 52; x++) {
+  if (!blobs.some(b => (x - b[0]) ** 2 + (y - b[1]) ** 2 <= b[2] ** 2)) continue;
+  if (y > rimY - 1 && !inEll(x, y, cx, rimY, rx - 1, ry - 1)) continue;
+  const r = rnd(); let c = '#c9c36a';
+  if (r < .22) c = '#aeb356'; else if (r < .40) c = '#dcd58a'; else if (r < .48) c = '#7f9a3c'; else if (r < .53) c = '#68863a'; else if (r < .57) c = '#e8c27a';
+  if (x > 36 && r < .45) c = '#8f9444';
+  put(x, y, c);
+}
+// שלב 2: סיבוב
+const OW = 96, OH = 96, th = 38 * Math.PI / 180, cs = Math.cos(th), sn = Math.sin(th), ocx = 56, ocy = 36, scx = cx, scy = 34;
+const out = Array.from({ length: OH }, () => Array(OW).fill(null));
+for (let y = 0; y < OH; y++) for (let x = 0; x < OW; x++) {
+  const dx = x - ocx, dy = y - ocy, sx = Math.round(dx * cs + dy * sn + scx), sy = Math.round(-dx * sn + dy * cs + scy);
+  if (sx >= 0 && sx < SW && sy >= 0 && sy < SH) out[y][x] = src[sy][sx];
+}
+function draw(id, x0, y0, w, h, s) {
+  const c = document.getElementById(id); c.width = w * s; c.height = h * s; const q = c.getContext('2d'); q.fillStyle = '#6b5a48'; q.fillRect(0, 0, c.width, c.height);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) { const v = (out[y0 + y] || [])[x0 + x]; if (v) { q.fillStyle = v; q.fillRect(x * s, y * s, s, s); } }
+}
+draw('a', 0, 0, OW, OH, 6); draw('b', 22, 0, 62, 56, 9);
+</script>
+</body>

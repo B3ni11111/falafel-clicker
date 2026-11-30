@@ -1,0 +1,6 @@
+# local Claude Code settings and OS/Python junk
+.claude/settings.local.json
+__pycache__/
+*.pyc
+Thumbs.db
+.DS_Store

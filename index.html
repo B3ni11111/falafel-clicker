@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>פלאפל קליקר</title>
+  <!-- אייקון הלשונית: הפלאפל הקיים של המשחק (assets/falafel.png), בלי גרפיקה חדשה -->
+  <link rel="icon" type="image/png" href="assets/falafel.png">
+
+  <!-- פונטים מ-Google Fonts. כל פונט בקישור נפרד, כך שאם אחד לא נטען – השאר כן. -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&display=swap">
+
+  <!-- העיצוב והקוד נטענים עם חותמת זמן, כדי שרענון תמיד יציג את הגרסה העדכנית ולא גרסה ישנה מהמטמון של הדפדפן -->
+  <script>document.write('<link rel="stylesheet" href="css/style.css?v=' + Date.now() + '">');</script>
+</head>
+<body class="loading">
+  <div id="app">
+    <!-- ===== סרגל עליון ===== -->
+    <header id="topbar">
+      <h1 class="logo" id="logo">פלאפל קליקר</h1>
+      <div id="ticker" aria-live="polite">
+            <span class="ticker-tag">חדשות הבסטה</span>
+            <span class="ticker-text" id="tickerText"></span>
+          </div>
+      <div class="clock" id="clock" title="השעה עכשיו"></div>
+      <nav class="top-actions">
+        <label class="switch" title="מצב אדמין: כשהוא דלוק, לחיצה על המונה מאפשרת לקבוע כמה פלאפלים יש לך">
+          <input type="checkbox" id="adminSwitch">
+          <span class="track"></span>
+          <span class="sw-label">אדמין</span>
+        </label>
+        <button class="btn" id="btnSettings">הגדרות</button>
+        <button class="btn" id="btnSave">שמירה</button>
+        <button class="btn" id="btnExport">ייצוא</button>
+        <button class="btn" id="btnImport">ייבוא</button>
+        <button class="btn danger" id="btnReset">איפוס</button>
+      </nav>
+    </header>
+
+    <!-- ===== שלוש העמודות =====
+         כדי להפוך את הסדר (פלאפל משמאל, חנות מימין) – ב-style.css, שורת grid-template-areas -->
+    <main id="layout">
+
+      <!-- עמודה 1: הפלאפל הגדול -->
+      <section id="main" class="panel">
+        <!-- גשם פלאפלים: הרקע של הקליקר, מאחורי השלט, המונה, הפלאפל ובעל הבסטה -->
+        <canvas id="rain" aria-hidden="true"></canvas>
+
+        <button class="sign" id="sign" title="לחץ כדי לשנות שם">
+          <span class="sign-pre">הבסטה של</span>
+          <span class="sign-name" id="standName"></span>
+        </button>
+
+        <div class="counter-box">
+          <div class="count" id="count">0</div>
+          <div class="count-label" id="countLabel">כדורי פלאפל</div>
+          <div class="cps">לשנייה: <b id="cps">0</b></div>
+        </div>
+
+        <!-- בונוסים פעילים: ריבועים ברשימה אנכית בצד ימין של אזור הקליקר (צפים, לא משפיעים על הפריסה ועל גודל הפלאפל) -->
+        <div class="buffs" id="buffs"></div>
+
+        <div class="stage" id="stage">
+          <button class="falafel-btn" id="falafel" aria-label="לחץ על הפלאפל">
+            <canvas id="falafelCanvas"></canvas>
+          </button>
+          <canvas class="steam" id="steam"></canvas>
+        </div>
+
+        <div class="vendor-zone" id="vendorZone">
+          <div class="vendor-wrap" id="vendorWrap">
+            <canvas id="vendor"></canvas>
+            <i class="sweat s1"></i><i class="sweat s2"></i><i class="sweat s3"></i><i class="sweat s4"></i><i class="sweat s5"></i>
+            <i class="fly f1"></i><i class="fly f2"></i><i class="fly f3"></i>
+            <i class="stink k1"></i><i class="stink k2"></i><i class="stink k3"></i>
+            <div class="nametag"><span class="tag-body">בנימין</span><i class="tag-flap"></i></div>
+          </div>
+          <!-- רדיו מהפיצוציה: יושב משמאל לבנימין, והשחקן יכול ללחוץ עליו (אימוג'י זמני, עד שתאושר גרפיקה) -->
+          <button type="button" class="radio-spot" id="radioSpot" title="רדיו: לחץ להפעלה או הפסקה" hidden>📻</button>
+          <span class="wall-spot" id="shotgunSpot" title="שוטגאן: ההגנה מפני הפרוטקשן" hidden>🔫</span>
+          <div class="bubble" id="bubble"></div>
+          <div class="counter-front">
+            <span class="menu-note">אין עמבה</span>
+          </div>
+        </div>
+
+        <!-- שכבת הפלאפלים שקופצים בלחיצה: מעל הקליקר והכול -->
+        <canvas id="popLayer" aria-hidden="true"></canvas>
+      </section>
+
+      <!-- עמודה 2: הבסטה / סטטיסטיקות / הישגים -->
+      <section id="center" class="panel">
+        <!-- קיר אבנים ברקע העמודה, עם כתמי עמבה וטחינה מפוקסלים (קנבס). שלטים מצחיקים יתווספו כאן -->
+        <div class="wall" aria-hidden="true">
+          <canvas id="wallStains"></canvas>
+          <!-- מסגרת תלויה על חוט ומסמר. ריקה בינתיים: יתווסף בה משהו בעתיד -->
+          <div class="frame">
+            <svg class="frame-wire" viewBox="0 0 100 34"><path d="M14 34 L50 6 L86 34" fill="none" stroke="#cfc7ae" stroke-width="2.4"/><circle cx="50" cy="5" r="3.6" fill="#3a3a3a"/><circle cx="49" cy="4" r="1.2" fill="#9a9a9a"/></svg>
+            <div class="frame-body"><div class="frame-art"></div></div>
+          </div>
+        </div>
+        <div class="tabs" role="tablist">
+          <button class="tab active" data-tab="stand" role="tab">הבסטה</button>
+          <button class="tab" data-tab="stats" role="tab">סטטיסטיקות</button>
+          <button class="tab" data-tab="shop" role="tab">פיצוציה</button>
+        </div>
+        <div class="tab-body scroll">
+          <div class="view" id="view-stand"></div>
+          <div class="view" id="view-stats" hidden>
+          <div id="statRows"></div>
+          <div id="statUps"></div>
+          <div id="statAch"></div>
+        </div>
+          <div class="view" id="view-shop" hidden></div>
+        </div>
+      </section>
+
+      <!-- עמודה 3: החנות -->
+      <aside id="store" class="panel">
+        <div class="store-head">
+          <h2>החנות</h2>
+          <div class="gold-counter" id="goldCounter"></div>
+          <div class="modes" id="modes" title="קנייה או מכירה של בניינים">
+            <button class="md active" data-mode="buy">קנייה</button>
+            <button class="md" data-mode="sell">מכירה</button>
+          </div>
+          <div class="amounts" id="amounts">
+            <button class="amt active" data-n="1">×1</button>
+            <button class="amt" data-n="10">×10</button>
+            <button class="amt" data-n="100">×100</button>
+          </div>
+        </div>
+        <div class="scroll store-scroll">
+          <div class="section-title upg-head">
+            <span>שדרוגים <span class="up-count" id="upCount"></span></span>
+          </div>
+          <!-- שורה אחת של שדרוגים. כשהעכבר מעליה, כל הרשימה נפתחת מעל מה שמתחתיה (ראו .upg-wrap ב-style.css) -->
+          <div class="upg-wrap min hov" id="upWrap"><div class="upgrades" id="upgrades"></div></div>
+          <div class="section-title">בניינים</div>
+          <div class="buildings" id="buildings"></div>
+        </div>
+      </aside>
+
+    </main>
+  </div>
+
+  <div id="tooltip" role="tooltip"></div>
+  <div id="floaters"></div>
+  <div id="popups"></div>
+  <div id="modal-root"></div>
+  <div id="inspect-root"></div>
+
+  <script>
+    // הסדר חשוב: data, art, minigames, game. כל קובץ עם חותמת זמן (ראו למעלה)
+    ['data', 'art', 'rowbg', 'minigames', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
+  </script>
+</body>
+</html>

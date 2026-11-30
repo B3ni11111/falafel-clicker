@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>סקיצה: סוגי פלאפל</title>
+<!-- דף תצוגה בלבד (לא חלק מהמשחק): מראה את סוגי הפלאפל בהגדלה ובגודל האמיתי, כדי לאשר לפני שמשנים גרפיקה.
+     אפשר להציג רק חלק: falafel-sketch.html?ids=fal_yellow,fal_orange
+     יחידות האוכל הנדירות בגשם (צ'יפס, פלפל, חציל) וסוגים אחרונים שמחכים לאישור: falafel-sketch.html?new -->
+<style>
+  body { background: #2a2118; color: #f4e6bd; font-family: system-ui, Arial, sans-serif; margin: 14px; }
+  h2 { margin: 0 0 4px; } h3 { margin: 18px 0 6px; color: #e0a82e; } p { margin: 0 0 12px; color: #b8a77c; font-size: 14px; }
+  .grid { display: flex; flex-wrap: wrap; gap: 12px; }
+  .card { background: #3b2c1b; border: 2px solid #1b1208; border-radius: 6px; padding: 8px; width: 170px; text-align: center; }
+  .big { display: block; margin: 0 auto 6px; image-rendering: pixelated; }
+  .real { display: flex; justify-content: center; margin-bottom: 6px; }
+  .real canvas { image-rendering: pixelated; width: 52px; height: 52px; background: radial-gradient(circle, #6e5535, #3d2c18); border: 2px solid #1b1208; border-radius: 6px; }
+  .name { font-size: 14px; font-weight: 700; }
+  .late { color: #ff8a70; font-size: 12px; }
+  .note { color: #b8a77c; font-size: 12px; }
+</style>
+</head>
+<body>
+<h2 id="title">סקיצה: סוגי פלאפל</h2>
+<p id="sub">למעלה: הגדלה פי 4. בקופסה הקטנה: הגודל האמיתי כמו בחנות (48×48).</p>
+<div id="root"></div>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script>
+(function () {
+  const load = function (src) { return new Promise(function (r) { const i = new Image(); i.onload = function () { r(i); }; i.src = src; }); };
+  const only = (location.search.match(/[?&]ids=([\w,]+)/) || [])[1];
+  const wanted = only ? only.split(',') : null;
+  const newMode = /[?&]new/.test(location.search);
+
+  function card(it) {
+    const c = document.createElement('div'); c.className = 'card';
+    const big = document.createElement('canvas'); big.className = 'big'; big.width = it.cv.width * 4; big.height = it.cv.height * 4;
+    const bg = big.getContext('2d'); bg.imageSmoothingEnabled = false; bg.drawImage(it.cv, 0, 0, big.width, big.height);
+    const real = document.createElement('div'); real.className = 'real';
+    const rc = document.createElement('canvas'); rc.width = rc.height = 48;
+    rc.getContext('2d').drawImage(it.cv, Math.round((48 - it.cv.width) / 2), Math.round((48 - it.cv.height) / 2));
+    real.appendChild(rc);
+    const nm = document.createElement('div'); nm.className = 'name'; nm.textContent = it.name;
+    c.appendChild(big); c.appendChild(real); c.appendChild(nm);
+    if (it.note) { const n = document.createElement('div'); n.className = 'note'; n.textContent = it.note; c.appendChild(n); }
+    if (it.late) { const l = document.createElement('div'); l.className = 'late'; l.textContent = 'מאוחר במשחק'; c.appendChild(l); }
+    return c;
+  }
+  function section(title, items) {
+    const root = document.getElementById('root');
+    if (title) { const h = document.createElement('h3'); h.textContent = title; root.appendChild(h); }
+    const g = document.createElement('div'); g.className = 'grid'; root.appendChild(g);
+    items.forEach(function (it) { g.appendChild(card(it)); });
+  }
+
+  Promise.all([load('assets/falafel.png'), load('assets/falafel-half.png'), load('assets/falafel-bitten.png'), load('assets/upgrades/harif.png')]).then(function (imgs) {
+    const base = { whole: imgs[0], half: imgs[1], bitten: imgs[2] };
+    const typeCard = function (u, i) { return { name: u.name, cv: ART.tintSprite(base[u.falafel.shape], u.falafel), late: i >= 9 }; };
+    const types = GAME.UPGRADES.filter(function (u) { return u.falafel; });
+    if (newMode) {
+      document.getElementById('title').textContent = 'ממתין לאישור';
+      document.getElementById('sub').textContent = 'למעלה: הגדלה פי 4. בקופסה הקטנה: הגודל האמיתי (48×48).';
+      section('יחידות אוכל נדירות בגשם (לא פלאפל)', [
+        { name: 'צ\'יפס אחד', note: 'מופיע אחרי "צ\'יפס בצד"', cv: ART.chipSprite() },
+        { name: 'פלפל שיפקה', note: 'מופיע אחרי "חריף של סבתא"', cv: ART.pepperSprite(imgs[3]) },
+        { name: 'חציל מטוגן', note: 'מופיע אחרי "סלט קצוץ"', cv: ART.eggplantSprite() },
+      ]);
+      section('חור שחור וגלקסיה (אחרי התיקון)', types.filter(function (u) { return u.id === 'fal_hole' || u.id === 'fal_galaxy'; }).map(typeCard));
+      return;
+    }
+    const items = [{ name: 'מקור: שלם', cv: imgs[0] }, { name: 'מקור: חצוי', cv: imgs[1] }, { name: 'מקור: נגוס', cv: imgs[2] }];
+    types.forEach(function (u, i) { if (!wanted || wanted.indexOf(u.id) >= 0) items.push(typeCard(u, i)); });
+    section('', items.filter(function (it) { return !(wanted && it.name.indexOf('מקור') === 0 && !/[?&]base/.test(location.search)); }));
+  });
+})();
+</script>
+</body>
+</html>

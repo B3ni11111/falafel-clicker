@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>רשת קואורדינטות על תמונת הייחוס</title>
+<body style="margin:0;background:#222"><canvas id="c"></canvas>
+<script>
+const img = new Image(); img.src = 'assets/reference/clicker-panel-direction.webp';
+img.onload = () => { const c = document.getElementById('c'); c.width = img.width; c.height = img.height; const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+  g.font = '11px Arial'; for (let x = 0; x < img.width; x += 50) { g.strokeStyle = x % 100 ? 'rgba(0,255,255,.35)' : 'rgba(255,255,0,.7)'; g.beginPath(); g.moveTo(x, 0); g.lineTo(x, img.height); g.stroke(); g.fillStyle = '#ff0'; g.fillText(x, x + 2, 12); }
+  for (let y = 0; y < img.height; y += 50) { g.strokeStyle = y % 100 ? 'rgba(0,255,255,.35)' : 'rgba(255,255,0,.7)'; g.beginPath(); g.moveTo(0, y); g.lineTo(img.width, y); g.stroke(); g.fillStyle = '#ff0'; g.fillText(y, 2, y - 2); }
+  document.title = 'ref ' + img.width + 'x' + img.height; };
+</script></body>

@@ -1,0 +1,17 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "falafel-clicker",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["serve.py", "5173"],
+      "port": 5173
+    },
+    {
+      "name": "falafel-test",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["serve.py", "5180"],
+      "port": 5180
+    }
+  ]
+}

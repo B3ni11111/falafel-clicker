@@ -1,0 +1,9 @@
+<!doctype html><meta charset="utf-8"><title>מבט מוגדל על אזור בתמונת הייחוס</title>
+<body style="margin:0;background:#222"><canvas id="c"></canvas>
+<script>
+const q = new URLSearchParams(location.search), X = +q.get('x') || 0, Y = +q.get('y') || 0, Wd = +q.get('w') || 200, Hd = +q.get('h') || 200, S = +q.get('s') || 3, G = +q.get('g') || 20;
+const img = new Image(); img.src = 'assets/reference/clicker-panel-direction.webp';
+img.onload = () => { const c = document.getElementById('c'); c.width = Wd * S; c.height = Hd * S; const g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(img, X, Y, Wd, Hd, 0, 0, Wd * S, Hd * S);
+  g.font = '10px Arial'; for (let x = Math.ceil(X / G) * G; x < X + Wd; x += G) { const sx = (x - X) * S; g.strokeStyle = 'rgba(0,255,255,.45)'; g.beginPath(); g.moveTo(sx, 0); g.lineTo(sx, c.height); g.stroke(); g.fillStyle = '#ff0'; g.fillText(x, sx + 2, 10); }
+  for (let y = Math.ceil(Y / G) * G; y < Y + Hd; y += G) { const sy = (y - Y) * S; g.strokeStyle = 'rgba(0,255,255,.45)'; g.beginPath(); g.moveTo(0, sy); g.lineTo(c.width, sy); g.stroke(); g.fillStyle = '#ff0'; g.fillText(y, 2, sy - 2); } };
+</script></body>
