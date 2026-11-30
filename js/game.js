@@ -400,6 +400,7 @@
     if (goldBalance() < cost) { if (el) nudge(el); return false; }
     S.goldSpent = (S.goldSpent || 0) + cost; S.gl = S.gl || {}; S.gl[id] = lv + 1;
     recalc(); updateStats(); updateRowGold(); save(true);
+    marketTick(); grimoireTick();                                           // השיפור הראשון של הבנק או של עמדת התפילין פותח את הבורסה או את ספר הכישופים מיד, עם כפתור המזעור
     return true;
   }
   function updateRowGold() {                                              // הכפתור בכל שורת בניין: שדרוג +10% בפלאפל זהב
@@ -2015,6 +2016,7 @@
     }
   }
   function marketUpdate() {
+    syncMarketMin();                                                          // כפתור המזעור בשורת הבנק מופיע ברגע שהבורסה נפתחת (בלי רענון)
     const open = marketOpen(), shown = open && !S.mkMin;
     marketEl.style.display = shown ? '' : 'none';                              // לפני השיפור הראשון של הבנק הבורסה לא מופיעה בכלל (גם לא כמסגרת נעולה)
     const prevRow = marketEl.previousElementSibling; if (prevRow) prevRow.classList.toggle('joined', shown);      // שורת הבנק והבורסה מחוברות, בלי רווח ביניהן
@@ -2176,6 +2178,7 @@
     S.mgMin = !S.mgMin; syncGrimMin(); grimBuilt = false; grimUpdate(); save(true);
   });
   function grimUpdate() {
+    syncGrimMin();                                                            // כפתור המזעור בשורת העמדה מופיע ברגע שספר הכישופים נפתח (בלי רענון)
     const open = grimOpen(), shown = open && !S.mgMin;
     grimEl.style.display = shown ? '' : 'none';                                // לפני השיפור הראשון של עמדת התפילין ספר הכישופים לא מופיע בכלל
     const prevRow = grimEl.previousElementSibling; if (prevRow) prevRow.classList.toggle('joined', shown);       // מחובר לשורת העמדה, בלי רווח
