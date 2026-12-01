@@ -346,6 +346,7 @@ window.GAME = (function () {
   [50, 100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].forEach(function (n) { ACHIEVEMENTS.push({ id: 'blds_' + n, kind: 'blds', count: n, name: 'בניינים: ' + n, emoji: '🏗️' }); });
   [10, 25, 50, 100, 150, 200, 250, 300].forEach(function (n) { ACHIEVEMENTS.push({ id: 'ups_' + n, kind: 'ups', count: n, name: 'שדרוגים: ' + n, emoji: '⬆️' }); });
   [1, 10, 25, 50, 100, 150, 200, 250, 300, 400].forEach(function (n) { ACHIEVEMENTS.push({ id: 'all_' + n, kind: 'all', count: n, name: 'מכל בניין: ' + n, emoji: '🧱' }); });
+  [1, 50, 200].forEach(function (n) { ACHIEVEMENTS.push({ id: 'zpop_' + n, kind: 'zpop', count: n, name: 'זומבים: ' + n, emoji: '🧟' }); });
   [1, 7, 27, 77, 777, 7777].forEach(function (n) { ACHIEVEMENTS.push({ id: 'gold_' + n, kind: 'gold', count: n, name: 'פלאפל זהוב: ' + n, emoji: '🌟' }); });
   [3, 5, 7, 9, 11, 13, 15, 17].forEach(function (e) { ACHIEVEMENTS.push({ id: 'click_' + e, kind: 'click', value: Number('1e' + e), name: 'קליקים: 1e' + e, emoji: '👆' }); });
 
@@ -360,6 +361,7 @@ window.GAME = (function () {
       case 'ups':   return Object.keys(st.bought).length >= a.count;
       case 'all':   return BUILDINGS.every(function (b) { return (st.owned[b.id] || 0) >= a.count; });
       case 'gold':  return (st.goldClicks || 0) >= a.count;
+      case 'zpop':  return (st.zpops || 0) >= a.count;
       case 'click': return (st.clickMade || 0) >= a.value;
     }
     return false;                                                                    // secret: נפתח באירוע (unlockAch)
@@ -393,6 +395,27 @@ window.GAME = (function () {
   ].forEach(function (u) {
     UPGRADES.push({ id: u.id, gold: u.gold, emoji: '🍀', name: u.name, desc: u.desc, cost: u.cost, unlocked: function (s) { return (s.goldClicks || 0) >= u.n; } });
   });
+
+  /* ---------- האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker: One mind, Communal brainsweep, Elder Pact) ----------
+     שלושה שדרוגים בשרשרת, אחרי שנאפה מספיק (at). הראשון שואל "בטוח?" ומתחיל את האירוע. כל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
+     זומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם), החדשות מוזרות יותר, ויש בונוס ייצור גדול (global).
+     אחרי השלב השלישי אפשר להרגיע את האירוע בכסף (Elder Pledge) או לעצור אותו לתמיד במחיר של קצת ייצור (Elder Covenant), בפיצוציה.
+     המחירים הם המחירים של Cookie Clicker. הטקסטים והשמות זמניים (הבדיחות אצל בני). האירוע חוזר בכל לידה מחדש. */
+  const EVENT_UPS = [
+    { stage: 1, id: 'ev_1', name: 'הפלאפל המורעל', cost: 1.6e16, at: 1e15, global: 1.5, emoji: '☠️', desc: '(זמני) פלאפל ישן שנשכח בפינה כמה שנים.', warn: 'מישהו כבר אכל מזה בעבר. אתה בטוח שאתה רוצה לבשל עם זה? אי אפשר לחזור אחורה, והדברים יתחילו להשתנות.' },
+    { stage: 2, id: 'ev_2', name: 'המטבח נרקב', cost: 6.4e16, at: 5e15, global: 2, emoji: '☠️', desc: '(זמני) הריח כבר לא הולך.', warn: 'זה כבר לא רק פלאפל. אתה בטוח?' },
+    { stage: 3, id: 'ev_3', name: 'כולם מגיעים', cost: 2.56e17, at: 2e16, global: 3, emoji: '☠️', desc: '(זמני) אין דרך חזרה, חוץ מלהרגיע אותם בכסף.', warn: 'זה השלב האחרון. מכאן כל פלאפל זהוב הוא גורל מר, והם בכל מקום. בטוח?' },
+  ];
+  EVENT_UPS.forEach(function (u) {
+    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: u.name, desc: u.desc, warn: u.warn, cost: u.cost,
+      unlocked: function (s) { return s.total >= u.at && (u.stage === 1 || !!(s.bought && s.bought['ev_' + (u.stage - 1)])); } });
+  });
+  // שורות החדשות לפי שלב האירוע (זמניות)
+  const EV_TICKER = {
+    1: ['משהו בפלאפל לא בסדר. כולם מעמידים פנים שזה רגיל.', 'לקוחות מתלוננים על טעם מוזר, ומבקשים עוד.', 'הבסטה ריחנית היום. הריח לא נעים, אבל הוא מושך.'],
+    2: ['מאור לא נראה טוב. מאור לא עונה כשקוראים לו.', 'שמעו רעשים מהמטבח בלילה. אף אחד לא בדק.', 'הלקוחות מגיעים בשקט, אוכלים בשקט, והולכים בשקט.'],
+    3: ['הם בחוץ. כולם בחוץ.', 'העיר ריקה, חוץ מהם.', 'אל תפתח את הדלת. תמשיך לטגן.'],
+  };
 
   /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
      לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. זה שדרוג רגיל (בפלאפלים, בשורת השדרוגים), בדיוק כמו סוג סבתא:
@@ -487,6 +510,11 @@ window.GAME = (function () {
     { id: 'x_gloves',    name: 'כפפות סטריליות', emoji: '🧤', desc: 'קנית כפפות לטקס' },
     { id: 'x_shotgun',   name: 'מצוידים',        emoji: '🔫', desc: 'קנית שוטגאן' },
     { id: 'x_spell',     name: 'הכישוף הראשון',  emoji: '✨', desc: 'הטלת כישוף בפעם הראשונה' },
+    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'התחלת את האירוע' },
+    { id: 'x_ev2',       name: 'זה מחמיר',       emoji: '☠️', desc: 'האירוע הגיע לשלב השני' },
+    { id: 'x_ev3',       name: 'אין דרך חזרה',   emoji: '☠️', desc: 'האירוע הגיע לשלב האחרון' },
+    { id: 'x_calm',      name: 'שקט לרגע',       emoji: '🕊️', desc: 'הרגעת את האירוע בפעם הראשונה' },
+    { id: 'x_cov',       name: 'שלום לתמיד',     emoji: '📜', desc: 'עצרת את האירוע לתמיד' },
   ];
   SECRET_ACH.forEach(function (a) { ACHIEVEMENTS.push({ id: a.id, kind: 'secret', name: a.name, emoji: a.emoji, desc: a.desc }); });
 
@@ -613,5 +641,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

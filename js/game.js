@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -100,7 +100,7 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'clickMade', 'rebirths', 'heavenLevel', 'heavenSpent', 'resetTotal', 'savedAt', 'reborn', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'clickMade', 'zpops', 'rebirths', 'heavenLevel', 'heavenSpent', 'resetTotal', 'savedAt', 'reborn', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
     if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
       const mm = d.made && d.made[b.id];
@@ -130,6 +130,9 @@
     (G.SHOP || []).forEach(function (it) { if (d.shop && d.shop[it.id]) s.shop[it.id] = true; });
     (G.SKINS || []).forEach(function (sk) { if (d.skins && d.skins[sk.id]) s.bought[sk.id] = true; });             // שמירה מהענף הישן: תחפושות של מאור נקנו בנפרד, עכשיו הן שדרוגים רגילים
     (G.HEAVEN || []).forEach(function (n) { if (d.tree && d.tree[n.id]) s.tree[n.id] = true; });                    // מתנות שנקנו בעץ של הלידה מחדש
+    if (d.ev && typeof d.ev === 'object') {                                                                          // מצב האירוע: הרגעה, כמה פעמים הרגעת, חוזה קבוע
+      s.ev.calmUntil = +d.ev.calmUntil > 0 ? +d.ev.calmUntil : 0; s.ev.pledges = Math.max(0, Math.floor(+d.ev.pledges) || 0); s.ev.covenant = !!d.ev.covenant;
+    }
     if (Array.isArray(d.perm)) s.perm = d.perm.filter(function (id) { return typeof id === 'string' && UP_BY_ID[id]; }).slice(0, 12);       // שדרוגים ששמורים בין לידות
     if (typeof d.goldSpent === 'number' && isFinite(d.goldSpent) && d.goldSpent >= 0) s.goldSpent = d.goldSpent;
     s.gl = {};
@@ -185,6 +188,7 @@
     clickPct = pct;
     fingAdd = fing;
     GF = gf * FX.goldFreq; GL = gl; GE = ge * FX.goldLen;
+    if (S.ev.covenant) gMult *= 0.95;                                        // חוזה קבוע עם האירוע: מחיר של קצת ייצור
     const radio = S.shop && S.shop.radio ? 1.05 : 1;                         // רדיו בפיצוציה: מושך לקוחות (+5% ייצור)
     cps = 0; bShare = {};
     G.BUILDINGS.forEach(function (b) {
@@ -222,7 +226,7 @@
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
   // התגית הקטנה על השדרוג: ×2 לבניין, "קליק", או כמה אחוזים הוא מוסיף לכל הייצור
   function upgBadge(u) {
-    return u.skin ? 'מאור+' : u.gold ? 'מזל' : u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
+    return u.ev ? 'אירוע' : u.skin ? 'מאור+' : u.gold ? 'מזל' : u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
   }
 
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
@@ -510,14 +514,19 @@
     return html + '</ul>';
   }
   /* קשרים בין בניינים: נכתבים רק בטולטיפ של הבניין (בלי הדלקה על המסך): הכף עם כל שאר הבניינים (קו האצבעות), ומאור עם הבניינים שיש לו תחפושת שלהם */
-  function buildingLinks(b) {
-    const out = [];
-    if (b.id === 'scoop') out.push(fingAdd > 0 ? 'מקבלת תוספת על כל בניין אחר שיש לך, וגם הקליקים.' : 'בהמשך, אם תשלים את הקו של הכף, כל בניין אחר יחזק אותה.');
-    else if (fingAdd > 0) out.push('מחזק את הכפות ואת הקליקים.');
-    if (b.id === G.MAOR) {
-      const mine = G.SKINS.filter(function (sk) { return S.bought[sk.id]; }).map(function (sk) { return BY_ID[sk.building].name; });
-      if (mine.length) out.push('יש לו תחפושות של: ' + mine.join(', ') + '.');
-    } else if (G.SKINS.some(function (sk) { return S.bought[sk.id] && sk.building === b.id; })) out.push('מאור בתחפושת שלו מחזק אותו.');
+  function buildingLinks(b) {                                           // כמו ב-Cookie Clicker: שם הבניין ואחוז, מודגשים. הבניין שתורם, ומה הוא נותן לבניין שמצביעים עליו
+    const out = [], tip = function (name, pct) { return '<span class="tip-link">' + name + ' +' + parseFloat(pct.toFixed(pct >= 10 ? 0 : 1)) + '%</span>'; };
+    if (b.id === 'scoop') {
+      if (fingAdd > 0) {                                                // כל בניין אחר תורם לכף, והאחוז הוא החלק שלו מהייצור של כף אחת
+        const base = unitBase(b);
+        G.BUILDINGS.filter(function (x) { return x.id !== 'scoop' && (S.owned[x.id] || 0) > 0; })
+          .map(function (x) { return { x: x, pct: fingAdd * S.owned[x.id] / base * 100 }; })
+          .sort(function (p, q) { return q.pct - p.pct; }).slice(0, 8)
+          .forEach(function (e) { out.push(tip(e.x.name, e.pct)); });
+      } else out.push('בהמשך, אם תשלים את הקו של הכף, כל בניין אחר יחזק אותה.');
+    }
+    const sk = G.SKINS.filter(function (s) { return S.bought[s.id] && s.building === b.id; })[0];
+    if (sk) out.push(tip(BY_ID[G.MAOR].name, (S.owned[G.MAOR] || 0) / sk.per));            // מאור בתחפושת של הבניין הזה
     return out;
   }
   function tipUpgrade(u) {
@@ -667,11 +676,17 @@
     const u = UP_BY_ID[btn.dataset.id];
     if (S.bought[u.id]) return;
     if (S.falafel < u.cost) { nudge(btn); return; }
+    if (u.warn) { modal({ title: u.name, text: u.warn, buttons: [{ label: 'כן, תעשה את זה', danger: true, onClick: function () { doBuyUpgrade(u); } }, { label: 'לא' }] }); return; }      // שלבי האירוע שואלים "בטוח?"
+    doBuyUpgrade(u);
+  });
+  function doBuyUpgrade(u) {
+    if (S.bought[u.id] || S.falafel < u.cost) return;
     S.falafel -= u.cost;
     S.bought[u.id] = true;
     hideTip();
+    if (u.ev) onEventStage(u.ev);
     afterChange();
-  });
+  }
   function nudge(el) {
     if (el.animate) el.animate([{ transform: 'translateX(0)' }, { transform: 'translateX(-4px)' }, { transform: 'translateX(4px)' }, { transform: 'translateX(0)' }], { duration: 160 });
   }
@@ -1207,6 +1222,10 @@
   /* ================= חדשות הבסטה ================= */
   let lastTickerText = '';
   function nextTicker() {
+    const st = evStage();
+    if (st && !calmed() && G.EV_TICKER[st] && Math.random() < 0.6) {                // בזמן האירוע רוב החדשות מוזרות
+      const l = G.EV_TICKER[st]; lastTickerText = l[Math.floor(Math.random() * l.length)]; setTicker(lastTickerText); return;
+    }
     const info = { cps: cps };
     const pool = G.TICKER.map(function (m) { return typeof m === 'string' ? { t: m } : m; })
       .filter(function (m) { return !m.when || m.when(S, info); });
@@ -1394,6 +1413,7 @@
     if (a.kind === 'blds') return 'יש לך ' + a.count + ' בניינים בסך הכול';
     if (a.kind === 'ups') return 'קנית ' + a.count + ' שדרוגים';
     if (a.kind === 'all') return a.count === 1 ? 'יש לך לפחות אחד מכל בניין' : 'יש לך לפחות ' + a.count + ' מכל בניין';
+    if (a.kind === 'zpop') return 'פוצצת ' + a.count + ' זומבים';
     if (a.kind === 'gold') return a.count === 1 ? 'לחצת על פלאפל זהוב' : 'לחצת על ' + a.count + ' פלאפלים זהובים';
     if (a.kind === 'click') return 'הרווחת ' + fmt(a.value) + ' כדורים מקליקים';
     return 'ייצרת ' + fmt(a.value) + (a.value === 1 ? ' כדור' : ' כדורים') + ' בשנייה';
@@ -1455,7 +1475,7 @@
   }
   function checkAch(silent) {
     const got = [];
-    achState.owned = S.owned; achState.total = S.total; achState.cps = cps; achState.made = S.made; achState.bought = S.bought; achState.goldClicks = S.goldClicks; achState.clickMade = S.clickMade;
+    achState.owned = S.owned; achState.total = S.total; achState.cps = cps; achState.made = S.made; achState.bought = S.bought; achState.goldClicks = S.goldClicks; achState.clickMade = S.clickMade; achState.zpops = S.zpops;
     G.ACHIEVEMENTS.forEach(function (a) {
       if (!S.ach[a.id] && achMet(a)) { S.ach[a.id] = true; got.push(a); }
     });
@@ -1535,11 +1555,12 @@
   const goldens = [];                                  // כל הפלאפלים הזהובים שעל המסך עכשיו: { el, bad, left }. יכולים להיות כמה בבת אחת (כישופים בעתיד)
   let goldenIn = goldenGap();
   let buffs = [], buffProd = 1, buffClick = 1, buffCost = 1, buffClickFlat = 0;
+  const zombies = []; let zAte = 0;                                              // זומבי האירוע (כמו הוורינקלרים), וכמה כדורים כולם אכלו עד עכשיו
   const FORCE_CURSE = /[?&]golden=bad/.test(location.search);
   const GOLDEN_SAFE_MS = 5 * 60 * 1000;                // כמה זמן משחק בתחילת המשחק בלי גורלות מרים בכלל
   const GOLDEN_MAX_ON_SCREEN = 20;
 
-  function effCps() { return cps * buffProd; }
+  function effCps() { return cps * buffProd * (1 - 0.05 * zombies.length); }       // כל זומבי אוכל חמישה אחוזים מהייצור (ומחזיר יותר כשמפוצצים אותו)
   // בונוס/קללה: prod = מכפיל ייצור, click = מכפיל קליקים, cost = מכפיל מחירי בניינים (bad = גורל מר)
   function recalcBuffs() {
     buffProd = 1; buffClick = 1; buffCost = 1; buffClickFlat = 0;
@@ -1675,7 +1696,7 @@
   const CURSE_LINES =['אמרתי לך לא לגעת בו.', 'זה לא היה זהב. זה היה שמן ישן.', 'הוא ביקש שלא תלחץ.'];
   let storm = null, chain = null;                                         // סערה (7 שניות של פלאפלים זהובים) ושרשרת (כל פלאפל מזמן את הבא)
   const CHAR_SHARE = 0.10;                                                // כמה מההופעות הן אירוע של האופי שלנו (ביקורת, מס, פרוטקשן)
-  function wrathShare() { return [0, 1 / 3, 2 / 3, 1][(S.ev && S.ev.stage) || 0]; }          // כמה מהפלאפלים הזהובים הם גורל מר: לפי שלב האירוע (0%, 33%, 66%, 100%, כמו ב-Grandmapocalypse)
+  function wrathShare() { return calmed() ? 0 : [0, 1 / 3, 2 / 3, 1][evStage()]; }          // כמה מהפלאפלים הזהובים הם גורל מר: לפי שלב האירוע (0%, 33%, 66%, 100%, כמו ב-Grandmapocalypse)
   function rollKind(mode) {                                               // 'good' / 'wrath' / 'char'
     if (mode === 'bad') return 'wrath';
     if (mode === 'good') return 'good';
@@ -2026,6 +2047,7 @@
         (own ? '<div class="shop-done">נקנה ✔</div>' : '<button type="button" class="shop-buy' + (S.falafel >= it.cost ? ' can' : '') + '" data-shop="' + it.id + '">' + fmt(it.cost) + '</button>') + '</div>';
     });
     h += '</div>';
+    h += evShopHTML();
     if (S.shop && S.shop.radio) {
       const songs = G.RADIO_SONGS;
       h += '<div class="section-title">הרדיו</div><div class="radio">' + (songs.length
@@ -2035,6 +2057,8 @@
     setHTML(box, h);
   }
   $('#view-shop').addEventListener('click', function (e) {
+    const evb = e.target.closest('[data-ev]');
+    if (evb) { if (evAction(evb.dataset.ev) === false) nudge(evb); return; }
     const b = e.target.closest('[data-shop]'), r = e.target.closest('[data-radio]');
     if (r) { if (r.dataset.radio === 'toggle') radioToggle(); else radioNext(); return; }
     if (!b) return;
@@ -2457,6 +2481,7 @@
     const keep = {}; (S.perm || []).slice(0, FX.slots).forEach(function (id) { if (S.bought[id]) keep[id] = true; });
     S.bought = keep;
     S.mk = null; S.mg = null;                                                  // הבורסה וספר הכישופים מתחילים מחדש
+    S.ev = { calmUntil: 0, pledges: 0, covenant: false };                      // האירוע חוזר בכל לידה (ההישגים שלו נשארים)
     recalc();                                                                  // אחרת הייצור הישן ממשיך לרוץ בשברירי השנייה עד שהדף נטען מחדש
     reloadClean();                                                           // שומר וטוען את הדף מחדש, כדי שלא יישאר שום מצב ישן על המסך (כמו בייבוא)
   }
@@ -2524,6 +2549,72 @@
   }
   btnRebirth.addEventListener('click', openHeaven);
 
+  /* ================= האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker) =================
+     השלבים הם השדרוגים ev_1 עד ev_3 (data.js). stage = כמה מהם נקנו. כל שלב מעלה את חלק הפלאפלים הזהובים שהם גורל מר (wrathShare), ומגביר את הזומבים.
+     זומבי = הוורינקלר: מופיע על המסך, אוכל 5% מהייצור, ומחזיר 110% מכל מה שכל הזומבים אכלו מאז שהוא הופיע, כשמפוצצים אותו (לחיצה).
+     אחרי השלב השלישי אפשר להרגיע (Elder Pledge, זמני, המחיר עולה פי 8 בכל פעם) או לעצור לתמיד (Elder Covenant, עולה 5% מהייצור). הציורים: זמני, אימוג'י. */
+  const PLEDGE_BASE = 64, COVENANT_COST = 6.66667e13, REVOKE_COST = 6.66667e9, CALM_MS = 30 * 60 * 1000, ZMAX = 10;
+  function evStage() { let n = 0; for (let i = 1; i <= 3; i++) if (S.bought['ev_' + i]) n = i; return n; }
+  function calmed() { return !!(S.ev.covenant || Date.now() < S.ev.calmUntil); }
+  function pledgeCost() { return PLEDGE_BASE * Math.pow(8, Math.min(S.ev.pledges, 12)); }
+  const zLayer = mk('div', 'zombies'); $('#main').appendChild(zLayer);
+  function spawnZombie() {
+    const el = mk('button', 'zombie'), z = { el: el, ate0: zAte };
+    el.type = 'button'; el.setAttribute('aria-label', 'זומבי');
+    el.textContent = '🧟';
+    el.style.left = (8 + Math.random() * 78) + '%'; el.style.top = (24 + Math.random() * 36) + '%';
+    el.addEventListener('pointerdown', function (e) { e.stopPropagation(); popZombie(z); });
+    zLayer.appendChild(el); zombies.push(z);
+  }
+  function popZombie(z) {                                                   // מחזיר 110% מכל מה שכל הזומבים אכלו בזמן שהזומבי הזה היה כאן
+    const i = zombies.indexOf(z); if (i < 0) return;
+    zombies.splice(i, 1); z.el.remove();
+    const reward = Math.max(0, zAte - z.ate0) * 1.1;
+    S.falafel += reward; S.total += reward; S.zpops = (S.zpops || 0) + 1;
+    const r = z.el.getBoundingClientRect(); if (reward >= 1) floatText('+' + fmt(reward), r.left + r.width / 2, r.top);
+    if (!zombies.length) zAte = 0;
+  }
+  function zombieStep(dt) {
+    const st = evStage();
+    if (!st || calmed()) return;
+    if (zombies.length) zAte += cps * buffProd * 0.05 * zombies.length * dt;
+    if (document.hidden || zombies.length >= ZMAX) return;
+    if (Math.random() < dt / [0, 150, 90, 45][st]) spawnZombie();            // ככל שהשלב גבוה יותר הם מגיעים מהר יותר
+  }
+  function onEventStage(n) {
+    unlockAch('x_ev' + n);
+    const l = G.EV_TICKER[n]; if (l) setTicker(l[0]);
+    say(['משהו לא בסדר בפלאפל הזה...', 'מאור? מאור, אתה בסדר?', 'אל תסתכל להם בעיניים.'][n - 1]);
+  }
+  function evAction(kind) {
+    if (kind === 'calm') {
+      const c = pledgeCost(); if (S.falafel < c) return false;
+      S.falafel -= c; S.ev.pledges++; S.ev.calmUntil = Date.now() + CALM_MS;
+      zombies.slice().forEach(popZombie);                                   // מרגיעים: כל הזומבים נאספים (עם הפרס שלהם)
+      unlockAch('x_calm');
+    } else if (kind === 'cov') {
+      if (S.falafel < COVENANT_COST || S.ev.pledges < 1 || S.ev.covenant) return false;
+      S.falafel -= COVENANT_COST; S.ev.covenant = true; zombies.slice().forEach(popZombie);
+      unlockAch('x_cov');
+    } else if (kind === 'revoke') {
+      if (S.falafel < REVOKE_COST || !S.ev.covenant) return false;
+      S.falafel -= REVOKE_COST; S.ev.covenant = false;
+    }
+    recalc(); updateStore(); renderShop(); save(true);
+    return true;
+  }
+  function evShopHTML() {                                                  // מקטע בפיצוציה: הרגעה וחוזה קבוע (מהשלב השלישי)
+    if (evStage() < 3) return '';
+    const left = Math.max(0, S.ev.calmUntil - Date.now()), btn = function (kind, cost, label, can) { return '<button type="button" class="shop-buy' + (can ? ' can' : '') + '" data-ev="' + kind + '">' + label + ' ' + fmt(cost) + '</button>'; };
+    let h = '<div class="section-title">האירוע</div><p class="dim shop-note">' + (S.ev.covenant ? 'חוזה קבוע עם האירוע. הוא לא חוזר, והייצור קצת נמוך.' : left > 0 ? 'רגוע עוד ' + Math.ceil(left / 60000) + ' דקות.' : 'האירוע בעיצומו.') + '</p><div class="shop-list">';
+    if (S.ev.covenant) h += '<div class="shop-item"><div class="shop-txt"><b>לבטל את החוזה</b><span>האירוע חוזר, והייצור חוזר לרגיל.</span></div>' + btn('revoke', REVOKE_COST, '', S.falafel >= REVOKE_COST) + '</div>';
+    else {
+      h += '<div class="shop-item"><div class="shop-txt"><b>להרגיע אותם</b><span>הזומבים נעלמים, ופלאפל זהוב חוזר להיות טוב. לזמן מוגבל, והמחיר עולה בכל פעם.</span></div>' + btn('calm', pledgeCost(), '', S.falafel >= pledgeCost()) + '</div>';
+      if (S.ev.pledges >= 1) h += '<div class="shop-item"><div class="shop-txt"><b>חוזה קבוע</b><span>עוצר את האירוע לתמיד, במחיר של קצת ייצור.</span></div>' + btn('cov', COVENANT_COST, '', S.falafel >= COVENANT_COST) + '</div>';
+    }
+    return h + '</div>';
+  }
+
   /* ================= שעון ================= */
   const clockEl = $('#clock');
   function tickClock() {
@@ -2585,6 +2676,7 @@
     }
 
     heatStep(dt);
+    zombieStep(dt);
 
     const prod = effCps();
     const gain = prod * dt;

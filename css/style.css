@@ -1053,6 +1053,11 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .wall-spot[hidden] { display: none; }
 
 /* ---------- חלון ההגדרות ---------- */
+.tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */
+/* זומבי האירוע (אימוג'י זמני, הציור אחרי אישור סקיצה): מופיעים סביב הפלאפל הגדול, לחיצה מפוצצת */
+.zombies { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+.zombie { position: absolute; font-size: 34px; line-height: 1; background: none; border: 0; padding: 2px; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: zShake .5s ease-in-out infinite alternate; }
+@keyframes zShake { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-3px) rotate(6deg); } }
 .heaven { max-height: 50vh; overflow-y: auto; text-align: start; margin: 6px 0; }
 .btn.can { box-shadow: 0 0 0 2px var(--mustard), 0 0 10px rgba(224, 168, 46, .6); }
 .set-list { display: grid; gap: 10px; margin: 8px 0 4px; text-align: start; }
