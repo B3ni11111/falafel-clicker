@@ -2367,7 +2367,8 @@
   function rebirthReady() { return rebirthGain() >= G.REBIRTH_MIN; }
   function chipsFree() { return S.heavenLevel - (S.heavenSpent || 0); }
   const btnRebirth = $('#btnRebirth');
-  function syncRebirthBtn() { const rdy = rebirthReady(); btnRebirth.hidden = !(rdy || S.rebirths > 0); btnRebirth.classList.toggle('can', rdy); }
+  function rebirthWorth() { return rebirthReady() && rebirthGain() >= S.heavenLevel * G.REBIRTH_WORTH; }       // כדאי באמת: הדרגות החדשות הן חלק משמעותי ממה שיש
+  function syncRebirthBtn() { btnRebirth.hidden = !(rebirthReady() || S.rebirths > 0); btnRebirth.classList.toggle('can', rebirthWorth()); }
   function showInfoPopup(title, text, icon) {                                  // חלון קופץ רגיל (נשאר עד שסוגרים אותו ב-X)
     const w = mk('div', 'popup');
     w.innerHTML = '<div class="pop-title"><span>' + title + '</span><button type="button" class="pop-x" aria-label="סגור">×</button></div>' +
@@ -2454,7 +2455,7 @@
     render();
     const gain = rebirthGain();
     modal({
-      title: 'לידה מחדש', text: rebirthReady() ? 'אפשר להיוולד מחדש: תקבל ' + gain + ' דרגות חדשות.' : 'עוד לא כדאי להיוולד מחדש. כשיהיה כדאי, תראה כאן כמה דרגות תקבל.', body: body,
+      title: 'לידה מחדש', text: rebirthWorth() ? 'כדאי להיוולד מחדש: תקבל ' + gain + ' דרגות חדשות.' : rebirthReady() ? 'אפשר להיוולד מחדש (' + gain + ' דרגות חדשות), אבל זה עוד לא ממש משתלם. עדיף לחכות שיצטברו יותר.' : 'עוד אי אפשר להיוולד מחדש. כשיהיה אפשר, תראה כאן כמה דרגות תקבל.', body: body,
       buttons: [
         { label: 'לידה מחדש', onClick: function () { if (!rebirthReady()) return false; confirmRebirth(gain); return false; } },
         { label: 'סגור' },

@@ -36,26 +36,35 @@ function rngFor(seed) {                       // mulberry32: same seed, same run
 
 function newState() {
   const S = { falafel: 0, total: 0, clicks: 0, golden: 0, goldSpent: 0, owned: {}, bought: {}, gl: {}, bMult: {}, gMult: 1, click: 1, pct: 0, fing: 0, cats: [], made: {}, clickMade: 0, goldClicks: 0,
-              buffs: { frenzy: 0, click: 0, half: 0, power: 0, oil: 0, price: 0 }, playSec: 0, ach: {}, firstOwned: {}, achCount: 0 };
+              buffs: { frenzy: 0, click: 0, half: 0, power: 0, oil: 0, price: 0 }, playSec: 0, ach: {}, firstOwned: {}, achCount: 0,
+              skins: [], heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, rebirths: 0, fx: G.heavenFx({}) };
   G.BUILDINGS.forEach(function (b) { S.bMult[b.id] = 1; S.owned[b.id] = 0; S.gl[b.id] = 0; });
   return S;
 }
 function totalOwned(S) { let t = 0; G.BUILDINGS.forEach(function (b) { t += S.owned[b.id]; }); return t; }
 function unitBase(S, b) { return b.id === 'scoop' ? b.cps + S.fing * (totalOwned(S) - S.owned.scoop) : b.cps; }      // the scoop "fingers line" (game.js unitBase)
-function clickBase(S) { return (1 + S.fing * (totalOwned(S) - S.owned.scoop)) * S.click; }
-function bldCps(S, b) { return S.owned[b.id] * unitBase(S, b) * S.bMult[b.id] * (1 + 0.1 * S.gl[b.id]); }
-function catMult(S) { let m = 1; const milk = S.achCount * G.MILK_PER_ACH; S.cats.forEach(function (f) { m *= 1 + f * milk; }); return m; }      // tahini and street cats (game.js recalc)
-function rawCps(S) { let c = 0; G.BUILDINGS.forEach(function (b) { c += bldCps(S, b); }); return c * S.gMult * catMult(S); }
+function clickBase(S) { return (1 + S.fing * (totalOwned(S) - S.owned.scoop)) * S.click * S.fx.clickMult; }
+function skinMult(S, b) {                                  // Maor skins (game.js recalc): Maor x2 per skin, the linked building +1% per N Maors
+  if (!S.skins.length) return 1;
+  let m = b.id === G.MAOR ? Math.pow(2, S.skins.length) : 1;
+  S.skins.forEach(function (u) { if (u.skin === b.id) { const sk = G.SKINS.filter(function (x) { return x.building === b.id; })[0]; m *= 1 + S.owned[G.MAOR] / sk.per / 100; } });
+  return m;
+}
+function bldCps(S, b) { return S.owned[b.id] * unitBase(S, b) * S.bMult[b.id] * skinMult(S, b) * (1 + 0.1 * S.gl[b.id]); }
+function catMult(S) { let m = 1; const milk = S.achCount * G.MILK_PER_ACH * S.fx.catPower; S.cats.forEach(function (f) { m *= 1 + f * milk; }); return m; }      // tahini and street cats (game.js recalc)
+function rawCps(S) { let c = 0; G.BUILDINGS.forEach(function (b) { c += bldCps(S, b); }); return c * S.gMult * catMult(S) * (1 + S.heavenLevel * G.HEAVEN_PCT); }
 function applyEffect(S, u) {                 // same rules as game.js recalc()
-  if (u.cat) S.cats.push(u.cat);
+  const tf = 2 + S.fx.tier;
+  if (u.skin) S.skins.push(u);
+  else if (u.cat) S.cats.push(u.cat);
   else if (u.fingers) S.fing = S.fing ? S.fing * u.fingers : 0.1;
-  else if (u.building) { S.bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) S.click *= 2; }
+  else if (u.building) { S.bMult[u.building] *= tf; if (BY_ID[u.building].clickToo) S.click *= tf; }
   else if (u.click) S.click *= u.click;
   else if (u.clickPct) S.pct += u.clickPct;
   else if (u.global) S.gMult *= u.global;
 }
 function applyUpgrade(S, u) { S.bought[u.id] = true; applyEffect(S, u); }
-function buildingCost(S, b) { return Math.ceil(b.base * Math.pow(G.GROWTH, S.owned[b.id])) * (S.buffs.price > 0 ? 1.5 : 1); }
+function buildingCost(S, b) { return Math.ceil(b.base * Math.pow(G.GROWTH, S.owned[b.id]) * S.fx.discount) * (S.buffs.price > 0 ? 1.5 : 1); }
 
 // "income" = what the bot tries to grow: production plus the click income an average player gets per second
 function income(S, prof) { const c = rawCps(S); return c + prof.clicksPerSec * prof.activeFrac * (clickBase(S) + S.pct * c); }
@@ -69,16 +78,36 @@ function candidates(S, prof, pending) {
   });
   pending.forEach(function (u) {
     if (S.bought[u.id] || !u.unlocked(S)) return;
-    const saved = { fing: S.fing, gMult: S.gMult, click: S.click, pct: S.pct, catsLen: S.cats.length, bm: u.building ? S.bMult[u.building] : 0 };
-    const d = tryDelta(S, prof, function () { applyEffect(S, u); }, function () { S.fing = saved.fing; S.gMult = saved.gMult; S.click = saved.click; S.pct = saved.pct; S.cats.length = saved.catsLen; if (u.building) S.bMult[u.building] = saved.bm; });
+    const saved = { fing: S.fing, gMult: S.gMult, click: S.click, pct: S.pct, catsLen: S.cats.length, skinsLen: S.skins.length, bm: u.building ? S.bMult[u.building] : 0 };
+    const d = tryDelta(S, prof, function () { applyEffect(S, u); }, function () { S.fing = saved.fing; S.gMult = saved.gMult; S.click = saved.click; S.pct = saved.pct; S.cats.length = saved.catsLen; S.skins.length = saved.skinsLen; if (u.building) S.bMult[u.building] = saved.bm; });
     if (d > 0) out.push({ kind: 'u', u: u, cost: u.cost, delta: d });
   });
   out.forEach(function (c) { c.pp = Math.max(c.cost - S.falafel, 0) / Math.max(inc, 1e-9) + c.cost / c.delta; });   // wait time + payback time
   return out;
 }
 
+const STALL_S = (+process.env.STALL_DAYS || 3) * 86400;      // the bot rebirths when the best next purchase would take more than this many seconds of production (wait + payback)
+function buyTree(S) {                                       // spend free levels on gifts, cheapest first (gifts that do nothing in the model, like saved-upgrade slots, are skipped)
+  for (let guard = 0; guard < 100; guard++) {
+    const free = S.heavenLevel - S.heavenSpent;
+    const n = G.HEAVEN.filter(function (x) { return !S.tree[x.id] && (!x.needs || S.tree[x.needs]) && !x.fx.slots && x.cost <= free; }).sort(function (a, b) { return a.cost - b.cost; })[0];
+    if (!n) break;
+    S.tree[n.id] = true; S.heavenSpent += n.cost;
+  }
+}
+function doRebirth(S, gain, m, log) {                       // same keep/reset rules as game.js performRebirth
+  const n = newState();
+  ['ach', 'achCount', 'made', 'gl', 'golden', 'goldSpent', 'goldClicks', 'clickMade', 'heavenLevel', 'heavenSpent', 'resetTotal', 'tree', 'rebirths', 'firstOwned', 'playSec'].forEach(function (k) { n[k] = S[k]; });
+  n.resetTotal += S.total; n.heavenLevel += gain; n.rebirths++;
+  buyTree(n);
+  n.fx = G.heavenFx(n.tree);
+  Object.keys(n.fx.start).forEach(function (k) { n.owned[k] = n.fx.start[k]; });
+  log.push({ day: m / 1440, gain: gain, level: n.heavenLevel, cpsBefore: rawCps(S) });
+  return n;
+}
+
 function simulate(prof, days, seed) {
-  const R = rngFor(seed), S = newState(), pending = G.UPGRADES.slice();
+  const R = rngFor(seed); let S = newState(); const pending = G.UPGRADES.slice(), rebirthLog = [];
   const H = [], stamps = {};
   const marks = [1, 6, 24, 72, 168, 336, 720, 1440, 2160, 4320].map(function (h) { return h * 60; });   // minutes since start: 1h, 6h, 1d, 3d, 1w, 2w, 1mo, 2mo, 3mo, 6mo
   let activeUntil = -1, mi = 0;
@@ -128,16 +157,20 @@ function simulate(prof, days, seed) {
         }
       }
       if (checkIn) {
+        let lastBest = null;
         for (let guard = 0; guard < 400; guard++) {            // buy until the best next item is not affordable
           const list = candidates(S, prof, pending);
           if (!list.length) break;
           let best = list[0];
           list.forEach(function (c) { if (c.pp < best.pp) best = c; });
+          lastBest = best;
           if (S.falafel < best.cost) break;
           S.falafel -= best.cost;
           if (best.kind === 'b') { S.owned[best.b.id]++; if (S.firstOwned[best.b.id] === undefined) S.firstOwned[best.b.id] = m; }
           else applyUpgrade(S, best.u);
         }
+        const gainLv = Math.max(0, G.prestigeLevel(S.resetTotal + S.total) - S.heavenLevel);
+        if (gainLv >= Math.max(G.REBIRTH_MIN, S.heavenLevel * (process.env.WORTH ? +process.env.WORTH : G.REBIRTH_WORTH)) && lastBest && lastBest.pp > STALL_S) { S = doRebirth(S, gainLv, m, rebirthLog); continue; }
         // golden coins: buy the building level with the best gain per coin
         while (S.golden - S.goldSpent >= 1) {
           let bb = null, bg = 0;
@@ -150,6 +183,11 @@ function simulate(prof, days, seed) {
         }
       }
       if (TRACE && m <= 90 && m % 5 === 0) console.log('t=' + m + 'min  baked ' + big(S.total) + '  cps ' + big(rawCps(S)) + '  clickValue ' + big(S.click) + '  pct ' + S.pct.toFixed(2) + '  gMult ' + S.gMult.toFixed(2) + '  owned ' + G.BUILDINGS.map(function (b) { return S.owned[b.id]; }).join(',') + '  upgrades ' + Object.keys(S.bought).length + '  coins ' + S.golden + '/' + S.goldSpent + '  levels ' + G.BUILDINGS.map(function (b) { return S.gl[b.id]; }).join(','));
+      // closed hours: production while the game is closed exists only after the first rebirth (small and short at first)
+      if (inDay === prof.openHours * 60 - 1 && S.rebirths > 0) {
+        const closed = (1440 - prof.openHours * 60) * 60, g = rawCps(S) * Math.min(closed, S.fx.offCap) * S.fx.offRate;
+        S.falafel += g; S.total += g;
+      }
       // achievements: same function as the game (data.js achMet)
       if (m % 15 === 0) {
         const st = { owned: S.owned, total: S.total, cps: rawCps(S), made: S.made, bought: S.bought, goldClicks: S.goldClicks, clickMade: S.clickMade };
@@ -159,9 +197,9 @@ function simulate(prof, days, seed) {
         });
       }
     }
-    while (mi < marks.length && m >= marks[mi]) { H.push({ min: marks[mi], total: S.total, cps: rawCps(S), ach: S.achCount, bought: Object.keys(S.bought).length, owned: totalOwned(S), golden: S.golden, coinsLeft: S.golden - S.goldSpent, avgLevel: G.BUILDINGS.reduce(function (a, b) { return a + S.gl[b.id]; }, 0) / G.BUILDINGS.length }); mi++; }
+    while (mi < marks.length && m >= marks[mi]) { H.push({ min: marks[mi], total: S.total, cps: rawCps(S), ach: S.achCount, bought: Object.keys(S.bought).length, owned: totalOwned(S), reb: S.rebirths, lvl: S.heavenLevel, golden: S.golden, coinsLeft: S.golden - S.goldSpent, avgLevel: G.BUILDINGS.reduce(function (a, b) { return a + S.gl[b.id]; }, 0) / G.BUILDINGS.length }); mi++; }
   }
-  return { S: S, history: H, days: days };
+  return { S: S, history: H, days: days, rebirthLog: rebirthLog };
 }
 function dur(min) {
   if (min === undefined) return '-';
@@ -179,6 +217,7 @@ function wall(prof, res) {
   list.forEach(function (c) { console.log('  ' + (c.kind === 'b' ? 'building ' + c.b.id + ' #' + (S.owned[c.b.id] + 1) : 'upgrade ' + c.u.id).padEnd(30) + ' cost ' + big(c.cost).padEnd(8) + ' = ' + (c.cost / inc / 3600).toFixed(1) + ' open hours of production, +' + (c.delta / inc * 100).toFixed(1) + '% income'); });
 }
 function report(prof, res) {
+  if (res.rebirthLog.length) { console.log('rebirths:'); res.rebirthLog.forEach(function (r, i) { console.log('  #' + (i + 1) + ' at day ' + r.day.toFixed(1) + ', +' + r.gain + ' levels (level now ' + r.level + '), production before ' + big(r.cpsBefore)); }); }
   const S = res.S, nAch = G.ACHIEVEMENTS.filter(function (a) { return a.kind !== 'secret'; }).length;
   console.log('\n===== profile: ' + prof.name + ' (' + prof.openHours + 'h/day open, ' + Math.round(prof.activeFrac * 100) + '% of that actively playing) over ' + res.days + ' days =====');
   console.log('first copy of each building (wall-clock time since start):');
@@ -188,7 +227,7 @@ function report(prof, res) {
   res.history.forEach(function (h) {
     const gr = prev > 0 ? ' (x' + (h.cps / prev).toFixed(1) + ')' : '';
     prev = h.cps;
-    console.log('  after ' + dur(h.min).padEnd(9) + ' baked ' + big(h.total).padEnd(8) + ' cps ' + (big(h.cps) + gr).padEnd(14) + ' buildings ' + String(h.owned).padEnd(5) + ' upgrades ' + String(h.bought).padEnd(4) + ' achievements ' + h.ach + '/' + nAch + '  coins ' + h.golden + ' avg building level ' + h.avgLevel.toFixed(1));
+    console.log('  after ' + dur(h.min).padEnd(9) + ' baked ' + big(h.total).padEnd(8) + ' cps ' + (big(h.cps) + gr).padEnd(14) + ' buildings ' + String(h.owned).padEnd(5) + ' upgrades ' + String(h.bought).padEnd(4) + ' achievements ' + h.ach + '/' + nAch + '  rebirths ' + h.reb + ' (level ' + h.lvl + ')  coins ' + h.golden + ' avg building level ' + h.avgLevel.toFixed(1));
   });
   const lastKey = G.BUILDINGS[G.BUILDINGS.length - 1].id;
   console.log('end: ' + totalOwned(S) + ' buildings, last building owned: ' + S.owned[lastKey] + ', upgrades ' + Object.keys(S.bought).length + '/' + G.UPGRADES.length + ', achievements ' + S.achCount + '/' + nAch);

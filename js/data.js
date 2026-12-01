@@ -404,7 +404,8 @@ window.GAME = (function () {
      הדרגה נקבעת לפי כל הכדורים שנאפו בכל הסיבובים (שורש שלישי, כמו שם): prestigeLevel. כל דרגה מזרזת הכול באחוז קבוע (HEAVEN_PCT), תמיד, בלי לחשוב.
      בנוסף, דרגות חדשות הן מטבע לקניית מתנות בעץ (HEAVEN). הכפתור מופיע רק כשיש מה להרוויח (REBIRTH_MIN דרגות חדשות לפחות), כלומר כשההתקדמות כבר מאטה.
      node: id, שם, תיאור, עלות בדרגות פנויות, needs (מתנה שצריך קודם), fx (מה היא עושה, ראו heavenFx). הכול זמני, השמות אצל בני. */
-  const PRESTIGE_BASE = 1e12, REBIRTH_MIN = 300, HEAVEN_PCT = 0.01;
+  /* REBIRTH_WORTH: הכפתור זוהר (כדאי) כשהדרגות החדשות הן לפחות חלק כזה מהדרגה שיש לך. לפני כן אפשר להיוולד, אבל כמעט לא מרוויחים. */
+  const PRESTIGE_BASE = 1e12, REBIRTH_MIN = 300, REBIRTH_WORTH = 0.25, HEAVEN_PCT = 0.01;
   function prestigeLevel(allTime) { return Math.max(0, Math.floor(Math.cbrt(allTime / PRESTIGE_BASE))); }
   const HEAVEN = [
     { id: 'h_start1', branch: 'התחלה', name: 'ערכת פתיחה', desc: 'כל סיבוב מתחיל עם כמה כפות.', cost: 10, fx: { start: { scoop: 10 } } },
@@ -593,5 +594,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();
