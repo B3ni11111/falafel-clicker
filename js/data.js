@@ -83,7 +83,29 @@ window.GAME = (function () {
     portal:   [`כניסה בלי תור`, `פלאפל מעולם מקביל`, `פורטל כפול`, `פורטל לכל הממדים`, `פורטל שלא נסגר`],
     time:     [`שעון שלא מתקדם`, `פלאפל מאתמול (טרי)`, `לולאת זמן`, `פלאפל מהעתיד`, `זמן שנגמר ומתחיל מחדש`],
   };
-  const TIERS = [{ req: 1, mult: 10 }, { req: 5, mult: 50 }, { req: 25, mult: 500 }, { req: 50, mult: 5000 }, { req: 100, mult: 50000 }];
+  /* סולם הדרגות המלא, כמו ב-Cookie Clicker: 15 דרגות לכל בניין. הכמויות והמכפילים של המחיר הם אלה שהוויקי מפרט, ושם הסולם הזה
+     מחזיק חודשים. (פעם היו כאן 5 דרגות בלבד, והסולם נגמר אחרי כמה עשרות יחידות, ואז ההתקדמות נעצרה.)
+     השמות של דרגות 6 ומעלה זמניים (הבדיחות אצל בני). הצבע של המסגרת בדרגות 6 ומעלה זמני עד שתאושר סקיצה. */
+  const LADDER_REQS = [1, 5, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];
+  const LADDER_MULT = [10, 50, 500, 5e4, 5e6, 5e8, 5e11, 5e14, 5e17, 5e20, 5e24, 5e28, 5e32, 5e36, 5e40];
+  const TIERS = LADDER_REQS.map(function (req, i) { return { req: req, mult: LADDER_MULT[i] }; });
+  /* הכף היא ה"סמן" של Cookie Clicker, והסולם שלה שונה: שני שדרוגים נפתחים כבר אחרי הכף הראשונה (100 ו-500), שלישי אחרי 10 כפות,
+     ומשם "קו האצבעות": כל כף וכל קליק מקבלים תוספת על כל בניין אחר שיש לך (f = המכפיל של התוספת הזו). הכף החלשה הופכת לאחת החזקות.
+     המחירים הם המחירים המקוריים של הסמן ב-Cookie Clicker. */
+  const SCOOP_LADDER = [
+    { req: 1, cost: 100 }, { req: 1, cost: 500 }, { req: 10, cost: 1e4 },
+    { req: 25, cost: 1e5, f: 1 }, { req: 50, cost: 1e7, f: 5 }, { req: 100, cost: 1e8, f: 10 }, { req: 150, cost: 1e9, f: 20 },
+    { req: 200, cost: 1e10, f: 20 }, { req: 250, cost: 1e13, f: 20 }, { req: 300, cost: 1e16, f: 20 }, { req: 350, cost: 1e19, f: 20 },
+    { req: 400, cost: 1e22, f: 20 }, { req: 450, cost: 1e25, f: 20 }, { req: 500, cost: 1e28, f: 20 }, { req: 550, cost: 1e31, f: 20 },
+  ];
+  /* שדרוגים ושלבי יעד שמופיעים כשכבר נאפה חלק קטן ממחירם (בקוקי קליקר: חמישה אחוזים), כדי שתמיד יהיה יעד על המסך הרבה לפני שיש כסף אליו.
+     (פעם זה היה כרבע מהמחיר, והיעדים הופיעו מאוחר.) */
+  const UNLOCK_AT = 0.05;
+  /* פלאפל זהב כמטבע. נדיר בכוונה: בקוקי קליקר גוש סוכר מגיע בערך פעם ביום, ופלאפל זהוב מופיע אצלנו כל כמה דקות, אז לא כל לחיצה נותנת מטבע.
+     COIN_CHANCE: הסיכוי למטבע בלחיצה. הלחיצה הראשונה תמיד נותנת (כדי להכיר את המערכת), ואחרי COIN_PITY לחיצות בלי מטבע, הבאה נותנת בוודאות (הגנה ממזל רע).
+     GOLD_LEVEL_COST: כמה מטבעות עולה הרמה הבאה (יקרה יותר ויותר). מכוונים כאן אחרי מדידה בסימולטור (tools/sim.js). */
+  const GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, 1.5)); };
+  const COIN_CHANCE = 0.25, COIN_PITY = 8;
   /* בניינים עם איקונים בחומרים (בינתיים המלקחיים ומאור): PLAIN_TIERS שדרוגים רגילים באיקון הרגיל, ואחריהם שדרוג אחד לכל חומר:
      mat 1 פלדה, 2 כסף, 3 זהב, 4 יהלום, 5 אנטי-חומר (ART.tierSprite). בבניינים האחרים עדיין חמש דרגות, והמסגרת צבעונית לפי הדרגה */
   const PLAIN_TIERS = 3;
@@ -95,21 +117,30 @@ window.GAME = (function () {
   const GROWTH = 1.15;
   const UPGRADE_PRICE_X = 10;
   const MAT_REQS = [1, 5, 15, 25, 50, 100, 150, 200];
-  const TIERS_MAT = MAT_REQS.map(function (req) { return { req: req, mult: Number((UPGRADE_PRICE_X * Math.pow(GROWTH, req - 1)).toPrecision(3)) }; });
+  // בבניינים עם חומרים: שמונה הדרגות הראשונות בכמויות הקרובות שבחרת (1, 5, 15, 25, 50, 100, 150, 200), ואחריהן שאר הסולם המלא (250 עד 600)
+  const TIERS_MAT = MAT_REQS.map(function (req) { return { req: req, mult: Number((UPGRADE_PRICE_X * Math.pow(GROWTH, req - 1)).toPrecision(3)) }; })
+    .concat(LADDER_REQS.slice(7).map(function (req, k) { return { req: req, mult: LADDER_MULT[7 + k] }; }));
 
   const UPGRADES = [];
+  function upName(b, i) { return (UP_NAMES[b.id] && UP_NAMES[b.id][i]) || (b.name + ': שדרוג ' + (i + 1)); }      // שם זמני לדרגות שעוד אין להן שם
   BUILDINGS.forEach(function (b) {
-    (MATERIAL_BUILDINGS[b.id] ? TIERS_MAT : TIERS).forEach(function (t, i) {
+    const ladder = b.id === 'scoop' ? SCOOP_LADDER : (MATERIAL_BUILDINGS[b.id] ? TIERS_MAT : TIERS);
+    ladder.forEach(function (t, i) {
       const u = {
         id: b.id + '_' + (i + 1),
         building: b.id,
         tier: i + 1,
-        name: UP_NAMES[b.id][i],
-        cost: b.base * t.mult,
+        name: upName(b, i),
+        cost: t.cost || b.base * t.mult,
         desc: 'מכפיל את התפוקה של "' + b.name + '"' + (b.clickToo ? ' ואת הקליקים שלך' : '') + '.',
         unlocked: function (s) { return (s.owned[b.id] || 0) >= t.req; },
       };
-      if (MATERIAL_BUILDINGS[b.id]) u.mat = Math.max(0, i + 1 - PLAIN_TIERS);          // 0 = האיקון הרגיל, 1 עד 5 = חומר
+      if (t.f) {                                                                         // קו האצבעות של הכף (game.js, recalc)
+        u.fingers = t.f;
+        u.desc = t.f === 1 ? 'כל כף וכל קליק מקבלים תוספת על כל בניין אחר שיש לך.' : 'התוספת של כל בניין אחר, לכפות ולקליקים, מוכפלת.';
+        if (i > 3) { const prev = b.id + '_' + i; u.unlocked = function (s) { return (s.owned[b.id] || 0) >= t.req && !!(s.bought && s.bought[prev]); }; }    // כל שלב דורש את הקודם
+      }
+      if (MATERIAL_BUILDINGS[b.id]) u.mat = Math.min(5, Math.max(0, i + 1 - PLAIN_TIERS));          // 0 = האיקון הרגיל, 1 עד 5 = חומר (מעבר לזה אותו איקון, עד שיהיו עוד חומרים)
       UPGRADES.push(u);
     });
   });
@@ -147,7 +178,7 @@ window.GAME = (function () {
     UPGRADES.push({
       id: u.id, clickPct: CLICK_PCT, emoji: u.emoji, name: u.name, cost: u.cost,
       desc: 'כל קליק מוסיף ' + Math.round(CLICK_PCT * 100) + '% מהייצור שלך בשנייה.',
-      unlocked: function (s) { return s.total >= u.cost * 0.2; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -171,7 +202,7 @@ window.GAME = (function () {
     UPGRADES.push({
       id: u.id, global: 1 + u.pct / 100, pct: u.pct, emoji: u.emoji, name: u.name, cost: u.cost, quote: u.quote,
       desc: 'מגדיל את כל הייצור ' + pctWords(u.pct) + '.',
-      unlocked: function (s) { return s.total >= u.total; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -242,7 +273,7 @@ window.GAME = (function () {
       id: u.id, global: 1.1, pct: 10, name: u.name, cost: u.cost, quote: u.quote,
       falafel: u,                                                  // כל ההגדרות של הציור (ART.tintSprite)
       desc: 'פלאפל מסוג חדש. מגדיל את כל הייצור ב-10 אחוזים, מצטרף לגשם המיוחד שברקע, ולפעמים קופץ מהפלאפל כשלוחצים.',
-      unlocked: function (s) { return s.total >= u.total; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -427,5 +458,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { GOLD_LEVEL_COST: GOLD_LEVEL_COST, COIN_CHANCE: COIN_CHANCE, COIN_PITY: COIN_PITY, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

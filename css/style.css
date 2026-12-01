@@ -459,6 +459,11 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .upg[data-tier="3"], .own[data-tier="3"] { border-color: #e0b030; }
 .upg[data-tier="4"], .own[data-tier="4"] { border-color: #55d8e8; }
 .upg[data-tier="5"], .own[data-tier="5"] { border-color: #b070ff; }
+/* דרגות 6 עד 15 (הסולם העמוק): זמנית אותו צבע כמו דרגה 5, עד שתאושר סקיצה לצבעים נוספים */
+.upg[data-tier="6"], .own[data-tier="6"], .upg[data-tier="7"], .own[data-tier="7"], .upg[data-tier="8"], .own[data-tier="8"],
+.upg[data-tier="9"], .own[data-tier="9"], .upg[data-tier="10"], .own[data-tier="10"], .upg[data-tier="11"], .own[data-tier="11"],
+.upg[data-tier="12"], .own[data-tier="12"], .upg[data-tier="13"], .own[data-tier="13"], .upg[data-tier="14"], .own[data-tier="14"],
+.upg[data-tier="15"], .own[data-tier="15"], .upg[data-tier="16"], .own[data-tier="16"] { border-color: #b070ff; }
 
 /* ---------- עמודה 3: החנות ---------- */
 #store {

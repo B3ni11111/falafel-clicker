@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, goldClicks: 0, goldMiss: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -100,7 +100,8 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'golden', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'golden', 'goldClicks', 'goldMiss', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
       const n = d.owned && d.owned[b.id];
       if (typeof n === 'number' && n > 0) s.owned[b.id] = Math.floor(n);
@@ -139,30 +140,36 @@
   }
 
   let S = load();
-  let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1;
+  let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1, fingAdd = 0;
   let buyAmt = 1;
 
   /* כמה כדורים נותן קליק עכשיו: הבסיס (1 כפול כל ההכפלות) ועוד אחוז מהייצור בשנייה (שדרוגי האגודל, כמו העכברים ב-Cookie Clicker), כפול בונוס קליקים זמני */
   function clickGain() { return (clickValue + clickPct * effCps()) * buffClick; }
 
+  /* כמה כדורים מייצרת יחידה אחת של הבניין לפני כל ההכפלות. בכף יש "קו האצבעות" (כמו הסמן ב-Cookie Clicker): תוספת על כל בניין אחר שיש לך,
+     והיא גדלה ככל שמשלימים את השדרוגים של הקו (fingAdd, ראו data.js SCOOP_LADDER). כך הכף החלשה נשארת רלוונטית עד סוף המשחק. */
+  function unitBase(b) { return b.id === 'scoop' ? b.cps + fingAdd * (totalBuildings() - (S.owned.scoop || 0)) : b.cps; }
+
   function recalc() {
-    let click = 1, pct = 0;
+    let click = 1, pct = 0, fing = 0;
     bMult = {};
     gMult = 1;
     G.BUILDINGS.forEach(function (b) { bMult[b.id] = 1; });
     G.UPGRADES.forEach(function (u) {
       if (!S.bought[u.id]) return;
-      if (u.building) { bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) click *= 2; }
+      if (u.fingers) fing = fing ? fing * u.fingers : 0.1;                  // השדרוג הראשון בקו נותן 0.1 לכל בניין אחר, וכל הבאים מכפילים את התוספת
+      else if (u.building) { bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) click *= 2; }
       else if (u.click) click *= u.click;
       else if (u.clickPct) pct += u.clickPct;
       else if (u.global) gMult *= u.global;
     });
     clickPct = pct;
+    fingAdd = fing;
     cps = 0;
-    G.BUILDINGS.forEach(function (b) { cps += (S.owned[b.id] || 0) * b.cps * bMult[b.id] * (1 + 0.1 * ((S.gl && S.gl[b.id]) || 0)); });
+    G.BUILDINGS.forEach(function (b) { cps += (S.owned[b.id] || 0) * unitBase(b) * bMult[b.id] * (1 + 0.1 * ((S.gl && S.gl[b.id]) || 0)); });
     cps *= gMult;
     if (S.shop && S.shop.radio) cps *= 1.05;                                // רדיו בפיצוציה: מושך לקוחות (+5% ייצור)
-    clickValue = click;
+    clickValue = (1 + fingAdd * (totalBuildings() - (S.owned.scoop || 0))) * click;         // גם הקליק מקבל את תוספת האצבעות
     rebuildRain();
   }
   function costFor(b, owned, n) {
@@ -193,7 +200,7 @@
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
   // התגית הקטנה על השדרוג: ×2 לבניין, "קליק", או כמה אחוזים הוא מוסיף לכל הייצור
   function upgBadge(u) {
-    return u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
+    return u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
   }
 
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
@@ -390,7 +397,7 @@
       ['קליקים', fmt(S.clicks)],
       ['כדורים לקליק', fmt(clickGain(), 1)],
       ['כדורים לשנייה', fmt(effCps(), 1)],
-      ['פלאפלים זהובים', fmt(S.golden || 0)],
+      ['פלאפלים זהובים', fmt(S.goldClicks || 0)],
       ['ביקורות שעברת', fmt(S.inspections || 0)],
       ['ביקורי מס הכנסה', fmt(S.taxes || 0)],
       ['ביקורי פרוטקשן', fmt(S.protections || 0)],
@@ -412,7 +419,7 @@
      רמה L עולה L+1 פלאפלים זהובים. מיניגיים של בניינים יתווספו כאן אחר כך. */
   function goldBalance() { return Math.floor(S.golden || 0) - Math.floor(S.goldSpent || 0); }
   function buyGold(id, el) {
-    const lv = (S.gl && S.gl[id]) || 0, cost = lv + 1;
+    const lv = (S.gl && S.gl[id]) || 0, cost = G.GOLD_LEVEL_COST(lv);
     if (goldBalance() < cost) { if (el) nudge(el); return false; }
     S.goldSpent = (S.goldSpent || 0) + cost; S.gl = S.gl || {}; S.gl[id] = lv + 1;
     recalc(); updateStats(); updateRowGold(); save(true);
@@ -421,7 +428,7 @@
   }
   function updateRowGold() {                                              // הכפתור בכל שורת בניין: שדרוג +10% בפלאפל זהב
     $$('.row-gold').forEach(function (b) {
-      const lv = (S.gl && S.gl[b.dataset.goldRow]) || 0, cost = lv + 1;
+      const lv = (S.gl && S.gl[b.dataset.goldRow]) || 0, cost = G.GOLD_LEVEL_COST(lv);
       setHTML(b, '<span class="g-lvl">LVL ' + lv + '</span><svg class="g-arrow" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0 L10 5 H6.4 V12 H3.6 V5 H0 Z" fill="currentColor"/></svg>');
       b.classList.toggle('can', goldBalance() >= cost);
     });
@@ -465,7 +472,7 @@
     if (visState(b, i) === 'teaser') {
       return '<div class="tip-head"><div class="tip-icon silhouette">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">???</div></div></div><div class="tip-desc">עוד קצת פלאפל ותגלה מה זה.</div>';
     }
-    const cost = costFor(b, owned, buyAmt), each = b.cps * bMult[b.id] * gMult, tot = each * owned;
+    const cost = costFor(b, owned, buyAmt), each = unitBase(b) * bMult[b.id] * gMult, tot = each * owned;
     const sn = Math.min(buyAmt, owned), sval = sn ? sellValue(b, owned, sn) : 0;
     let html = '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div>' +
       '<div class="tip-title"><div class="tip-name">' + b.name + '</div>' + (b.aka ? '<div class="tip-aka">שמו: ' + b.aka + '</div>' : '') + '<div class="tip-owned">בבעלותך: ' + owned + '</div></div>' +
@@ -493,9 +500,9 @@
       '<div class="tip-title"><div class="tip-name">' + (hide ? '???' : a.name) + '</div><div class="tip-owned">' + (got ? 'הישג שנפתח' : 'עוד לא נפתח') + '</div></div></div>' +
       '<div class="tip-desc">' + (hide ? 'הישג מסתורי. תגלה בעצמך מה עומד מאחוריו.' : achDesc(a)) + '</div>';
   }
-  function goldEach(b, lv) { return b.cps * bMult[b.id] * gMult * (1 + 0.1 * lv); }
+  function goldEach(b, lv) { return unitBase(b) * bMult[b.id] * gMult * (1 + 0.1 * lv); }
   function tipGold(b) {                                                   // טולטיפ הכפתור בשורת הבניין
-    const lv = (S.gl && S.gl[b.id]) || 0, cost = lv + 1, owned = S.owned[b.id] || 0, now = goldEach(b, lv), nxt = goldEach(b, lv + 1);
+    const lv = (S.gl && S.gl[b.id]) || 0, cost = G.GOLD_LEVEL_COST(lv), owned = S.owned[b.id] || 0, now = goldEach(b, lv), nxt = goldEach(b, lv + 1);
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div>' +
       '<div class="tip-title"><div class="tip-name">שדרוג ' + b.name + '</div><div class="tip-owned">רמה ' + lv + ' (+' + lv * 10 + '%)</div></div>' +
       '<div class="tip-cost ' + (goldBalance() >= cost ? 'ok' : 'no') + '">' + goldImg() + cost + '</div></div>' +
@@ -1570,11 +1577,11 @@
   ];
   const CURSE_LINES =['אמרתי לך לא לגעת בו.', 'זה לא היה זהב. זה היה שמן ישן.', 'הוא ביקש שלא תלחץ.'];
 
-  function spawnGolden(mode) {                                           // mode: 'bad' / 'good' / בלי: הגרלה רגילה
+  function spawnGolden(mode, noCoin) {                                   // mode: 'bad' / 'good' / בלי: הגרלה רגילה. noCoin: פלאפל זהוב שהכישוף זימן לא נותן מטבע (אחרת כישוף ישלם על הכישוף הבא)
     if (goldens.length >= GOLDEN_MAX_ON_SCREEN) return;
     // בחמש הדקות הראשונות של המשחק (זמן משחק, מתאפס באיפוס) פלאפל זהוב הוא תמיד טוב: השחקן לומד את המשחק בלי גורל מר שעולה לו. 'bad' מפורש (אדמין, כישוף שנכשל) ו-?golden=bad (תצוגה מקדימה) עדיין עובדים
     const bad = mode === 'bad' || (mode !== 'good' && (FORCE_CURSE || (S.playMs >= GOLDEN_SAFE_MS && Math.random() < GOLDEN_CURSE_CHANCE)));
-    const size = 84, el = mk('button', 'golden'), item = { el: el, bad: bad, left: GOLDEN_LIFE };
+    const size = 84, el = mk('button', 'golden'), item = { el: el, bad: bad, left: GOLDEN_LIFE, noCoin: !!noCoin };
     el.type = 'button';
     el.setAttribute('aria-label', 'פלאפל זהוב');
     el.innerHTML = '<img alt="" draggable="false" src="' + curURL + '">';
@@ -1587,7 +1594,7 @@
     if (goldens.length === 1) setTicker('פלאפל זהוב על המסך! תלחץ עליו מהר.');
   }
   // זימון כמה פלאפלים זהובים בבת אחת (בשביל הכישופים בעמדת התפילין, ובשביל האדמין). כולם טובים, אלא אם mode = 'bad'
-  function summonGolden(n, mode) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good'); }
+  function summonGolden(n, mode) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good', true); }
   function removeGolden(item) {
     const i = goldens.indexOf(item);
     if (i >= 0) goldens.splice(i, 1);
@@ -1601,11 +1608,18 @@
     let roll = Math.random() * list.reduce(function (a, f) { return a + f.w; }, 0), eff = list[0];
     for (let i = 0; i < list.length; i++) { if (roll < list[i].w) { eff = list[i]; break; } roll -= list[i].w; }
     const note = eff.run();
-    S.golden = (S.golden || 0) + 1;
+    S.goldClicks = (S.goldClicks || 0) + 1;
+    let gotCoin = false;
+    if (!item.noCoin) {
+      const first = !S.golden && !S.goldSpent, pity = (S.goldMiss || 0) >= G.COIN_PITY - 1;
+      gotCoin = first || pity || Math.random() < G.COIN_CHANCE;
+      if (gotCoin) { S.golden = (S.golden || 0) + 1; S.goldMiss = 0; } else S.goldMiss = (S.goldMiss || 0) + 1;
+    }
     removeGolden(item);
     updateRowGold();
     floatText(eff.name, x, y - 14, (bad ? 'bad ' : '') + 'slow');
     floatText(note, x, y + 22, (bad ? 'bad ' : '') + 'slow');
+    if (gotCoin) floatText('+1 פלאפל זהב', x, y + 54, 'slow');                // רק בלחיצות שנתנו מטבע
     setTicker(eff.name + ' ' + note);
     say(bad ? CURSE_LINES[Math.floor(Math.random() * CURSE_LINES.length)] : 'איפה הוא היה קודם?!');
   }
