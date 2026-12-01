@@ -2072,7 +2072,7 @@
      אחרי הקנייה, מדי פעם לקוח משאיר טיפ: ערך של TIP_SECONDS שניות ייצור, כל כ-TIP_EVERY שניות. */
   const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12, tipParam = location.search.match(/[?&]tipnote=(d+)/), tipPreview = /[?&]tipjar/.test(location.search) || !!tipParam;       // לתצוגה מקדימה: ?tipjar מציג את הצנצנת בלי לקנות, ו-?tipnote=2 מציג את הפתק מספר 2 מהרשימה (מתחילים מ-0)
   let tipIn = TIP_EVERY * (0.5 + Math.random() * 0.5);
-  (function () { const list = G.TIPJAR_NOTES || [], i = tipParam ? (+tipParam[1]) % Math.max(1, list.length) : Math.floor(Math.random() * list.length), txt = list.length ? list[i] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; tipJarEl.title = txt; })();
+  (function () { const list = G.TIPJAR_NOTES || [], i = tipParam ? (+tipParam[1]) % Math.max(1, list.length) : Math.floor(Math.random() * list.length), txt = list.length ? list[i] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; })();                // בלי title: הפתק קטן וצריך להתאמץ לקרוא אותו, זה חלק מהבדיחה
   function tipTick(dt) {
     if (!(S.shop && S.shop.tipjar)) return;
     tipIn -= dt; if (tipIn > 0) return;

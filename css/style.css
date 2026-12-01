@@ -257,7 +257,7 @@ body.no-halo .stage::before { display: none; }
 .radio-spot img { display: block; height: 80px; width: auto; image-rendering: pixelated; }      /* assets/shop/radio.png כשהקובץ קיים (פיקסל ארט של בני). בלי קובץ מוצג האימוג'י */
 .radio-spot.on { animation: radioBob .5s ease-in-out infinite alternate; }
 @keyframes radioBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
-/* צנצנת הטיפים: העיצוב של צנצנת הטחינה לשעבר (מכסה צהוב עם חריץ, צוואר, גוף זכוכית עגול ומדבקה לבנה "TIP"). על הרצפה, מאחורי הזכוכית (לכן בגוון שלה): שטר ירוק מקופל ומטבעות שוכבים כמו אליפסות. מקל עם פתק יוצא מהמכסה (הטקסט מתגדל במעבר עכבר) */
+/* צנצנת הטיפים: העיצוב של צנצנת הטחינה לשעבר (מכסה צהוב עם חריץ, צוואר, גוף זכוכית עגול ומדבקה לבנה "TIP"). על הרצפה, מאחורי הזכוכית (לכן בגוון שלה): שטר ירוק מקופל ומטבעות שוכבים כמו אליפסות. מקל קצר עם פתק יוצא מהמכסה (הפתק קטן וקשה לקריאה בכוונה, ומתגדל רק בקצת כשהעכבר עליו) */
 .tip-jar { position: absolute; bottom: 27%; left: calc(50% + 105px); width: 44px; z-index: 4; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
 .tip-jar[hidden] { display: none; }
 .tip-jar.jig { animation: tipJig .55s ease-out; }
@@ -278,10 +278,10 @@ body.no-halo .stage::before { display: none; }
 .tp-coins .c3 { left: 28px; bottom: 4px; width: 12px; height: 6px; background: radial-gradient(ellipse at 35% 30%, #f5c89a, #d98a4a 60%, #a85a2a); border-color: #5a2e10; }
 .tp-coins .c4 { left: 10px; bottom: 8px; width: 13px; height: 6px; }
 /* המקל והפתק */
-.tp-stick { position: absolute; left: 24px; bottom: 62px; width: 4px; height: 66px; background: linear-gradient(90deg, #e2bd7e, #a87c3c); border: 1px solid #1b1208; border-bottom: 0; transform: rotate(7deg); transform-origin: bottom center; }
+.tp-stick { position: absolute; left: 24px; bottom: 62px; width: 4px; height: 44px; background: linear-gradient(90deg, #e2bd7e, #a87c3c); border: 1px solid #1b1208; border-bottom: 0; transform: rotate(7deg); transform-origin: bottom center; }
 .tp-note { position: absolute; left: -52px; top: -4px; width: 72px; padding: 4px 4px 3px; box-sizing: border-box; background: #fbfbf0; border: 1px solid #b9b19a; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); font: 700 9px/1.15 'Rubik', Arial, sans-serif; color: #2a2118; text-align: center; direction: rtl; transform: rotate(-5deg); transform-origin: bottom center; transition: transform .15s; }
 .tp-note::before { content: ''; position: absolute; left: 50%; top: -5px; width: 22px; height: 8px; margin-left: -11px; background: rgba(240, 210, 100, .75); border-radius: 1px; }
-.tip-jar:hover .tp-note { transform: rotate(-3deg) scale(2.3); z-index: 20; }
+.tp-note:hover { transform: rotate(-4deg) scale(1.1); z-index: 20; }          /* מתגדל רק כשהעכבר על הפתק עצמו, ורק בקצת (אפשר לקרוא בקושי, וזה מצחיק) */
 .vendor-wrap canvas {
   display: block; image-rendering: pixelated; image-rendering: crisp-edges;
   animation: bob 1.6s steps(2, jump-none) infinite;
