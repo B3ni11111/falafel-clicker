@@ -19,6 +19,9 @@
             text-shadow: 0 0 6px #000, 4px 4px 0 #3a0804, -3px 3px 0 #000, 3px -3px 0 #000, -3px -3px 0 #000; }
     #wave.on { opacity: 1; transform: scale(1); }
     #wave small { display: block; font-size: 3.6vmin; color: #f2e6c0; margin-top: 1vmin; text-shadow: 0 0 4px #000, 2px 2px 0 #000; }
+    /* רמז אינטראקציה (E) כשעומדים ליד מגירה או הרכב של מאור */
+    #hint { position: absolute; left: 0; right: 0; bottom: 23%; text-align: center; font-weight: 900; font-size: 3vmin; color: #ffe040; direction: rtl; opacity: 0; transition: opacity .15s; pointer-events: none; text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000; }
+    #hint.on { opacity: 1; }
     #overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(0, 0, 0, .72); color: #f2e6c0; cursor: pointer; font-size: 2.6vmin; line-height: 1.7; }
     #overlay b { display: block; font-size: 6vmin; color: #e03020; letter-spacing: 1px; margin-bottom: 1vmin; }
     #overlay small { color: #b9a97a; display: block; margin-top: 1.5vmin; }
@@ -30,12 +33,13 @@
     <div id="stage">
       <canvas id="screen"></canvas>
       <div id="msg"></div>
+      <div id="hint"></div>
       <div id="wave">גל<small id="waveSub"></small></div>
       <div id="overlay">
         <div>
           <b id="ovTitle">המסעדה</b>
           <span id="ovText">לחץ כדי להתחיל. הזומבים מגיעים בגלים, ואתה צריך להחזיק את המסעדה.</span>
-          <small>WASD או חצים: תנועה · עכבר: מסתובבים (אם הדפדפן לא נועל את העכבר, מזיזים אותו ימינה ושמאלה על המסך) · לחיצה: ירי · גלגל: נשק · 2 עד 5: נשקים · M: מוזיקה · 2, 3, 4: נשק · Shift: ריצה · Tab: מפה · Esc: הפסקה</small>
+          <small>WASD או חצים: תנועה · עכבר: מסתובבים (אם הדפדפן לא נועל את העכבר, מזיזים אותו ימינה ושמאלה על המסך) · לחיצה: ירי · גלגל: נשק · 2 עד 5: נשקים · M: מוזיקה · E: לפתוח, לחפש · 2, 3, 4: נשק · Shift: ריצה · Tab: מפה · Esc: הפסקה</small>
         </div>
       </div>
     </div>

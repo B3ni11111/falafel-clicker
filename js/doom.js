@@ -31,6 +31,10 @@
     armor: ['שריון.'],
     gun: ['נשק חדש!'],
     locked: ['השוטגן עוד לא נקנה בפיצוצייה.'],
+    keys: ['מצאתי את המפתחות של האוטו.'],
+    carlocked: ['האוטו נעול. המפתחות באחת המגירות במטבח.'],
+    m16: ['ה-M16 שלי מהצבא. חיכה לי בתא המטען.'],
+    empty: ['ריק.'],
     dead: ['מאור נפל...'],
     clear: ['נקי. בינתיים.'],
   };
@@ -40,7 +44,7 @@
   const WEAPONS = {
     2: { name: 'אקדח', ammo: 'bull', per: 1, dmg: 15, pellets: 1, spread: 0.008, auto: false, snd: 'shot', ready: 'PISGA0', seq: [['PISGA0', 4], ['PISGB0', 6], ['PISGC0', 4], ['PISGB0', 5]], flash: [['PISFA0', 7]] },
     3: { name: 'שוטגן', ammo: 'shel', per: 1, dmg: 9, pellets: 7, spread: 0.1, auto: false, snd: 'shotgun', ready: 'SHTGA0', seq: [['SHTGA0', 3], ['SHTGA0', 7], ['SHTGB0', 5], ['SHTGC0', 5], ['SHTGD0', 4], ['SHTGC0', 5], ['SHTGB0', 5], ['SHTGA0', 3], ['SHTGA0', 7]], flash: [['SHTFA0', 4], ['SHTFB0', 3]] },
-    4: { name: 'רובה אוטומטי (זמני)', ammo: 'bull', per: 1, dmg: 13, pellets: 1, spread: 0.03, auto: true, snd: 'shot', ready: 'CHGGA0', alt: ['CHGGA0', 'CHGGB0'], seq: [['CHGGA0', 4]], flash: [['CHGFA0', 5]], altFlash: ['CHGFA0', 'CHGFB0'] },
+    4: { name: 'M16 (הציור זמני, של Freedoom)', ammo: 'bull', per: 1, dmg: 13, pellets: 1, spread: 0.03, auto: true, snd: 'shot', ready: 'CHGGA0', alt: ['CHGGA0', 'CHGGB0'], seq: [['CHGGA0', 4]], flash: [['CHGFA0', 5]], altFlash: ['CHGFA0', 'CHGFB0'] },
     5: { name: 'שוטגן כפול', ammo: 'shel', per: 2, dmg: 10, pellets: 20, spread: 0.17, auto: false, snd: 'ssg', ready: 'SHT2A0', seq: [['SHT2A0', 7], ['SHT2B0', 7], ['SHT2C0', 7], ['SHT2D0', 7], ['SHT2E0', 7], ['SHT2F0', 7], ['SHT2G0', 6], ['SHT2H0', 6], ['SHT2A0', 5]], flash: [['SHT2I0', 5], ['SHT2J0', 4]] },
   };
 
@@ -76,9 +80,12 @@
       for (let i = 0; i < 11; i++) {
         const x = 39 + i, y = 31 + j, c = row[i];
         if (c === 'K') GRID[gi(x, y)] = 4; else if (c === 'C') GRID[gi(x, y)] = 5; else if (c === 'S') prop('salad', x, y); else if (c === 'o') prop('table', x, y);
-        else if (c === 'h') prop('chair', x, y); else if (c === 'N') prop('counter', x, y);
+        else if (c === 'h') prop('chair', x, y); else if (c === 'N') prop('counter', x, y, { v: x === 43 ? 1 : 0 });
       }
     });
+    // המטבח (ליין צר, עמודה x=49 לאורך הקיר, ועמודה x=48 נשארת פנויה להליכה): מקרר, צ'יפסר, מגירות, גלגל שווארמה, כיריים. על הקירות מדפים ומחבתות (לא חוסמים)
+    prop('fridge', 49, 31); prop('fryer', 49, 32); prop('drawer', 49, 33, { id: 0 }); prop('shawarma', 49, 34); prop('drawer', 49, 36, { id: 1 }); prop('stove', 49, 37); prop('drawer', 48, 31, { id: 2 });
+    [[48.12, 33.0, 'jars', 0.5], [48.12, 36.0, 'jars', 0.5], [48.12, 38.0, 'jars', 0.5], [48.6, 31.12, 'pans', 0.62], [49.4, 31.12, 'pans', 0.62]].forEach(function (c) { PROPS.push({ kind: c[2], x: c[0], y: c[1], lift: c[3] }); });
     GRID[gi(43, 30)] = 0; GRID[gi(44, 30)] = 0; GRID[gi(38, 35)] = 0; GRID[gi(49, 39)] = 0;                      // דלת ראשית (צפון), דלת צדדית (מערב), דלת אחורית במטבח (דרום)
     [[40, 30], [41, 30], [46, 30], [47, 30], [40, 39], [41, 39], [38, 32], [38, 38]].forEach(function (c) { GRID[gi(c[0], c[1])] = 2; });
     // פנסי רחוב (גם נותנים אור לאזור שמסביב)
@@ -96,7 +103,8 @@
     [[22, 12], [23, 12], [12, 13], [30, 5], [26, 36]].forEach(function (c) { prop('barrel', c[0], c[1]); });
     [[24, 21], [25, 21], [35, 24], [36, 24], [31, 28], [32, 28], [30, 17], [29, 17]].forEach(function (c) { prop('barrier', c[0], c[1]); });
     // מכוניות (שני תאים לרוחב): בחניון ועל הכבישים
-    const car = function (x, y, v) { if (free(x, y) && free(x + 1, y)) { PROPS.push({ kind: 'car', x: x + 1, y: y + 0.5, v: v }); GRID[gi(x, y)] = 9; GRID[gi(x + 1, y)] = 9; } };
+    const car = function (x, y, v, extra) { if (free(x, y) && free(x + 1, y)) { PROPS.push(Object.assign({ kind: 'car', x: x + 1, y: y + 0.5, v: v }, extra || {})); GRID[gi(x, y)] = 9; GRID[gi(x + 1, y)] = 9; } };
+    car(19, 35, 0, { maor: true });                                                        // האוטו של מאור (מדבקת בית"ר): שם הוא החביא את ה-M16 מהצבא. נפתח רק עם המפתחות שבמגירה במטבח
     [31, 35, 39, 43].forEach(function (yy) { [3, 7, 11, 15, 19].forEach(function (xx) { if (rnd(xx * 7 + yy, 1) > 0.3) car(xx, yy, Math.floor(rnd(xx, yy) * 4)); }); });
     [[10, 21, 0], [18, 24, 2], [40, 22, 1], [54, 23, 3], [29, 8, 1], [31, 36, 0], [30, 14, 2], [44, 24, 3]].forEach(function (c) { car(c[0], c[1], c[2]); });
   }
@@ -112,6 +120,7 @@
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     let l = BASE_LIGHT[REGION[y * MW + x]];
     if (REGION[y * MW + x] === 0) LAMPS.forEach(function (p) { const d = Math.hypot(p[0] - x - 0.5, p[1] - y - 0.5); if (d < 6) l += 0.55 * Math.pow(1 - d / 6, 1.3); });
+    [[43.5, 37.0, 3.4, 0.3], [39.7, 33.0, 3.2, 0.3]].forEach(function (a) { const d = Math.hypot(a[0] - x - 0.5, a[1] - y - 0.5); if (d < a[2] && REGION[y * MW + x] === 1) l += a[3] * (1 - d / a[2]); });     // אורות בר הסלטים והדלפק
     LMAP[y * MW + x] = Math.min(1.1, l);
   }
   let kf = 1;
@@ -360,9 +369,64 @@
     tree: boxSprite(40, 64, function (g) { rc(g, [84, 56, 30], 17, 38, 6, 24); rc(g, [26, 70, 30], 6, 24, 28, 14); rc(g, [34, 86, 38], 4, 4, 32, 24); rc(g, [44, 110, 48], 8, 2, 24, 16); }),
     barrel: boxSprite(14, 20, function (g) { rc(g, [70, 110, 60], 1, 2, 12, 17); rc(g, [100, 150, 84], 1, 2, 3, 17); rc(g, [50, 80, 44], 1, 7, 12, 2); }),
   });
+  const EM = [255, 240, 170];                                                              // צבע "פולט אור": נשאר בהיר גם בחושך (אורות הדלפק, בר הסלטים והמסכים)
+  function pixelText(g, text, cx, cy, font, col) {                                          // כיתוב בעברית בפיקסלים חדים (בלי החלקה)
+    const t = canvasOf(120, 20), tg = t.getContext('2d'); tg.font = font; tg.direction = 'rtl'; tg.textAlign = 'center'; tg.textBaseline = 'middle'; tg.fillStyle = '#000'; tg.fillText(text, 60, 10);
+    const d = tg.getImageData(0, 0, 120, 20).data;
+    for (let y = 0; y < 20; y++) for (let x = 0; x < 120; x++) if (d[(y * 120 + x) * 4 + 3] > 120) rc(g, col, cx - 60 + x, cy - 10 + y, 1, 1);
+  }
+  function menorah(g, cx, cy, col) {                                                       // מנורה בת שבעה קנים (סמל בית"ר)
+    for (let k = -6; k <= 6; k += 2) rc(g, col, cx + k, cy - 6, 1, 8);
+    rc(g, col, cx - 6, cy + 2, 13, 1); rc(g, col, cx - 1, cy + 2, 3, 4); rc(g, col, cx - 4, cy + 6, 9, 2);
+  }
+  const CAR_MAOR = (function () {                                                          // האוטו של מאור: שחור, עם מדבקה צהובה: סמל בית"ר וכתוב "יאללה בית"ר". גודל כפול כדי שהכיתוב יהיה קריא מקרוב
+    const c = canvasOf(200, 68), g = c.getContext('2d'), body = [30, 30, 36];
+    g.save(); g.scale(2, 2);
+    rc(g, mulC(body, 0.8), 4, 14, 92, 14); rc(g, body, 4, 12, 92, 8); rc(g, mulC(body, 1.6), 6, 12, 88, 2);
+    rc(g, mulC(body, 0.7), 22, 3, 56, 11); rc(g, body, 22, 3, 56, 3);
+    rc(g, [150, 190, 220], 26, 5, 22, 8); rc(g, [150, 190, 220], 52, 5, 22, 8); rc(g, [90, 120, 150], 26, 10, 22, 3); rc(g, [90, 120, 150], 52, 10, 22, 3);
+    rc(g, [250, 230, 140], 90, 15, 6, 4); rc(g, [200, 40, 40], 4, 15, 5, 4); rc(g, [20, 20, 24], 14, 24, 16, 10); rc(g, [20, 20, 24], 70, 24, 16, 10); rc(g, [110, 110, 116], 19, 28, 6, 4); rc(g, [110, 110, 116], 75, 28, 6, 4);
+    g.restore();
+    rc(g, [250, 206, 20], 6, 36, 188, 3);                                                  // פס צהוב לאורך הדלת
+    rc(g, [20, 20, 20], 78, 28, 100, 26); rc(g, [250, 206, 20], 79, 29, 98, 24);           // המדבקה: מסגרת שחורה ורקע צהוב
+    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x, y); if (d <= 10) rc(g, d > 8.5 ? [20, 20, 20] : [250, 206, 20], 100 + x, 41 + y, 1, 1); }   // עיגול הסמל
+    menorah(g, 100, 41, [20, 20, 20]);
+    pixelText(g, 'יאללה בית"ר', 144, 41, 'bold 14px Arial', [20, 20, 20]);
+    return dataOf(outline(c, [20, 16, 12]));
+  })();
+  Object.assign(SPR, {
+    salad: boxSprite(56, 30, function (g) {                                                // בר סלטים עם אורות, מכסה זכוכית וסרוכית
+      rc(g, [170, 176, 184], 1, 15, 54, 14); rc(g, [110, 116, 124], 1, 27, 54, 2); rc(g, [210, 216, 222], 1, 15, 54, 1);
+      rc(g, [60, 64, 72], 2, 1, 52, 3); rc(g, EM, 3, 4, 50, 2);                            // פס אור
+      rc(g, [150, 200, 225], 3, 6, 50, 8); rc(g, [210, 236, 248], 3, 6, 50, 1); rc(g, [110, 160, 190], 3, 13, 50, 1);
+      [[106, 168, 79], [224, 102, 102], [246, 178, 107], [147, 196, 125], [250, 235, 140], [160, 90, 160], [232, 232, 220], [210, 120, 60]].forEach(function (c, i) { rc(g, mulC(c, 0.7), 4 + i * 5, 11, 5, 5); rc(g, c, 4 + i * 5, 10, 5, 4); });
+      rc(g, [200, 200, 206], 46, 4, 7, 9); rc(g, [252, 252, 252], 47, 2, 5, 3); rc(g, [150, 150, 158], 46, 12, 7, 1);   // סרוכית
+    }),
+    counter: boxSprite(48, 22, function (g) {                                              // דלפק עם ויטרינה מוארת: פלאפל, פיתות וסלטים
+      rc(g, [104, 64, 34], 0, 12, 48, 10); rc(g, [150, 100, 54], 0, 10, 48, 3); rc(g, [80, 48, 24], 0, 19, 48, 3); rc(g, [124, 80, 42], 3, 14, 18, 5); rc(g, [124, 80, 42], 26, 14, 18, 5);
+      rc(g, [190, 196, 204], 3, 0, 42, 2); rc(g, EM, 4, 2, 40, 1);                          // מסגרת ואור
+      rc(g, [150, 200, 225], 3, 3, 42, 8); rc(g, [210, 236, 248], 3, 3, 42, 1);
+      [[5, [150, 96, 44]], [12, [150, 96, 44]], [19, [226, 196, 140]], [26, [226, 196, 140]], [33, [106, 168, 79]], [39, [224, 102, 102]]].forEach(function (c) { rc(g, c[1], c[0], 7, 5, 4); rc(g, mulC(c[1], 1.25), c[0], 7, 5, 1); });
+    }),
+    counterReg: boxSprite(48, 22, function (g) {                                           // החלק עם הקופה והסרוכית
+      rc(g, [104, 64, 34], 0, 12, 48, 10); rc(g, [150, 100, 54], 0, 10, 48, 3); rc(g, [80, 48, 24], 0, 19, 48, 3); rc(g, [124, 80, 42], 3, 14, 42, 5);
+      rc(g, [40, 42, 48], 6, 3, 18, 8); rc(g, [20, 60, 30], 8, 4, 12, 4); rc(g, EM, 9, 5, 10, 2); rc(g, [70, 72, 80], 5, 10, 20, 2);       // קופה עם מסך מואר
+      rc(g, [200, 200, 206], 30, 3, 8, 8); rc(g, [252, 252, 252], 31, 1, 6, 3); rc(g, [150, 150, 158], 30, 10, 8, 1);                        // סרוכית
+      rc(g, [190, 40, 40], 40, 5, 5, 6); rc(g, EM, 41, 6, 3, 1);                          // פעמון / שלט
+    }),
+    fridge: boxSprite(30, 56, function (g) { rc(g, [168, 174, 182], 1, 1, 28, 54); rc(g, [205, 210, 218], 1, 1, 3, 54); rc(g, [110, 116, 124], 1, 28, 28, 2); rc(g, [60, 64, 72], 22, 8, 2, 14); rc(g, [60, 64, 72], 22, 33, 2, 14); rc(g, [120, 126, 134], 26, 1, 3, 54); }),
+    stove: boxSprite(34, 30, function (g) { rc(g, [64, 66, 72], 1, 12, 32, 17); rc(g, [96, 98, 106], 1, 12, 32, 2); rc(g, [30, 30, 34], 4, 9, 9, 3); rc(g, [30, 30, 34], 21, 9, 9, 3); rc(g, [140, 144, 152], 6, 2, 22, 9); rc(g, [96, 100, 108], 6, 2, 22, 2); rc(g, [220, 120, 40], 9, 13, 3, 2); rc(g, [220, 120, 40], 22, 13, 3, 2); }),
+    drawer: boxSprite(32, 28, function (g) { rc(g, [150, 156, 164], 1, 1, 30, 26); rc(g, [190, 196, 204], 1, 1, 30, 2); rc(g, [110, 116, 124], 1, 13, 30, 1); rc(g, [64, 68, 76], 11, 6, 10, 2); rc(g, [64, 68, 76], 11, 19, 10, 2); rc(g, [120, 126, 134], 1, 24, 30, 3); }),
+    drawerOpen: boxSprite(32, 28, function (g) { rc(g, [150, 156, 164], 1, 1, 30, 26); rc(g, [190, 196, 204], 1, 1, 30, 2); rc(g, [60, 56, 52], 3, 3, 26, 9); rc(g, [96, 92, 86], 3, 11, 26, 3); rc(g, [190, 196, 204], 2, 13, 28, 3); rc(g, [110, 116, 124], 1, 18, 30, 1); rc(g, [64, 68, 76], 11, 21, 10, 2); }),
+    jars: boxSprite(34, 20, function (g) { rc(g, [110, 76, 42], 0, 16, 34, 4); [[2, [106, 168, 79]], [10, [224, 120, 90]], [18, [222, 196, 140]], [26, [90, 150, 70]]].forEach(function (c) { rc(g, [220, 230, 236], c[0], 4, 6, 12); rc(g, c[1], c[0] + 1, 7, 4, 8); rc(g, [180, 180, 186], c[0], 2, 6, 2); }); }),
+    pans: boxSprite(26, 20, function (g) { rc(g, [64, 66, 72], 2, 6, 10, 10); rc(g, [64, 66, 72], 12, 8, 12, 2); rc(g, [96, 100, 108], 3, 7, 8, 2); rc(g, [64, 66, 72], 14, 12, 8, 7); rc(g, [96, 100, 108], 15, 13, 6, 2); rc(g, [40, 40, 44], 0, 0, 26, 2); }),
+    fryerFb: boxSprite(30, 30, function (g) { rc(g, [150, 156, 164], 2, 12, 26, 16); rc(g, [210, 150, 40], 6, 6, 18, 8); rc(g, [30, 30, 34], 24, 14, 4, 8); }),
+    shawarmaFb: boxSprite(26, 40, function (g) { rc(g, [150, 100, 60], 7, 4, 12, 28); rc(g, [210, 150, 90], 7, 4, 4, 28); rc(g, [50, 50, 56], 3, 32, 20, 6); rc(g, [200, 70, 40], 21, 8, 4, 22); }),
+  });
   const PROPDEF = {
+    fridge: { fb: 'fridge', h: 0.9 }, fryer: { thing: 'chipser', fb: 'fryerFb', h: 0.5, ds: 112 }, drawer: { fb: 'drawer', h: 0.42 }, shawarma: { thing: 'shawarma', fb: 'shawarmaFb', h: 0.8, ds: 60 }, stove: { fb: 'stove', h: 0.42 }, jars: { fb: 'jars', h: 0.3 }, pans: { fb: 'pans', h: 0.3 },
     tree: { thing: 'TRE1A0', fb: 'tree', h: 1.0, ds: 110 }, barrel: { thing: 'BAR1A0', fb: 'barrel', h: 0.28, ds: 128 }, lamp: { fb: 'lamp', h: 1.1 }, bench: { fb: 'bench', h: 0.32 }, trash: { fb: 'trash', h: 0.3 },
-    barrier: { fb: 'barrier', h: 0.3 }, crate: { fb: 'crate', h: 0.4 }, chair: { fb: 'chair', h: 0.32 }, salad: { fb: 'salad', h: 0.46 }, counter: { fb: 'counter', h: 0.42 }, table: { fb: 'table', h: 0.42 },
+    barrier: { fb: 'barrier', h: 0.3 }, crate: { fb: 'crate', h: 0.4 }, chair: { fb: 'chair', h: 0.32 }, salad: { fb: 'salad', h: 0.5 }, counter: { fb: 'counter', h: 0.45 }, table: { fb: 'table', h: 0.42 },
   };
   const PICK = { health: ['MEDIA0', 'health'], bull: ['CLIPA0', 'bull'], bullbox: ['AMMOA0', 'bull'], shel: ['SHELA0', 'shel'], armor: ['ARM1A0', 'armor'], shotgun: ['SHOTA0', 'gun'], chaingun: ['MGUNA0', 'gun'], ssg: ['SGN2A0', 'gun'] };
 
@@ -382,21 +446,23 @@
       im.src = 'assets/doom/' + m[name].dir + '/' + name + '.png';
     });
   }).catch(function () { /* בלי ציורי דום: נשארים הציורים הזמניים */ });
+  [['chipser', 'assets/buildings/chipser_row_1.png'], ['shawarma', 'assets/buildings/shawarma.png']].forEach(function (a) { const im = new Image(); im.onload = function () { const c = canvasOf(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); THING[a[0]] = dataOf(c); }; im.src = a[1]; });
   const faceImg = new Image(); faceImg.src = 'assets/buildings/kid.png';                    // הפנים בסרגל: מאור
 
   let P, enemies, pickups, particles, S, flow = new Int16Array(MW * MH), flowT = 0, spawnList = [], keys = {}, mouseDown = false, locked = false, msgT = 0, flashRed = 0, flashYel = 0, lightFlash = 0, lastLine = {}, mouseNX = 0, mouseIn = false;
 
   function newGame() {
-    P = { x: 44.5, y: 35.5, a: -Math.PI / 2, hp: 100, armor: 0, ammo: { bull: 40, shel: 8 }, max: { bull: 200, shel: 50 }, owned: { 2: true, 3: false, 4: false, 5: false }, cur: 2, seq: -1, seqT: 0, flashT: 0, alt: 0, bob: 0, moving: 0, swap: 0, dryT: 0, lowSaid: false };
+    P = { x: 44.5, y: 35.5, a: -Math.PI / 2, hp: 100, armor: 0, ammo: { bull: 40, shel: 8 }, max: { bull: 200, shel: 50 }, owned: { 2: true, 3: false, 4: false, 5: false }, cur: 2, seq: -1, seqT: 0, flashT: 0, alt: 0, bob: 0, moving: 0, swap: 0, dryT: 0, lowSaid: false, hasKeys: false };
     enemies = []; particles = [];
     pickups = [                                                                            // משאבים מעטים: בלי הופעה מחדש. הכי טוב במטבח, והנשקים הכבדים רחוקים
       { x: 48.5, y: 32.5, k: 'health' }, { x: 49.5, y: 35.5, k: 'bull' }, { x: 48.5, y: 37.5, k: 'armor' },
       { x: 46.5, y: 38.75, k: 'shotgun', wall: true },                                    // השוטגן על הקיר ליד הדלפק של בנימין: נפתח רק אם נקנה בפיצוצייה
-      { x: 12.5, y: 33.5, k: 'chaingun' }, { x: 55.5, y: 5.5, k: 'ssg' },
+      { x: 55.5, y: 5.5, k: 'ssg' },
       { x: 36.5, y: 28.5, k: 'shel' }, { x: 23.5, y: 33.5, k: 'bull' }, { x: 40.5, y: 12.5, k: 'health' }, { x: 14.5, y: 15.5, k: 'shel' }, { x: 56.5, y: 27.5, k: 'bull' }, { x: 8.5, y: 40.5, k: 'shel' },
     ];
     pickups.forEach(function (p) { p.taken = false; });
-    S = { wave: 0, toSpawn: 0, spawnT: 0, brk: 4, cleared: false, kills: 0, score: 0, dead: false, time: 0, paused: true, map: false };
+    const ki = Math.floor(Math.random() * 3);                                              // המפתחות של האוטו נמצאים באחת משלוש המגירות במטבח (אקראי בכל משחק), בשתיים האחרות מעט תחמושת או כלום
+    S = { wave: 0, toSpawn: 0, spawnT: 0, brk: 4, cleared: false, kills: 0, score: 0, dead: false, time: 0, paused: true, map: false, carOpened: false, target: null, drawers: [0, 1, 2].map(function (i) { return { opened: false, content: i === ki ? 'keys' : pick(['bull', 'shel', 'empty']) }; }) };
     computeFlow(); spawnList = SPAWNLIST.filter(function (s) { return flow[Math.floor(s.y) * MW + Math.floor(s.x)] >= 0; });
     say('start');
   }
@@ -596,13 +662,44 @@
     else if (k === 'ssg') { P.owned[5] = true; P.ammo.shel = Math.min(P.max.shel, P.ammo.shel + 4); setWeapon(5); say('gun', true); }
     return true;
   }
+  /* ---------- אינטראקציה (E): מגירות במטבח והרכב של מאור. בלי מפתחות הרכב נעול ---------- */
+  const hintEl = document.getElementById('hint');
+  function findTarget() {
+    let best = null, bd = 99;
+    PROPS.forEach(function (p) {
+      if (p.kind !== 'drawer' && !p.maor) return;
+      const dx = p.x - P.x, dy = p.y - P.y, d = Math.hypot(dx, dy); if (d > (p.maor ? 2.3 : 1.35)) return;
+      const a = Math.atan2(dy, dx) - P.a, na = Math.atan2(Math.sin(a), Math.cos(a)); if (Math.abs(na) > 0.8 && d > 0.7) return;
+      if (d < bd) { bd = d; best = p; }
+    });
+    return best;
+  }
+  function updateHint() {
+    S.target = findTarget(); const p = S.target; let t = '';
+    if (p) { if (p.maor) t = S.carOpened ? '' : (P.hasKeys ? 'E: לפתוח את הרכב של מאור' : 'E: הרכב נעול'); else t = S.drawers[p.id].opened ? '' : 'E: לחפש במגירה'; }
+    hintEl.textContent = t; hintEl.classList.toggle('on', !!t);
+  }
+  function useTarget() {
+    const p = S.target; if (!p || S.dead || S.paused) return;
+    if (p.maor) {
+      if (S.carOpened) return;
+      if (!P.hasKeys) { say('carlocked', true); sfx('noway', 0.5); return; }
+      S.carOpened = true; P.owned[4] = true; P.ammo.bull = Math.min(P.max.bull, P.ammo.bull + 40); setWeapon(4); say('m16', true); sfx('weapon', 0.6); return;
+    }
+    const d = S.drawers[p.id]; if (d.opened) return;
+    d.opened = true; sfx('door', 0.5);
+    if (d.content === 'keys') { P.hasKeys = true; say('keys', true); }
+    else if (d.content === 'bull') { P.ammo.bull = Math.min(P.max.bull, P.ammo.bull + 8); say('ammo'); }
+    else if (d.content === 'shel') { P.ammo.shel = Math.min(P.max.shel, P.ammo.shel + 3); say('shells'); }
+    else say('empty', true);
+  }
   function update(dt) {
     S.time += dt;
     if (Math.random() < 0.02) kf = 0.4 + Math.random() * 0.3; else kf = Math.min(1, kf + dt * 3);                           // מהבהוב הפלורסנט במטבח
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
     if (bannerT > 0) { bannerT -= dt; if (bannerT <= 0) waveEl.classList.remove('on'); }
     flashRed = Math.max(0, flashRed - dt); flashYel = Math.max(0, flashYel - dt); lightFlash = Math.max(0, lightFlash - dt); P.dryT = Math.max(0, P.dryT - dt); P.swap = Math.max(0, P.swap - dt);
-    const w = WEAPONS[P.cur];
+    const w = WEAPONS[P.cur]; updateHint();
     if (P.seq >= 0) { P.seqT -= dt; P.flashT += dt; while (P.seq >= 0 && P.seqT <= 0) { P.seq++; if (P.seq >= w.seq.length) P.seq = -1; else P.seqT += w.seq[P.seq][1] * TIC; } }
     if (!S.dead) {
       const run = keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1, sp = 3.2 * run * dt;
@@ -676,8 +773,11 @@
     PROPS.forEach(function (p) {
       const dx = p.x - P.x, dy = p.y - P.y; if (dx * dx + dy * dy > 1600) return;
       const d = PROPDEF[p.kind]; let spr, h;
-      if (p.kind === 'car') { spr = CARS[p.v]; h = 0.5; } else { const t = d.thing && THING[d.thing]; if (t) { spr = t; h = t.h / d.ds * (p.kind === 'tree' ? 1.15 : 1); } else { spr = SPR[d.fb]; h = d.h; } }
-      items.push({ x: p.x, y: p.y, spr: spr, h: h });
+      if (p.kind === 'car') { spr = p.maor ? CAR_MAOR : CARS[p.v]; h = 0.5; }
+      else if (p.kind === 'drawer') { spr = S.drawers[p.id].opened ? SPR.drawerOpen : SPR.drawer; h = d.h; }
+      else if (p.kind === 'counter' && p.v === 1) { spr = SPR.counterReg; h = d.h; }
+      else { const t = d.thing && THING[d.thing]; if (t) { spr = t; h = t.h / d.ds * (p.kind === 'tree' ? 1.15 : 1); } else { spr = SPR[d.fb]; h = d.h; } if (d.ds && d.h && d.thing === 'chipser') h = d.h; }
+      items.push({ x: p.x, y: p.y, spr: spr, h: h, lift: p.lift || 0 });
     });
     pickups.forEach(function (p) {
       if (p.taken) return; const d = PICK[p.k], t = THING[d[0]], locked = p.wall && !HAS_SHOTGUN;
@@ -707,7 +807,7 @@
       for (let x = Math.max(0, xl); x <= Math.min(W - 1, xr); x++) {
         if (tY >= zbuf[x]) continue;
         const tx = Math.min(spr.w - 1, Math.floor((x - xl) / sw * spr.w)), y0 = Math.max(0, Math.floor(top)), y1 = Math.min(VH - 1, Math.floor(top + sh));
-        for (let y = y0; y <= y1; y++) { const ty = Math.min(spr.h - 1, Math.floor((y - top) / sh * spr.h)), c = spr.data[ty * spr.w + tx]; if ((c >>> 24) < 128) continue; buf[y * W + x] = shade(c, lf); }
+        for (let y = y0; y <= y1; y++) { const ty = Math.min(spr.h - 1, Math.floor((y - top) / sh * spr.h)), c = spr.data[ty * spr.w + tx]; if ((c >>> 24) < 128) continue; buf[y * W + x] = (c & 0xffffff) === 0xaaf0ff ? c : shade(c, lf); }
       }
     });
     // צבעי פלטה כמו בדום: קצת פחות רווי ומעט שלבי צבע, כך שהכול נראה "מחומם" ומחוספס כמו המקור
@@ -724,6 +824,7 @@
     big(g, P.ammo[w.ammo], 44, 9, '#d02010'); big(g, Math.ceil(P.hp) + '%', 102, 9, P.hp > 35 ? '#d02010' : '#ff5020'); big(g, Math.ceil(P.armor) + '%', 230, 9, '#d02010');
     [2, 3, 4, 5].forEach(function (n, i) { text3(g, String(n), 110 + i * 8, 12, P.owned[n] ? (P.cur === n ? '#fff0a0' : '#e8c040') : '#6a6050'); });
     text3(g, 'WAVE ' + Math.max(1, S.wave), 238, 3, '#d8c89a'); text3(g, 'LEFT ' + left, 238, 10, '#d8c89a');
+    if (P.hasKeys) { rc(g, [240, 200, 40], 292, 4, 6, 6); rc(g, [20, 16, 8], 294, 6, 2, 2); rc(g, [240, 200, 40], 298, 6, 12, 2); rc(g, [240, 200, 40], 305, 8, 2, 3); rc(g, [240, 200, 40], 309, 8, 2, 2); }       // מפתחות האוטו (כמו מפתח צבעוני בדום)
     text3(g, 'BULL ' + P.ammo.bull + '/' + P.max.bull, 238, 17, '#c8b888'); text3(g, 'SHEL ' + P.ammo.shel + '/' + P.max.shel, 238, 24, '#c8b888');
     // פנים: מאור, מאדים ככל שהבריאות יורדת
     const fx = 144, fy = 1, fs = 32;
@@ -800,6 +901,7 @@
     const m = /^Digit([1-9])$/.exec(e.code); if (m) setWeapon(+m[1]);
     if (e.code === 'Tab') { e.preventDefault(); S.map = !S.map; }
     if (e.code === 'KeyM') musicOn = !musicOn;
+    if (e.code === 'KeyE') useTarget();
     if (e.code === 'KeyR') { newGame(); hideOverlay(); }
   });
   document.addEventListener('keyup', function (e) { keys[e.code] = false; });
