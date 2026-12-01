@@ -575,15 +575,27 @@
   function tipTahini() {                                                  // טולטיפ של צנצנת הטחינה (ליד בנימין)
     const cats = G.UPGRADES.filter(function (u) { return u.cat && S.bought[u.id]; }), milk = catMilk();
     let total = 1; cats.forEach(function (u) { total *= 1 + u.cat * milk; });
-    return '<div class="tip-head"><div class="tip-icon"><span>🫙</span></div><div class="tip-title"><div class="tip-name">צנצנת טחינה</div><div class="tip-owned">הטחינה: ' + Math.round(achCount() * G.MILK_PER_ACH * 100) + '%</div></div></div>' +
+    return '<div class="tip-head"><div class="tip-icon"><span>🫙</span></div><div class="tip-title"><div class="tip-name">קונטיינר טחינה</div><div class="tip-owned">הטחינה: ' + Math.round(achCount() * G.MILK_PER_ACH * 100) + '%</div></div></div>' +
       '<div class="tip-desc">כל הישג מעלה את הטחינה. חתולי הרחוב הופכים אותה לייצור: ככל שיש יותר טחינה, הם שווים יותר.</div>' +
       '<ul class="tip-stats"><li>חתולי רחוב שיש לך: <b>' + cats.length + '</b></li>' + (cats.length ? '<li>הכפלה של כל הייצור בגללם: <b>×' + fmt(total, 2) + '</b></li>' : '') + '</ul>';
   }
-  const jarEl = $('#tahiniJar');                                          // צנצנת הטחינה הוסרה מהמסך (הקונטיינר התעשייתי יחליף אותה). הקוד והטולטיפ (tipTahini) נשארים בינתיים
+  const jarEl = $('#tahiniTank');                                         // קונטיינר הטחינה (מאחורי בנימין והגשם). מאחר שהוא מאחורי הכול, הטולטיפ נקבע לפי המיקום של העכבר ולא לפי אירוע עליו
   if (jarEl) {
-    jarEl.addEventListener('mouseover', function () { showTip('tj', 'x', jarEl); });
-    jarEl.addEventListener('mouseleave', function () { if (tipKind === 'tj') hideTip(); });
+    $('#main').addEventListener('mousemove', function (e) {
+      const r = jarEl.getBoundingClientRect(), inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+      if (inside) { if (tipKind !== 'tj') showTip('tj', 'x', jarEl); } else if (tipKind === 'tj') hideTip();
+    });
   }
+  function placeWallStuff() {                                             // הקונטיינר והשוטגן עומדים מאחורי הגשם, אז הם ילדים של #main. כאן מצמידים אותם לאזור של בנימין (הדלפק והקיר שמאחוריו), בכל גודל מסך
+    const vz = $('#vendorZone'), main = $('#main'); if (!vz || !main) return; const v = vz.getBoundingClientRect(), m = main.getBoundingClientRect(); if (!v.width) return;
+    if (jarEl) {                                                          // הקונטיינר עומד משמאל לרדיו (קרוב לעמודת המלבנים), מאחורי הרדיו קצת, ולא יוצא מהפאנל
+      const jr = jarEl.getBoundingClientRect(), sc = jr.width / (jarEl.offsetWidth || 1), visW = jarEl.offsetWidth * sc;
+      const radioLeft = v.left - m.left + v.width * 0.5 - 150, vis = Math.max(4, radioLeft - visW + 14);
+      jarEl.style.left = (vis + jarEl.offsetWidth * (sc - 1) / 2) + 'px'; jarEl.style.bottom = (m.bottom - v.bottom + v.height * 0.2) + 'px';
+    }
+    const sg = $('#shotgunSpot'); if (sg) { sg.style.left = (v.left - m.left + v.width * 0.54) + 'px'; sg.style.bottom = (m.bottom - v.bottom + v.height * 0.46) + 'px'; }
+  }
+  if (window.ResizeObserver) new ResizeObserver(placeWallStuff).observe($('#main')); window.addEventListener('resize', placeWallStuff); setTimeout(placeWallStuff, 0);
   function syncJar() { if (jarEl) jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';

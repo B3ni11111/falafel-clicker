@@ -50,6 +50,33 @@
         <!-- גשם פלאפלים: הרקע של הקליקר, מאחורי השלט, המונה, הפלאפל ובעל הבסטה -->
         <canvas id="rain" aria-hidden="true"></canvas>
 
+        <!-- קונטיינר הטחינה (במקום צנצנת הטחינה): מאחורי הכול, גם מאחורי גשם הפלאפל. הנוזל עולה בקו ישר, וקווי המדידה השחורים על הזכוכית (בלי מספרים) מראים בערך כמה מלא. --fill נקבע מ-game.js לפי כמה הישגים יש -->
+        <div class="tank-wrap" id="tahiniTank" aria-label="קונטיינר טחינה">
+          <!-- צינור: עולה מהחלק העליון השטוח של הקונטיינר ופונה שמאלה אל הקיר (קצה הפאנל חותך אותו), כדי שהקונטיינר יהיה מחובר למשהו. הראשית של ה-SVG היא מרכז החלק העליון של הקונטיינר -->
+          <svg class="tk-pipe" width="1" height="1" viewBox="0 0 1 1" aria-hidden="true">
+            <g fill="none" stroke-linejoin="round">
+              <path d="M0 3 V-36 A7 7 0 0 0 -7 -43 H-260" stroke="#14100c" stroke-width="11"/>
+              <path d="M0 3 V-36 A7 7 0 0 0 -7 -43 H-260" stroke="#454c58" stroke-width="9"/>
+              <path d="M-2.4 0 V-36" stroke="#7c8594" stroke-width="2"/>
+              <path d="M3 0 V-34" stroke="#232831" stroke-width="2"/>
+              <path d="M-9 -45.4 H-260" stroke="#7c8594" stroke-width="2"/>
+              <path d="M-9 -40.6 H-260" stroke="#232831" stroke-width="2"/>
+            </g>
+            <g fill="#5a606c" stroke="#14100c" stroke-width="1">
+              <rect x="-8" y="-4.5" width="16" height="5"/>
+              <rect x="-7" y="-23" width="14" height="4"/>
+              <rect x="-42" y="-50" width="4" height="14"/>
+              <rect x="-96" y="-50" width="4" height="14"/>
+            </g>
+          </svg>
+          <i class="tk-ring r1"></i><i class="tk-ring r2"></i><i class="tk-ring r3"></i>
+          <div class="tk-cyl"><div class="tk-liquid"><i class="tk-bub b1"></i><i class="tk-bub b2"></i><i class="tk-bub b3"></i></div><i class="tk-bar l"></i><i class="tk-bar rr"></i><div class="tk-ticks"><i class="big" style="bottom:0%"></i><i class="" style="bottom:10%"></i><i class="" style="bottom:20%"></i><i class="" style="bottom:30%"></i><i class="" style="bottom:40%"></i><i class="big" style="bottom:50%"></i><i class="" style="bottom:60%"></i><i class="" style="bottom:70%"></i><i class="" style="bottom:80%"></i><i class="" style="bottom:90%"></i><i class="big" style="bottom:100%"></i></div><i class="tk-gloss"></i></div>
+          <i class="tk-ring tk-base1"></i><i class="tk-ring tk-base2"></i>
+        </div>
+
+        <!-- השוטגן שנקנה בפיצוצייה: תלוי על הקיר, ולכן גם הוא מאחורי גשם הפלאפל (ילד ישיר של #main בשכבה שלילית) -->
+        <span class="wall-spot" id="shotgunSpot" title="שוטגאן: ההגנה מפני הפרוטקשן" hidden><img src="assets/shop/shotgun.png" alt="" draggable="false" onerror="this.parentNode.textContent = '🔫'"></span>
+
         <button class="sign" id="sign" title="לחץ כדי לשנות שם">
           <span class="sign-pre">הבסטה של</span>
           <span class="sign-name" id="standName"></span>
@@ -81,7 +108,6 @@
           </div>
           <!-- רדיו מהפיצוציה: יושב משמאל לבנימין, והשחקן יכול ללחוץ עליו (אימוג'י זמני, עד שתאושר גרפיקה) -->
           <button type="button" class="radio-spot" id="radioSpot" title="רדיו: לחץ להפעלה או הפסקה" hidden><img src="assets/shop/radio.png" alt="" draggable="false" onerror="this.parentNode.textContent = '📻'"></button>
-          <span class="wall-spot" id="shotgunSpot" title="שוטגאן: ההגנה מפני הפרוטקשן" hidden><img src="assets/shop/shotgun.png" alt="" draggable="false" onerror="this.parentNode.textContent = '🔫'"></span>
           <!-- כאן, במקום צנצנת הטחינה שהוסרה, יבוא הקונטיינר התעשייתי (מחכים לסקיצה של בני). הצנצנת של הטיפים יושבת עכשיו במקום שלה -->
           <!-- צנצנת הטיפים (פיצוציה): שטרות ומטבעות, ומקל עם פתק שהטקסט שלו נבחר פעם בכל רענון (G.TIPJAR_NOTES). מופיעה רק אחרי הקנייה -->
           <div class="tip-jar" id="tipJar" hidden aria-label="צנצנת טיפים">
