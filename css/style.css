@@ -205,13 +205,14 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .stage {
   position: relative; flex: 1; min-height: 160px;
 }
-.stage::before {                          /* זוהר מאחורי הפלאפל */
+.stage::before {                          /* זוהר מאחורי הפלאפל (ההילה). closest-side: דועך לשקוף בדיוק בקצה התיבה, כך שלא נחתך למעלה ולמטה. אפשר לכבות בהגדרות (body.no-halo) */
   content: ''; position: absolute; inset: 6% 6%;
-  background: radial-gradient(circle, rgba(255, 196, 90, .30) 0%, rgba(255, 196, 90, 0) 66%);
+  background: radial-gradient(closest-side, rgba(255, 196, 90, .30) 0%, rgba(255, 196, 90, .12) 60%, rgba(255, 196, 90, 0) 100%);
   animation: glow 4s ease-in-out infinite alternate;
   pointer-events: none;
 }
 @keyframes glow { from { opacity: .6; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+body.no-halo .stage::before { display: none; }
 .falafel-btn {
   /* הגודל נקבע ב-game.js (sizeFalafel) לפי גודל הבמה; inset+margin:auto ממרכזים בלי transform */
   position: absolute; inset: 0; margin: auto;
@@ -1050,7 +1051,7 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .row[data-id="former"] { padding-right: 150px; }
 
 /* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
-.wall-spot { position: absolute; top: 4%; right: 5%; z-index: -1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
+.wall-spot { position: absolute; top: 40px; right: 5%; z-index: -1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
 .wall-spot[hidden] { display: none; }
 .wall-spot img { display: block; width: 190px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-70% מהגודל המקורי (112) */
 

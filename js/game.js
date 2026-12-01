@@ -12,9 +12,11 @@
   const SAVE_KEY = 'falafelClicker.save.v1';
   /* הגדרות עיצוב (נשמרות בנפרד מהמשחק, כדי שאיפוס לא ימחק אותן): rainBack = גשם אחורי, rainTop = גשם עליון, fullNumbers = ספרות מלאות במקום מיליון וטריליון */
   const SETTINGS_KEY = 'falafelClicker.settings.v1';
-  const SETTINGS = { rainBack: true, rainTop: true, fullNumbers: false };
+  const SETTINGS = { rainBack: true, rainTop: true, fullNumbers: false, halo: true };
   try { const st = JSON.parse(localStorage.getItem(SETTINGS_KEY) || '{}'); Object.keys(SETTINGS).forEach(function (k) { if (typeof st[k] === 'boolean') SETTINGS[k] = st[k]; }); } catch (e) { /* ברירת מחדל */ }
   function saveSettings() { try { localStorage.setItem(SETTINGS_KEY, JSON.stringify(SETTINGS)); } catch (e) { /* אחסון חסום */ } }
+  function applyHalo() { document.body.classList.toggle('no-halo', !SETTINGS.halo); }          // ההילה (הזוהר) מאחורי הפלאפל הגדול: כיתה על ה-body, ו-style.css מסתיר אותה
+  applyHalo();
   const GROWTH = G.GROWTH;                     // כמה המחיר עולה בכל קנייה (מוגדר ב-data.js, כי גם מחירי השדרוגים של בניינים נגזרים ממנו)
   const BY_ID = {}; G.BUILDINGS.forEach(function (b) { BY_ID[b.id] = b; });
   const UP_BY_ID = {}; G.UPGRADES.forEach(function (u) { UP_BY_ID[u.id] = u; });
@@ -1194,7 +1196,7 @@
   }
   // פחית אדומה זרוקה על הרצפה: שוכבת על הצד, גוף אדום בשכבות צל (בהיר למעלה, כהה למטה), שני קצוות כסופים, לשונית קטנה ושלולית. סקיצה ראשונית, תוחלף בציור מאושר
   function drawCan(g, w, h) {
-    const x = Math.floor(w * 0.58), y = h - 12;
+    const x = Math.floor(w * 0.58), y = h - 9;                                      // השורה האחרונה של הקנבס היא תחתית הקיר: הצל עליה, והפחית יושבת ישר מעליו
     if (x + 20 > w || y < 10) return;
     function R(c, a, b, cw, ch) { g.fillStyle = c; g.fillRect(x + a, y + b, cw, ch); }
     R('rgba(20,12,6,.35)', 1, 8, 16, 1);                                           // צל על הרצפה
@@ -1291,11 +1293,11 @@
   }
   function openSettings() {
     const body = mk('div', 'set-list');
-    [['rainBack', 'גשם פלאפל אחורי', 'הכדורים הגדולים שיורדים ברקע של הקליקר'], ['rainTop', 'גשם פלאפל עליון', 'הכדורים הקטנים והמהירים (חצאים, נגוסים והסוגים שקנית)'], ['fullNumbers', 'מספרים מלאים', 'המספר עצמו, חי על המסך, במקום מיליון וטריליון']].forEach(function (r) {
+    [['rainBack', 'גשם פלאפל אחורי', 'הכדורים הגדולים שיורדים ברקע של הקליקר'], ['rainTop', 'גשם פלאפל עליון', 'הכדורים הקטנים והמהירים (חצאים, נגוסים והסוגים שקנית)'], ['fullNumbers', 'מספרים מלאים', 'המספר עצמו, חי על המסך, במקום מיליון וטריליון'], ['halo', 'הילה סביב הפלאפל', 'הזוהר החם שמאחורי הפלאפל הגדול']].forEach(function (r) {
       const lab = mk('label', 'set-row'), cb = mk('input'); cb.type = 'checkbox'; cb.checked = !!SETTINGS[r[0]];
       cb.addEventListener('change', function () {
         SETTINGS[r[0]] = cb.checked; saveSettings();
-        if (r[0] === 'fullNumbers') { lastCount = null; setCountText(fmt(S.falafel)); updateStore(); renderUpgrades(true); if (tab === 'stats') updateStats(); } else applyRainSettings();
+        if (r[0] === 'fullNumbers') { lastCount = null; setCountText(fmt(S.falafel)); updateStore(); renderUpgrades(true); if (tab === 'stats') updateStats(); } else if (r[0] === 'halo') applyHalo(); else applyRainSettings();
       });
       const t = mk('span'); t.innerHTML = r[1] + '<small>' + r[2] + '</small>'; lab.appendChild(cb); lab.appendChild(t); body.appendChild(lab);
     });
