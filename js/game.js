@@ -606,7 +606,10 @@
   }
   if (window.ResizeObserver) { const ro = new ResizeObserver(function () { requestAnimationFrame(placeWallStuff); }); ['#main', '#stage', '#vendorZone', '#vendorWrap'].forEach(function (s) { const e = $(s); if (e) ro.observe(e); }); }
   window.addEventListener('resize', placeWallStuff); setTimeout(placeWallStuff, 0);
-  function syncJar() { if (jarEl) jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
+  function jarFill(n, total) {                                            // כמה מלא הקונטיינר לעין: בלי הישגים ריק, ומההישג הראשון כבר רואים טחינה (8% מהזכוכית), ואז עולה מהר בהתחלה ובאיטיות בהמשך. המספר האמיתי של הטחינה (טולטיפ והכפל של החתולים) לא משתנה
+    if (n <= 0) return 0; return Math.min(1, 0.08 + 0.92 * Math.pow(Math.min(1, n / Math.max(1, total)), 0.55));
+  }
+  function syncJar() { if (jarEl) { const n = achCount(); jarEl.style.setProperty('--fill', jarFill(n, G.ACHIEVEMENTS.length).toFixed(3)); jarEl.classList.toggle('tk-empty', n <= 0); } }          // בלי הישגים גם הקו העליון של הנוזל (שני פיקסלים) מוסתר
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';
   }
