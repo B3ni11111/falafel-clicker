@@ -1050,14 +1050,14 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .row[data-id="former"] { padding-right: 150px; }
 
 /* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
-.wall-spot { position: absolute; top: 8%; right: 12%; z-index: 1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
+.wall-spot { position: absolute; top: 4%; right: 5%; z-index: -1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
 .wall-spot[hidden] { display: none; }
-.wall-spot img { display: block; width: 112px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי */
+.wall-spot img { display: block; width: 190px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-70% מהגודל המקורי (112) */
 
 /* ---------- חלון ההגדרות ---------- */
 .tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */
 /* זומבי האירוע (אימוג'י זמני, הציור אחרי אישור סקיצה): מופיעים סביב הפלאפל הגדול, לחיצה מפוצצת */
-.zombies { position: absolute; inset: 0; z-index: 4; pointer-events: none; }
+#main > .zombies:not(#rain) { position: absolute; inset: 0; z-index: 4; pointer-events: none; }       /* בלי ה-:not הכלל של "#main > :not(#rain)" גובר, והשכבה הריקה הייתה יוצרת רווח של 8 פיקסלים מתחת לדלפק */
 .zombie { position: absolute; font-size: 34px; line-height: 1; background: none; border: 0; padding: 2px; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: zShake .5s ease-in-out infinite alternate; }
 @keyframes zShake { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-3px) rotate(6deg); } }
 .heaven { max-height: 50vh; overflow-y: auto; text-align: start; margin: 6px 0; }

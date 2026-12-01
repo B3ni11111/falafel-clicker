@@ -762,11 +762,9 @@
   });
   function sizeFalafel() {
     const r = $('#stage').getBoundingClientRect();
-    // הפלאפל מקבל עד 13% יותר מגובה הבמה, ולא יותר מרוחבה. את העודף הוא גולש כלפי מטה, אל המרווח שמעל בנימין (לא על המונה)
-    const s = Math.max(60, Math.floor(Math.min(r.width, r.height * 1.13)));
+    // 0.94 היה הגודל המקורי. בני ביקש להקטין ל-80% ממנו: 0.94 × 0.8 ≈ 0.75
+    const s = Math.max(60, Math.floor(Math.min(r.width, r.height) * 0.752));
     els.falafel.style.width = els.falafel.style.height = s + 'px';
-    els.falafel.style.bottom = 'auto'; els.falafel.style.margin = '0 auto';       // ממורכז לרוחב על ידי left/right, והמיקום האנכי נקבע כאן
-    els.falafel.style.top = Math.round(s <= r.height ? (r.height - s) / 2 : (r.height - s) * 0.2) + 'px';
     els.steam.width = Math.max(1, Math.round(r.width));
     els.steam.height = Math.max(1, Math.round(r.height)) + STEAM_UP;     // האדים עולים מעל הפלאפל
   }
@@ -1192,21 +1190,23 @@
       else drawStain(g, st[0], c.x, c.y, st[5], st[6]);
     });
     drawMold(g, w, h);
-    drawCup(g, w, h);
+    drawCan(g, w, h);
   }
-  // כוס שתייה קלה זרוקה על הרצפה: שוכבת, חצי פתוחה, עם מכסה וקש יוצא. סקיצה ראשונית, תוחלף בציור מאושר
-  function drawCup(g, w, h) {
-    const x = Math.floor(w * 0.58), y = h - 11;
-    if (x + 18 > w || y < 10) return;
+  // פחית אדומה זרוקה על הרצפה: שוכבת על הצד, גוף אדום בשכבות צל (בהיר למעלה, כהה למטה), שני קצוות כסופים, לשונית קטנה ושלולית. סקיצה ראשונית, תוחלף בציור מאושר
+  function drawCan(g, w, h) {
+    const x = Math.floor(w * 0.58), y = h - 12;
+    if (x + 20 > w || y < 10) return;
     function R(c, a, b, cw, ch) { g.fillStyle = c; g.fillRect(x + a, y + b, cw, ch); }
-    R('rgba(20,12,6,.35)', 1, 8, 15, 1);                       // צל על הרצפה
-    for (let i = 0; i < 11; i++) R(i % 4 === 1 ? '#f2ece0' : '#c42a2a', i, 1 + Math.floor(i * 0.12), 1, 7 - Math.floor(i * 0.25));   // גוף: אדום עם פס לבן, מצטמצם לצד שמאל
-    R('#8e1c1c', 0, 6, 11, 1);                                  // הצללה בתחתית
-    R('#ece6d8', 11, 1, 2, 7); R('#b9b2a2', 12, 1, 1, 7);       // מכסה
-    R('#ece6d8', 12, 0, 1, 1);
-    R('#ffd23a', 12, -1, 1, 1); R('#fff', 13, -2, 1, 1); R('#ffd23a', 14, -3, 1, 1); R('#fff', 15, -4, 1, 1);   // קש מפוספס
-    R('#7a2a1a', 0, 4, 2, 2);                                   // טיפות שנשפכו
-    R('#7a2a1a', -2, 7, 3, 1);
+    R('rgba(20,12,6,.35)', 1, 8, 16, 1);                                           // צל על הרצפה
+    R('#4a0f0f', 1, 0, 14, 1); R('#4a0f0f', 1, 7, 14, 1);                          // קו מתאר: למעלה ולמטה
+    R('#4a0f0f', 0, 2, 1, 4); R('#4a0f0f', 15, 2, 1, 4);                           // וקצוות (בלי פינות, כדי שיהיה עגול)
+    ['#f0645c', '#dc3b36', '#c42a2a', '#c42a2a', '#a01f1f', '#751414'].forEach(function (c, i) { R(c, 2, 1 + i, 12, 1); });   // הגוף: ההצללות
+    R('#ff9d94', 4, 1, 5, 1);                                                      // ברק
+    R('#9a1c1c', 7, 3, 2, 1);                                                      // שקע קטן
+    R('#c9cfd3', 1, 1, 1, 3); R('#8f969b', 1, 4, 1, 3);                            // קצה כסוף (התחתית של הפחית)
+    R('#e3e7ea', 14, 1, 1, 3); R('#9aa1a6', 14, 4, 1, 3);                          // קצה כסוף (הפתח)
+    R('#c9cfd3', 12, -1, 2, 1); R('#8f969b', 14, -1, 1, 1);                        // לשונית
+    R('#5a1c10', 16, 6, 3, 1); R('#5a1c10', 17, 7, 2, 1);                          // שלולית שנשפכה
   }
 
   /* ================= המסגרת התלויה על הקיר =================
