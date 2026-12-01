@@ -53,7 +53,7 @@
       '.....T................',
       'TT.TTT......K.........',
       '............K.........',
-      '............KKK..KKKKK',
+      '............KCK..KCKKK',
       '......................',
       '....o...o...o...o.....',
       '......................',
@@ -84,14 +84,20 @@
     if (row.length !== MW) throw new Error('שורה ' + y + ' באורך ' + row.length);
     for (let x = 0; x < MW; x++) {
       const c = row[x];
-      GRID[y * MW + x] = c === '#' || c === 'B' ? 1 : c === 'G' ? 2 : c === 'T' ? 3 : c === 'K' ? 4 : c === 'o' ? 9 : 0;
+      GRID[y * MW + x] = c === '#' || c === 'B' ? 1 : c === 'G' ? 2 : c === 'T' ? 3 : c === 'K' ? 4 : c === 'C' ? 5 : c === 'o' ? 9 : 0;
     }
   });
   const cellAt = function (x, y) { return x < 0 || y < 0 || x >= MW || y >= MH ? 1 : GRID[y * MW + x]; };
   const isSolid = function (x, y) { return cellAt(x, y) > 0; };                         // קירות ושולחנות
-  const isOpaque = function (x, y) { const v = cellAt(x, y); return v >= 1 && v <= 4; };// רק קירות חוסמים ראייה וירי
+  const isOpaque = function (x, y) { const v = cellAt(x, y); return v >= 1 && v <= 5; };// רק קירות חוסמים ראייה וירי
   const insideBuilding = function (x, y) { return x >= 3 && x <= 26 && y >= 2 && y <= 19; };
 
+  /* אזורים (כמו סקטורים בדום): 0 רחוב (חשוך, שמיים), 1 חדר אוכל (מעומעם וחם), 2 מטבח (פלורסנט חזק שמהבהב), 3 שירותים */
+  const REGION = new Uint8Array(MW * MH), BASE_LIGHT = [0.5, 0.82, 1.12, 0.95];
+  for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) REGION[y * MW + x] = !insideBuilding(x, y) ? 0 : (x >= 17 && x <= 25 && y >= 3 && y <= 8) ? 2 : (x >= 4 && x <= 8 && y >= 3 && y <= 6) ? 3 : 1;
+  let kf = 1;
+  const regionAt = function (cx, cy) { return cx < 0 || cy < 0 || cx >= MW || cy >= MH ? 0 : REGION[cy * MW + cx]; };
+  const cellLight = function (cx, cy) { const r = regionAt(cx, cy); return BASE_LIGHT[r] * (r === 2 ? kf : 1); };
   const SPAWNS = [[2.5, 20.5], [27.5, 20.5], [14, 20.5], [1.5, 10.5], [28.5, 12.5], [23.5, 1.5], [5.5, 1.5], [27.5, 5.5]];
 
   /* ---------- כלי עזר ---------- */
@@ -121,36 +127,67 @@
 
   /* ---------- טקסטורות (זמניות, בקוד) ---------- */
   const TEX = {
-    1: texture(function (x, y) {                                                          // לבנים
-      const by = y >> 3, off = (by & 1) * 8, bx = (x + off) & 15;
-      if ((y & 7) === 0 || bx === 0) return [150, 140, 128];
-      const v = (hash((x + off) >> 4, by, 3) - 0.5) * 36 + (hash(x, y, 7) - 0.5) * 14;
-      return [158 + v, 72 + v * 0.5, 52 + v * 0.4];
+    1: texture(function (x, y) {                                                          // לבנים (החוץ)
+      const by = y >> 3, off = (by & 1) * 8, bx = (x + off) & 15, iy = y & 7;
+      if (iy === 0 || bx === 0) return [96, 88, 80];
+      const v = (hash((x + off) >> 4, by, 3) - 0.5) * 34 + (hash(x, y, 7) - 0.5) * 12 + (iy === 1 ? 14 : iy === 7 ? -18 : 0) + (bx === 1 ? 8 : bx === 15 ? -10 : 0);
+      return [150 + v, 66 + v * 0.5, 48 + v * 0.4];
     }),
-    2: texture(function (x, y) {                                                          // חלון
-      if (x < 3 || x > 60 || y < 3 || y > 60 || Math.abs(x - 32) < 2 || Math.abs(y - 32) < 2) return [58, 56, 64];
-      return (x + y) % 26 < 4 ? [205, 232, 246] : [128, 178, 206];
+    2: texture(function (x, y) {                                                          // חלון עם סורגים
+      if (x < 3 || x > 60 || y < 3 || y > 60 || Math.abs(x - 32) < 2 || Math.abs(y - 32) < 2) return [48, 46, 54];
+      if (x % 8 === 0) return [30, 30, 36];
+      return (x + y) % 26 < 4 ? [150, 180, 206] : [64, 92, 128];
     }),
     3: texture(function (x, y) {                                                          // אריחי שירותים
-      if (x % 16 === 0 || y % 16 === 0) return [168, 168, 156];
+      if (x % 16 === 0 || y % 16 === 0) return [150, 150, 140];
       const n = (hash(x, y, 2) - 0.5) * 10;
-      return y > 44 ? [64 + n, 118 + n, 92 + n] : [226 + n, 222 + n, 204 + n];
+      return y > 44 ? [54 + n, 104 + n, 82 + n] : [212 + n, 208 + n, 190 + n];
     }),
-    4: texture(function (x, y) {                                                          // נירוסטה של המטבח
-      if (x % 32 === 0 || y % 32 === 0) return [66, 70, 76];
-      if (x % 32 >= 3 && x % 32 <= 4 && y % 32 >= 3 && y % 32 <= 4) return [190, 196, 204];
-      const n = (hash(x >> 1, y, 5) - 0.5) * 16;
-      return [124 + n, 130 + n, 136 + n];
+    4: texture(function (x, y) {                                                          // נירוסטה / טכנולוגיה של המטבח: לוחות עם מסגרת מודגשת וברגים
+      const px = x % 32, py = y % 32;
+      if (px === 0 || py === 0) return [44, 48, 54];
+      if (px === 1 || py === 1) return [176, 182, 190];
+      if (px >= 30 || py >= 30) return [78, 82, 88];
+      if (px >= 6 && px <= 25 && py >= 6 && py <= 25) { const edge = px === 6 || py === 6 ? [70, 74, 80] : px === 25 || py === 25 ? [150, 156, 164] : null; if (edge) return edge; const n = (hash(x, y, 5) - 0.5) * 10; return [104 + n, 110 + n, 116 + n]; }
+      if ((px === 3 || px === 28) && (py === 3 || py === 28)) return [200, 206, 214];
+      const n = (hash(x >> 1, y, 5) - 0.5) * 14; return [128 + n, 134 + n, 140 + n];
+    }),
+    5: texture(function (x, y) {                                                          // לוח מחשב עם נורות, כמו קירות הטכנולוגיה בדום
+      const px = x % 32, py = y % 32;
+      if (px === 0 || py === 0 || px === 31 || py === 31) return [20, 22, 28];
+      if (px >= 4 && px <= 27 && py >= 4 && py <= 14) return (py === 4 || px === 4) ? [10, 40, 24] : [18, 70 + ((py * 7 + px) % 3) * 14, 38];
+      if (py >= 18 && py <= 27 && px % 4 > 0 && px % 4 < 3 && py % 3 > 0) { const r = hash(px >> 2, (py / 3) | 0, 8 + (x >> 5)); return r < 0.4 ? [70, 230, 100] : r < 0.6 ? [230, 60, 50] : r < 0.75 ? [236, 206, 70] : [30, 34, 44]; }
+      return [34 + (hash(x, y, 4) - 0.5) * 8, 42, 58];
+    }),
+    wood: texture(function (x, y) {                                                       // חיפוי עץ בפנים המסעדה (קיר חיצוני ללבנים)
+      if (x % 16 === 0) return [40, 22, 12];
+      const grain = hash(x >> 0, (y / 9) | 0, 6) * 24 - 12, hi = y >= 22 && y <= 26;
+      if (y === 28) return [50, 28, 14];
+      if (hi) return [150 + grain, 98 + grain, 52 + grain];
+      return y < 22 ? [112 + grain, 70 + grain, 36 + grain] : [86 + grain, 52 + grain, 28 + grain];
     }),
   };
-  const FLOOR_IN = texture(function (x, y) { const n = (hash(x, y, 1) - 0.5) * 12; return (((x >> 4) + (y >> 4)) & 1) ? [226 + n, 214 + n, 188 + n] : [58 + n, 98 + n, 78 + n]; });
-  const FLOOR_OUT = texture(function (x, y) { const n = hash(x, y, 4) * 24; return [52 + n, 54 + n, 58 + n]; });
+  const FLOOR_IN = texture(function (x, y) { const n = (hash(x, y, 1) - 0.5) * 14; return (((x >> 4) + (y >> 4)) & 1) ? [198 + n, 180 + n, 150 + n] : [96 + n, 40 + n, 34 + n]; });      // רצפת חדר האוכל: אריחים בז' ואדום-חום
+  const FLOOR_KIT = texture(function (x, y) { const n = (hash(x, y, 6) - 0.5) * 12, d = ((x + y) % 16 < 2 || (x - y + 64) % 16 < 2) ? 14 : 0; return [92 + n + d, 96 + n + d, 100 + n + d]; });
+  const FLOOR_RR = texture(function (x, y) { const n = (hash(x, y, 3) - 0.5) * 8; return (x % 8 === 0 || y % 8 === 0) ? [120, 134, 142] : [196 + n, 208 + n, 214 + n]; });
+  const FLOOR_OUT = texture(function (x, y) { const n = hash(x, y, 4) * 22; return [48 + n, 48 + n, 52 + n]; });
   const CEIL_IN = texture(function (x, y) {
-    if (x % 32 < 2 || y % 32 < 2) return [140, 140, 136];
-    if (x % 32 >= 8 && x % 32 < 24 && y % 32 >= 8 && y % 32 < 24) return [255, 255, 226];
-    return [186, 186, 180];
+    if (x % 32 < 2 || y % 32 < 2) return [110, 108, 104];
+    if (x % 32 >= 8 && x % 32 < 24 && y % 32 >= 8 && y % 32 < 24) return [250, 250, 214];
+    return [150, 148, 142];
   });
-  const SKY = texture(function (x, y) { return hash(x, y, 9) > 0.992 ? [240, 240, 255] : [12 + y * 0.1, 14 + y * 0.1, 36]; });
+  const FLOORS = [FLOOR_OUT, FLOOR_IN, FLOOR_KIT, FLOOR_RR], CEILS = [null, CEIL_IN, CEIL_IN, CEIL_IN];
+  const SKYP = (function () {                                                             // שמיים של עיר בלילה (פנורמה קבועה כמו בדום 2): אופק אדום-כתום, צללית בניינים וחלונות דולקים
+    const w = 512, h = 64, u = new Uint32Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const t = y / h, n = (hash(x >> 2, y >> 1, 11) - 0.5) * 12;
+      let r = 14 + t * t * 120 + n, g = 10 + t * t * 44 + n * 0.5, b = 24 + t * 6 - t * t * 8 + n * 0.4;
+      const bi = (x / 14) | 0, bh = 8 + hash(bi, 1, 5) * 24;
+      if (y > h - bh) { r = 12; g = 8; b = 14; if ((x % 4) === 1 && ((y - 2) % 5) === 0 && hash(x, y, 3) < 0.4) { r = 236; g = 196; b = 84; } }
+      u[y * w + x] = rgba(clamp(r | 0, 0, 255), clamp(g | 0, 0, 255), clamp(b | 0, 0, 255));
+    }
+    return u;
+  })();
 
   /* ---------- ציורים של זומבים, חפצים ונשקים (זמניים) ---------- */
   /* זומבים: מלצר, שליח ושף. ציור זמני בקוד (40×60), עם הצללה ושלבי תנועה כמו בדום: הליכה 4 שלבים, תקיפה 2, כאב 1, נפילה 4.
@@ -236,23 +273,30 @@
 
   /* נשקים בגוף ראשון: ציור מרכזי בתחתית המסך כמו בדום. fire = הבזק */
   function weaponSprite(kind, fire) {
-    const c = canvasOf(96, 80), g = c.getContext('2d'), skin = [222, 168, 124], skinD = [176, 120, 84];
-    const flash = function (x, y, r) { rc(g, [255, 220, 80], x - r, y - 2, r * 2, 6); rc(g, [255, 250, 200], x - r / 2, y, r, 3); rc(g, [255, 170, 40], x - r - 3, y + 3, r * 2 + 6, 3); };
+    const c = canvasOf(96, 80), g = c.getContext('2d'), skin = [226, 172, 128], sleeve = [232, 232, 224];
+    const bev = function (x, y, w, h, col) { rc(g, col, x, y, w, h); rc(g, mulC(col, 1.4), x, y, w, 1); rc(g, mulC(col, 1.2), x, y, 1, h); rc(g, mulC(col, 0.55), x, y + h - 1, w, 1); rc(g, mulC(col, 0.7), x + w - 1, y, 1, h); };
+    const hand = function (x, y, w, h) { bev(x, y, w, h, skin); for (let i = 0; i < 3; i++) rc(g, mulC(skin, 0.68), x + 2, y + 4 + i * 5, w - 4, 1); rc(g, mulC(skin, 1.15), x + 3, y + 1, 5, 3); };
+    const cuff = function (x, y, w) { bev(x, y, w, 80 - y, sleeve); rc(g, mulC(sleeve, 0.65), x, y + 2, w, 1); };
+    const star = function (x, y, r) { rc(g, [255, 150, 30], x - r, y - 1, r * 2, 3); rc(g, [255, 150, 30], x - 1, y - r, 3, r * 2); rc(g, [255, 220, 100], x - (r >> 1), y - (r >> 1), r, r); rc(g, [255, 255, 235], x - 2, y - 2, 5, 5); };
     if (kind === 'pistol') {
-      rc(g, [52, 54, 60], 42, 14, 12, 40); rc(g, [90, 92, 100], 44, 14, 3, 40); rc(g, [30, 30, 34], 42, 52, 12, 6);          // קנה ומחסנית
-      rc(g, [70, 50, 34], 40, 54, 16, 18); rc(g, skin, 36, 58, 24, 22); rc(g, skinD, 36, 70, 24, 10); rc(g, skinD, 34, 60, 4, 10);
-      if (fire) flash(48, 8, 8);
+      bev(41, 18, 14, 36, [66, 68, 76]); rc(g, [20, 20, 26], 47, 15, 3, 4); rc(g, [34, 34, 40], 43, 22, 10, 2); rc(g, [140, 142, 150], 44, 19, 2, 30);
+      bev(40, 52, 16, 8, [48, 50, 56]); bev(43, 58, 12, 14, [34, 34, 40]);
+      hand(36, 58, 24, 20); cuff(32, 72, 34);
+      if (fire) star(48, 10, 9);
     } else if (kind === 'shotgun') {
-      rc(g, [46, 48, 54], 36, 6, 9, 46); rc(g, [46, 48, 54], 51, 6, 9, 46); rc(g, [96, 98, 108], 38, 6, 2, 46); rc(g, [96, 98, 108], 53, 6, 2, 46);   // שני קנים
-      rc(g, [110, 72, 40], 32, 44, 32, 18); rc(g, [138, 92, 52], 34, 44, 28, 5); rc(g, skin, 30, 56, 36, 24); rc(g, skinD, 30, 70, 36, 10);
-      if (fire) { flash(41, 4, 7); flash(56, 4, 7); }
+      bev(43, 2, 11, 44, [74, 76, 84]); rc(g, [24, 24, 30], 48, 0, 2, 3); rc(g, [150, 152, 160], 45, 4, 2, 40);
+      bev(38, 28, 21, 22, [128, 82, 44]); for (let i = 0; i < 5; i++) rc(g, mulC([128, 82, 44], 0.6), 40 + i * 4, 31, 1, 16);
+      bev(42, 48, 14, 18, [56, 58, 66]); rc(g, [20, 20, 24], 50, 52, 4, 5);
+      hand(33, 44, 30, 20); cuff(28, 66, 40);
+      if (fire) { star(48, 4, 11); rc(g, [210, 210, 210], 40, 14, 4, 3); rc(g, [180, 180, 180], 52, 18, 5, 3); }
     } else {
-      rc(g, [28, 30, 34], 45, 8, 6, 28); rc(g, [60, 62, 70], 46, 8, 2, 28); rc(g, [20, 20, 24], 43, 6, 10, 4);                // קנה ואוטם להבה
-      rc(g, [34, 36, 42], 34, 34, 28, 22); rc(g, [60, 62, 70], 36, 34, 24, 3); rc(g, [24, 24, 28], 54, 52, 9, 22);              // גוף ומחסנית
-      rc(g, skin, 32, 56, 26, 24); rc(g, skinD, 32, 70, 26, 10);
-      if (fire) flash(48, 2, 6);
+      bev(45, 4, 7, 30, [30, 32, 38]); rc(g, [10, 10, 14], 47, 0, 3, 5); rc(g, [96, 98, 108], 46, 6, 1, 26);
+      bev(36, 32, 26, 16, [44, 46, 54]); bev(38, 20, 20, 6, [34, 36, 44]); bev(52, 46, 9, 22, [26, 28, 34]);
+      bev(40, 46, 12, 12, [50, 52, 60]);
+      hand(32, 54, 28, 18); cuff(30, 70, 38);
+      if (fire) star(48, 2, 8);
     }
-    return dataOf(outline(c, [14, 12, 12]));
+    return dataOf(outline(c, [12, 10, 12]));
   }
   const WSPR = {};
   Object.keys(WEAPONS).forEach(function (k) { const d = WEAPONS[k].draw; WSPR[d] = [weaponSprite(d, false), weaponSprite(d, true)]; });
@@ -293,6 +337,7 @@
     for (let i = 0; i < 500; i++) { const x = (hash(i, 1, 2) * W) | 0, y = (hash(i, 2, 3) * STATUS_H) | 0, v = (hash(i, 3, 4) - 0.5) * 30; rc(g, [92 + v, 84 + v, 72 + v], x, y, 1, 1); }
     rc(g, [150, 140, 120], 0, 0, W, 1); rc(g, [48, 42, 36], 0, STATUS_H - 1, W, 1);
     [47, 103, 142, 177, 232].forEach(function (x) { rc(g, [44, 38, 32], x, 1, 1, STATUS_H - 2); rc(g, [140, 130, 112], x + 1, 1, 1, STATUS_H - 2); });
+    [[3, 42], [50, 51], [181, 50]].forEach(function (s) { rc(g, [60, 54, 46], s[0], 8, s[1], 21); rc(g, [30, 26, 22], s[0], 8, s[1], 1); rc(g, [30, 26, 22], s[0], 8, 1, 21); rc(g, [138, 128, 108], s[0], 28, s[1], 1); rc(g, [138, 128, 108], s[0] + s[1] - 1, 8, 1, 21); });
     rc(g, [30, 26, 22], 143, 0, 34, STATUS_H); rc(g, [64, 58, 50], 144, 1, 32, STATUS_H - 2);
     text3(g, 'AMMO', 14, 2, '#d8c89a'); text3(g, 'HEALTH', 60, 2, '#d8c89a'); text3(g, 'ARMS', 114, 2, '#d8c89a'); text3(g, 'ARMOR', 186, 2, '#d8c89a');
     return c;
@@ -469,6 +514,7 @@
   /* ---------- עדכון ---------- */
   function update(dt) {
     S.time += dt;
+    if (Math.random() < 0.02) kf = 0.4 + Math.random() * 0.3; else kf = Math.min(1, kf + dt * 3);                           // מהבהוב הפלורסנט במטבח
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
     flashRed = Math.max(0, flashRed - dt); flashYel = Math.max(0, flashYel - dt); lightFlash = Math.max(0, lightFlash - dt);
     P.fireT = Math.max(0, P.fireT - dt); P.fireAnim = Math.max(0, P.fireAnim - dt);
@@ -510,18 +556,20 @@
 
   /* ---------- ציור ---------- */
   function shade(c, f) { const r = (c & 255) * f, g = ((c >> 8) & 255) * f, b = ((c >> 16) & 255) * f; return (0xff000000 | ((b | 0) << 16) | ((g | 0) << 8) | (r | 0)) >>> 0; }
-  const lightAt = function (d, boost) { return clamp(Math.round(clamp(1.05 - d * 0.065, 0.14, 1) * 12) / 12 + boost, 0.14, 1); };      // תאורה יורדת עם המרחק, בשלבים כמו בדום
+  const lightAt = function (d, boost, base) { return clamp(Math.round(clamp(base * (1.05 - d * 0.06), 0.08, 1.15) * 16) / 16 + boost, 0.08, 1); };      // תאורה יורדת עם המרחק, בשלבים כמו בדום
 
+  const colAng = new Float32Array(W);
   function render3D() {
-    const dirX = Math.cos(P.a), dirY = Math.sin(P.a), plX = -Math.sin(P.a) * PLANE, plY = Math.cos(P.a) * PLANE, boost = lightFlash * 1.3 + (P.moving * 0);
-    // רצפה ותקרה
+    const dirX = Math.cos(P.a), dirY = Math.sin(P.a), plX = -Math.sin(P.a) * PLANE, plY = Math.cos(P.a) * PLANE, boost = lightFlash * 1.3;
+    for (let x = 0; x < W; x++) colAng[x] = Math.atan2(dirY + plY * camXs[x], dirX + plX * camXs[x]);
+    // רצפה ותקרה (ובחוץ: שמיים קבועים)
     for (let y = HORIZON; y < VH; y++) {
-      const rowD = SCALE * EYE / (y - HORIZON + 0.5), lf = lightAt(rowD, boost), yc = VH - 1 - y;
+      const rowD = SCALE * EYE / (y - HORIZON + 0.5), yc = VH - 1 - y, skyY = Math.min(63, (yc * 64 / HORIZON) | 0);
       for (let x = 0; x < W; x++) {
         const rx = dirX + plX * camXs[x], ry = dirY + plY * camXs[x], fx = P.x + rowD * rx, fy = P.y + rowD * ry, cx = Math.floor(fx), cy = Math.floor(fy);
-        const tx = ((fx - cx) * 64) & 63, ty = ((fy - cy) * 64) & 63, inside = insideBuilding(cx, cy);
-        buf[y * W + x] = shade((inside ? FLOOR_IN : FLOOR_OUT)[ty * 64 + tx], inside ? lf : lf * 0.75);
-        buf[yc * W + x] = inside ? shade(CEIL_IN[ty * 64 + tx], lf * 0.9) : shade(SKY[ty * 64 + tx], 0.9);
+        const tx = ((fx - cx) * 64) & 63, ty = ((fy - cy) * 64) & 63, reg = regionAt(cx, cy), lf = lightAt(rowD, boost, cellLight(cx, cy));
+        buf[y * W + x] = shade(FLOORS[reg][ty * 64 + tx], lf);
+        buf[yc * W + x] = reg === 0 ? SKYP[skyY * 512 + ((((colAng[x] / 6.2832) + 1) * 512) | 0) % 512] : shade(CEILS[reg][ty * 64 + tx], lf * 0.9);
       }
     }
     // קירות
@@ -531,11 +579,12 @@
       let sx, sy, sdx, sdy, side = 0, v = 0;
       if (rdx < 0) { sx = -1; sdx = (P.x - mx) * ddx; } else { sx = 1; sdx = (mx + 1 - P.x) * ddx; }
       if (rdy < 0) { sy = -1; sdy = (P.y - my) * ddy; } else { sy = 1; sdy = (my + 1 - P.y) * ddy; }
-      for (let i = 0; i < 80 && !v; i++) { if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; } const c = cellAt(mx, my); if (c >= 1 && c <= 4) v = c; }
+      for (let i = 0; i < 80 && !v; i++) { if (sdx < sdy) { sdx += ddx; mx += sx; side = 0; } else { sdy += ddy; my += sy; side = 1; } const c = cellAt(mx, my); if (c >= 1 && c <= 5) v = c; }
       const dist = Math.max(0.05, side === 0 ? sdx - ddx : sdy - ddy); zbuf[x] = dist;
+      const pcx = side === 0 ? mx - sx : mx, pcy = side === 1 ? my - sy : my;                  // התא שממנו הקרן הגיעה: קובע תאורה, ואם זה בפנים: חיפוי עץ במקום לבנים
       let wx = side === 0 ? P.y + dist * rdy : P.x + dist * rdx; wx -= Math.floor(wx);
       let tx = (wx * 64) | 0; if ((side === 0 && rdx > 0) || (side === 1 && rdy < 0)) tx = 63 - tx;
-      const lh = SCALE * WALL_H / dist, top = HORIZON - lh * (WALL_H - EYE) / WALL_H, tex = TEX[v] || TEX[1], lf = lightAt(dist, boost) * (side ? 0.78 : 1);
+      const lh = SCALE * WALL_H / dist, top = HORIZON - lh * (WALL_H - EYE) / WALL_H, tex = v === 1 && insideBuilding(pcx, pcy) ? TEX.wood : (TEX[v] || TEX[1]), lf = lightAt(dist, boost, cellLight(pcx, pcy)) * (side ? 0.78 : 1);
       const y0 = Math.max(0, Math.floor(top)), y1 = Math.min(VH - 1, Math.floor(top + lh)), stepT = 64 / lh; let tp = (y0 - top) * stepT;
       for (let y = y0; y <= y1; y++, tp += stepT) buf[y * W + x] = shade(tex[(tp & 63) * 64 + tx], lf);
     }
@@ -557,7 +606,7 @@
       const sx = it.x - P.x, sy = it.y - P.y, tX = invDet * (dirY * sx - dirX * sy), tY = invDet * (-plY * sx + plX * sy);
       if (tY < 0.15) return;
       const scrX = Math.floor(W / 2 * (1 + tX / tY)), sh = SCALE * it.h / tY, floorY = HORIZON + SCALE * EYE / tY - (it.bob || 0) * SCALE / tY, top = floorY - sh - (it.lift || 0) * SCALE / tY;
-      const lf = lightAt(tY, boost);
+      const lf = lightAt(tY, boost, cellLight(Math.floor(it.x), Math.floor(it.y)));
       if (it.dot) {                                                                        // חלקיק: ריבוע קטן
         const r = Math.max(1, sh * 0.5 | 0), cx = scrX, cy = Math.floor(top + sh / 2), col = rgba(it.dot[0] * lf | 0, it.dot[1] * lf | 0, it.dot[2] * lf | 0);
         for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++) if (xx >= 0 && xx < W && yy >= 0 && yy < VH && tY < zbuf[xx]) buf[yy * W + xx] = col;
@@ -570,6 +619,11 @@
         for (let y = y0; y <= y1; y++) { const ty = Math.min(spr.h - 1, Math.floor((y - top) / sh * spr.h)), c = spr.data[ty * spr.w + tx]; if ((c >>> 24) < 128) continue; buf[y * W + x] = shade(c, it.dead ? lf * 0.8 : lf); }
       }
     });
+    // צבעי פלטה כמו בדום: קצת פחות רווי ומעט שלבי צבע, כך שהכול נראה "מחומם" ומחוספס כמו המקור
+    for (let i = 0; i < W * VH; i++) {
+      const c = buf[i], r = c & 255, g = (c >> 8) & 255, b = (c >> 16) & 255, l = (r * 3 + g * 6 + b) / 10;
+      buf[i] = (0xff000000 | (((((b * 0.9 + l * 0.1) | 0)) & 0xf8) << 16) | (((((g * 0.9 + l * 0.1) | 0)) & 0xf8) << 8) | ((((r * 0.92 + l * 0.08) | 0)) & 0xf8)) >>> 0;
+    }
   }
 
   function drawHud() {
@@ -598,7 +652,7 @@
     g.fillStyle = 'rgba(0,0,0,0.88)'; g.fillRect(0, 0, W, VH);
     for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
       const v = GRID[y * MW + x];
-      if (v >= 1 && v <= 4) { g.fillStyle = v === 2 ? '#4a9ad0' : v === 4 ? '#a0a0a8' : '#b02020'; g.fillRect(ox + x * sc, oy + y * sc, sc, sc); }
+      if (v >= 1 && v <= 5) { g.fillStyle = v === 2 ? '#4a9ad0' : v >= 4 ? '#a0a0a8' : '#b02020'; g.fillRect(ox + x * sc, oy + y * sc, sc, sc); }
       else if (v === 9) { g.fillStyle = '#8a5a28'; g.fillRect(ox + x * sc + 2, oy + y * sc + 2, sc - 4, sc - 4); }
       else if (insideBuilding(x, y)) { g.fillStyle = '#16200f'; g.fillRect(ox + x * sc, oy + y * sc, sc, sc); }
     }
@@ -613,7 +667,8 @@
     // נשק בגוף ראשון, עם נדנוד הליכה וחזרת אחורה בירי
     const wspr = WSPR[WEAPONS[P.cur].draw], fs = P.fireAnim > 0.12 ? wspr[1] : wspr[0], bobX = Math.sin(P.bob * 0.5) * 5 * P.moving, bobY = Math.abs(Math.cos(P.bob * 0.5)) * 4 * P.moving, kick = P.fireAnim > 0 ? (P.fireAnim / 0.28) * 7 : 0;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, VH); ctx.clip();
-    ctx.drawImage(fs.canvas, Math.round(W / 2 - fs.w / 2 + bobX), Math.round(VH - fs.h + 6 + bobY + kick));
+    ctx.filter = 'brightness(' + (0.55 + 0.45 * Math.min(1, cellLight(Math.floor(P.x), Math.floor(P.y)) + lightFlash * 2)).toFixed(2) + ')';     // הנשק מוחשך באזורים חשוכים
+    ctx.drawImage(fs.canvas, Math.round(W / 2 - fs.w / 2 + bobX), Math.round(VH - fs.h + 6 + bobY + kick)); ctx.filter = 'none';
     // כוונת קטנה
     ctx.fillStyle = 'rgba(255,255,255,0.55)'; ctx.fillRect(W / 2 - 1, HORIZON - 1, 2, 2);
     if (flashRed > 0) { ctx.fillStyle = 'rgba(200,0,0,' + Math.min(0.5, flashRed * 1.4) + ')'; ctx.fillRect(0, 0, W, VH); }
