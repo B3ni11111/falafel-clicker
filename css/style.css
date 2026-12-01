@@ -540,6 +540,8 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
   transition: transform .06s;
 }
 .bld:hover { border-color: #8a6a3a; }
+/* בניין קשור לבניין שמצביעים עליו (קו האצבעות של הכף, תחפושות של מאור): הדלקה עדינה. זמני עד שתאשר איך זה נראה */
+.bld.linked, .row.linked { box-shadow: inset 0 0 0 2px rgba(224, 168, 46, .85), 0 0 12px rgba(224, 168, 46, .35); }
 .bld:active { transform: translateY(1px); }
 /* אייקון הבניין בחנות: בלי ריבוע ובלי מסגרת, גדול, צמוד לצד ימין ולרצפת המלבן (כמו הסבתא ב-Cookie Clicker) */
 .bld .ico {

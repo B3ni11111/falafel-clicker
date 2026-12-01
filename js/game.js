@@ -392,6 +392,10 @@
     if (mini) showTip('m', mini.dataset.id, mini); else if (tipKind === 'm') hideTip();
   });
   $('#view-stand').addEventListener('mouseleave', hideTip);
+  $('#view-stand').addEventListener('mouseover', function (e) {              // גם מעבר על שורת בניין בבסטה מדליק את הבניינים הקשורים אליו
+    const row = e.target.closest('.row');
+    if (row && row.dataset.id) setLinks(row.dataset.id); else clearLinks();
+  });
   $('#view-stand').addEventListener('mouseover', function (e) {
     const gb = e.target.closest('.row-gold');
     if (gb) showTip('g', gb.dataset.goldRow, gb); else if (tipKind === 'g') hideTip();
@@ -530,15 +534,39 @@
   }
   function tipGoldInfo() {                                                // טולטיפ הקאונטר של פלאפל זהב
     return '<div class="tip-head"><div class="tip-icon">' + goldImg() + '</div><div class="tip-title"><div class="tip-name">פלאפל זהב</div><div class="tip-owned">יש לך ' + goldBalance() + '</div></div></div>' +
-      '<div class="tip-desc">מטבע מיוחד. מקבלים אחד בכל לחיצה על פלאפל זהוב שמופיע על המסך (שים לב, לפעמים זה גורל מר).</div>' +
+      '<div class="tip-desc">מטבע מיוחד. מקבלים אחד כשלוחצים על פלאפל זהוב שמופיע על המסך והתוצאה טובה. גורל מר לא נותן מטבע, ופלאפל זהוב שכישוף זימן גם לא.</div>' +
       '<ul class="tip-stats"><li>משתמשים בו לשדרוג בניינים: כל רמה מוסיפה 10% לתפוקה של הבניין</li><li>נאספו בסך הכול ' + Math.floor(S.golden || 0) + ', הוצאת ' + Math.floor(S.goldSpent || 0) + '</li></ul>';
   }
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';
   }
+  /* קשרים בין בניינים: כשמצביעים על בניין, הבניינים שמחוזקים ממנו (או שמחזקים אותו) נדלקים בעדינות, בלי מספרים.
+     קשרים שיש היום: הכף עם כל שאר הבניינים (קו האצבעות), ומאור עם הבניינים שיש לו תחפושת שלהם. */
+  let linkedEls = [];
+  function relatedIds(id) {
+    const out = [];
+    if (fingAdd > 0) {
+      if (id === 'scoop') G.BUILDINGS.forEach(function (b) { if (b.id !== 'scoop' && (S.owned[b.id] || 0) > 0) out.push(b.id); });
+      else out.push('scoop');
+    }
+    G.SKINS.forEach(function (sk) {
+      if (!S.skins[sk.id]) return;
+      if (id === G.MAOR) out.push(sk.building); else if (id === sk.building) out.push(G.MAOR);
+    });
+    return out.filter(function (v, i, a) { return a.indexOf(v) === i && v !== id; });
+  }
+  function clearLinks() { linkedEls.forEach(function (el) { el.classList.remove('linked'); }); linkedEls = []; }
+  function setLinks(id) {
+    clearLinks();
+    if (!id) return;
+    relatedIds(id).forEach(function (rid) {
+      $$('.bld[data-id="' + rid + '"], .row[data-id="' + rid + '"]').forEach(function (el) { el.classList.add('linked'); linkedEls.push(el); });
+    });
+  }
   function showTip(kind, id, anchor, force) {                        // force: מציגים גם במסך מגע (למשל לנגיעה בריבוע שדרוג בסטטיסטיקות)
     if (!force && window.matchMedia && matchMedia('(hover: none)').matches) return;
     tipKind = kind; tipId = id; tipAnchor = anchor;
+    if (kind === 'b') setLinks(id); else clearLinks();
     refreshTip();
   }
   function refreshTip() {
@@ -561,7 +589,7 @@
     els.tip.style.left = Math.max(8, Math.min(x, innerWidth - tw - 8)) + 'px';
     els.tip.style.top = y + 'px';
   }
-  function hideTip() { tipKind = tipId = tipAnchor = null; els.tip.style.display = 'none'; }
+  function hideTip() { tipKind = tipId = tipAnchor = null; els.tip.style.display = 'none'; clearLinks(); }
 
   const storeEl = $('#store');
   storeEl.addEventListener('mouseover', function (e) {
