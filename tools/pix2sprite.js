@@ -131,7 +131,10 @@ for (let c = 0; c < cols; c++) { stack.push([0, c]); stack.push([rows - 1, c]); 
 for (let r = 0; r < rows; r++) { stack.push([r, 0]); stack.push([r, cols - 1]); }
 while (stack.length) {
   const p = stack.pop(), r = p[0], c = p[1];
-  if (r < 0 || c < 0 || r >= rows || c >= cols || isBg[r][c] || idx[r][c] !== bgIdx) continue;
+  if (r < 0 || c < 0 || r >= rows || c >= cols || isBg[r][c]) continue;
+  // --bg-green: the background is a green gradient (and maybe a darker green ground shadow), so any greenish cell connected to the border counts
+  const cc = cells[r][c];
+  if (idx[r][c] !== bgIdx && !(args.includes('--bg-green') && cc[1] - cc[0] >= 18 && cc[1] >= cc[2])) continue;
   isBg[r][c] = true; stack.push([r + 1, c], [r - 1, c], [r, c + 1], [r, c - 1]);
 }
 // --all-bg: also clear background-coloured cells that are enclosed (gaps between columns, the inside of a handle...). Only safe when the sprite itself has no cell of that colour.

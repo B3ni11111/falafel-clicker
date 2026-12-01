@@ -26,9 +26,9 @@ window.GAME = (function () {
     { id: 'chipser',  emoji: '🍟', name: `צ'יפסר`,               base: 12000, cps: 47,
       desc: `נקנה בשביל צ'יפס. כולם יודעים מה הוא באמת עושה.`,
       quote: `"צ'יפס? אני עסוק. תחזור אחר כך."` },
-    { id: 'fryer',    emoji: '🍳', name: 'מטגנת שמן עמוק',       base: 130000, cps: 260,
-      desc: `מאה כדורים בבת אחת. הריח מגיע עד הרחוב הבא.`,
-      quote: `"אתה לא רוצה להיות פה כשהשמן מתחמם."` },
+    { id: 'fryer',    emoji: '🏪', name: 'סניף זכיין',            base: 130000, cps: 260,
+      desc: `עוד בסטה עם השם שלך, ועוד מישהו שמשלם על הכבוד. הטקסט הזה זמני (הבדיחות אצל בני).`,
+      quote: `"אצלנו זה אותו פלאפל, רק עם שלט."` },
     { id: 'tray',     emoji: '🏦', name: 'בנק',                  base: 1.4e6, cps: 1400,
       minigame: { name: 'בורסת הפלאפל', desc: 'מניות של רכיבי הפלאפל, מחירים שזזים כל חצי דקה: קונים בזול ומוכרים ביוקר.' },    // נפתח אחרי השיפור הראשון (LVL 1) בפלאפל זהב
       desc: `בנק פלאפל. הכסף כבר לא נשאר בקופה, הוא עובד בשבילך. מישהו אמר "מניות"?`,
@@ -78,14 +78,14 @@ window.GAME = (function () {
   const UP_NAMES = {
     scoop:    [`כף עם ידית ארוכה`, `כף מנירוסטה`, `כף כפולה`, `כף מזהב`, `כף של אנטי-חומר`],
     // המלקחיים ומאור: 3 שדרוגים רגילים עם האיקון הרגיל, ואז 5 שדרוגים שמשנים חומר (פלדה, כסף, זהב, יהלום, אנטי-חומר). השמות הם מקום שמור
-    tongs:    [`מלקחיים מחוזקים`, `מלקחיים עם ידית גומי`, `מלקחיים ארוכים`, `מלקחיים מפלדה`, `מלקחיים מכסף`, `מלקחיים מזהב`, `מלקחיים מיהלום`, `מלקחיים מאנטי-חומר`],
+    tongs:    [`מלקחיים מחוזקים`, `מלקחיים עם ידית גומי`, `מלקחיים ארוכים`],       // מכאן השם נבנה מהחומר (MATERIAL_NAMES)
     kid:      [`אוזניות לבן`, `מילה טובה מאבא`, `העלאה בדמי כיס`, `חופשה בים`, `מאור מתמנה למנהל`, `מאור פותח סניף משלו`, `מאור משתלט על העסק`, `מאור מתעלה`],
     chipser:  [`שמן שהוחלף השבוע`, `טיימר שמצלצל`, `צ'יפס מטובל`, `צ'יפס פוטטו`, `צ'יפס אינסופי`],
-    fryer:    [`תרמוסטט תקין`, `שמן בגודל בריכה`, `שמן זהב`, `מטגנת בלי תחתית`, `שמן של כוכב`],
-    tray:     [`קופה ממוזגת`, `פקיד עם עניבה`, `כספת לפלאפל`, `בנק בכל עיר`, `בנק בין כוכבים`],
+    fryer:    [`שלט חדש`, `עוד סניף ברחוב`, `חולצות אחידות`, `סניף בכל עיר`, `סניפים בחו"ל`],       // שמות זמניים (סניף זכיין במקום מטגנת שמן עמוק)
+    tray:     [`קופה ממוזגת`, `פקיד עם עניבה`, `כספת לפלאפל`],       // מכאן השם נבנה מהחומר (MATERIAL_NAMES)
     shawarma: [`סכין חדה`, `רוטב מסתורי`, `גריל מזהב`, `גלגל מפלזמה`, `גלגל שמסתובב בין ממדים`],
     former:   [`רצועות חדשות`, `שקית מהודרת`, `עמדה בכל כיכר`, `עמדה בכל עיר`, `עמדה בכל כוכב`],
-    ebike:    [`סוללה שמחזיקה עד הצהריים`, `תיק משלוחים מבודד`, `מנוע כפול`, `קורקינט מרחף`, `משלוחים בין הערים`],
+    ebike:    [`סוללה שמחזיקה עד הצהריים`, `תיק משלוחים מבודד`, `מנוע כפול`],       // מכאן השם נבנה מהחומר
     factory:  [`מסוע שמחזיק מעמד`, `מנהל משמרת עם מגפון`, `קו ייצור רובוטי`, `מפעל תת-קרקעי`, `מפעל על הירח`],
     chain:    [`שלט ניאון מהבהב`, `קופון "שני בחצי"`, `סניף בכל קניון`, `סניף בכל מדינה`, `סניף בכל כוכב`],
     ship:     [`מכולה מקוררת`, `ידית חירום לעמבה`, `ספינה כפולה`, `צי שלם`, `ספינת חלל`],
@@ -117,7 +117,12 @@ window.GAME = (function () {
   /* בניינים עם איקונים בחומרים (בינתיים המלקחיים ומאור): PLAIN_TIERS שדרוגים רגילים באיקון הרגיל, ואחריהם שדרוג אחד לכל חומר:
      mat 1 פלדה, 2 כסף, 3 זהב, 4 יהלום, 5 אנטי-חומר (ART.tierSprite). בבניינים האחרים עדיין חמש דרגות, והמסגרת צבעונית לפי הדרגה */
   const PLAIN_TIERS = 3;
-  const MATERIAL_BUILDINGS = { tongs: true, kid: true };
+  /* סדר החומרים, אותו סדר בכל פריט עם איקונים בחומרים: קודם PLAIN_TIERS גרסאות רגילות (u.plain 0 עד 2: הציור ושני צבעים שלו), ואחר כך חומר לכל דרגה (u.mat 1 עד 12). הציורים נוצרים בקוד: ART.tierSprite ו-ART.colorwaySprite (js/art.js).
+     שמות החומרים מ-6 ומעלה (אחרי אנטי-חומר) זמניים. הם נכנסים לשמות השדרוגים: "מלקחיים מאבן", "בנק מזהב" ועוד. */
+  const MATERIAL_NAMES = ['אבן', 'כסף', 'זהב', 'יהלום', 'אנטי-חומר', 'פלזמה', 'חומר אפל', 'קוונטים', 'זמן', 'קוסמוס', 'קשת', 'אינסוף'];
+  const MATERIAL_BUILDINGS = { tongs: true, kid: true, tray: true, ebike: true };      // איקונים בחומרים (הכף והצ'יפסר לא: בני יכין להם גרסאות משלו)
+  const MAT_LADDER = { tongs: true, kid: true };                                         // סולם הכמויות והמחירים של שמונה הדרגות (TIERS_MAT). בנק וקורקינט נשארים עם הסולם הרגיל, רק האיקונים בחומרים
+  const MATERIAL_NAMED = { tongs: true, tray: true, ebike: true };                       // השם של שדרוג בחומר נבנה מהחומר. למאור יש שמות סיפור
   /* כמה המחיר של בניין עולה בכל קנייה (גם game.js משתמש בו, דרך G.GROWTH).
      בבניינים עם חומרים: השדרוג נפתח בכמויות 1, 5, 15, 25 (קרובות זו לזו בהתחלה) ואז כל 50 (50, 100, 150, 200). לא צריך 300 או 400 יחידות כדי להגיע לאנטי-חומר.
      והמחיר הגיוני לכמות: פי UPGRADE_PRICE_X ממחיר היחידה הבאה באותה כמות, כלומר הוא גדל לפי אותה עקומה של הבניין עצמו. כך השדרוג האחרון לא זול בצורה מגוחכת
@@ -130,9 +135,9 @@ window.GAME = (function () {
     .concat(LADDER_REQS.slice(7).map(function (req, k) { return { req: req, mult: LADDER_MULT[7 + k] }; }));
 
   const UPGRADES = [];
-  function upName(b, i) { return (UP_NAMES[b.id] && UP_NAMES[b.id][i]) || (b.name + ': שדרוג ' + (i + 1)); }      // שם זמני לדרגות שעוד אין להן שם
+  function upName(b, i) { return (UP_NAMES[b.id] && UP_NAMES[b.id][i]) || (MATERIAL_NAMED[b.id] && i >= PLAIN_TIERS && MATERIAL_NAMES[i - PLAIN_TIERS] ? b.name + ' מ' + MATERIAL_NAMES[i - PLAIN_TIERS] : b.name + ': שדרוג ' + (i + 1)); }      // שם זמני לדרגות שעוד אין להן שם
   BUILDINGS.forEach(function (b) {
-    const ladder = b.id === 'scoop' ? SCOOP_LADDER : (MATERIAL_BUILDINGS[b.id] ? TIERS_MAT : TIERS);
+    const ladder = b.id === 'scoop' ? SCOOP_LADDER : (MAT_LADDER[b.id] ? TIERS_MAT : TIERS);
     ladder.forEach(function (t, i) {
       const u = {
         id: b.id + '_' + (i + 1),
@@ -148,7 +153,7 @@ window.GAME = (function () {
         u.desc = t.f === 1 ? 'כל כף וכל קליק מקבלים תוספת על כל בניין אחר שיש לך.' : 'התוספת של כל בניין אחר, לכפות ולקליקים, מוכפלת.';
         if (i > 3) { const prev = b.id + '_' + i; u.unlocked = function (s) { return (s.owned[b.id] || 0) >= t.req && !!(s.bought && s.bought[prev]); }; }    // כל שלב דורש את הקודם
       }
-      if (MATERIAL_BUILDINGS[b.id]) u.mat = Math.min(5, Math.max(0, i + 1 - PLAIN_TIERS));          // 0 = האיקון הרגיל, 1 עד 5 = חומר (מעבר לזה אותו איקון, עד שיהיו עוד חומרים)
+      if (MATERIAL_BUILDINGS[b.id]) { u.mat = Math.min(MATERIAL_NAMES.length, Math.max(0, i + 1 - PLAIN_TIERS)); if (i < PLAIN_TIERS) u.plain = i; }          // mat 0 = אחת משלוש הגרסאות הרגילות (plain 0 עד 2), 1 עד 12 = חומר
       UPGRADES.push(u);
     });
   });
@@ -380,7 +385,7 @@ window.GAME = (function () {
   ];
   CATS.forEach(function (c, i) {
     UPGRADES.push({
-      id: 'cat_' + (i + 1), cat: c.f, emoji: '🐈', name: 'חתולי רחוב ' + (i + 1), cost: c.cost,
+      id: 'cat_' + (i + 1), cat: c.f, emoji: '🐈', catN: i + 1, name: i < 3 ? ['חתול אפור', 'חתול כתום', 'חתול שחור'][i] : 'חתול מ' + MATERIAL_NAMES[i - 3], cost: c.cost,
       desc: 'חתולי הרחוב מכפילים את כל הייצור לפי רמת הטחינה. הטחינה עולה עם כל הישג.',
       unlocked: function (s) { return Object.keys(s.ach || {}).length >= c.n; },
     });
@@ -542,7 +547,7 @@ window.GAME = (function () {
     { t: `המלקחיים נראים מרוצים. כמה שמלקחיים יכולים.`,                                 when: own('tongs') },
     { t: `מאור, הבן של בנימין, שאל אם מותר לו לצאת. התשובה: "אחרי עוד אחד."`,           when: own('kid') },
     { t: `מישהו הזמין צ'יפס. הצ'יפסר ענה: "פלאפל."`,                                    when: own('chipser') },
-    { t: `ריח השמן הגיע עד הרחוב הבא. יש מי שאומר שזה סימן איכות.`,                    when: own('fryer') },
+    { t: `סניף זכיין חדש נפתח ליד הבסטה. הבעלים מתעקש שזה אותו פלאפל.`,              when: own('fryer') },
     { t: `הבנק פתח סניף חדש. הפלאפל התרוקן ואז התמלא. אף אחד לא שאל.`,        when: own('tray') },
     { t: `גלגל השווארמה מסתובב ומסתכל על הפלאפל. הוא לא אומר כלום, אבל אתה מרגיש.`,    when: own('shawarma') },
     { t: `המלקחיים שאלו אם הם עדיין נחוצים. עמדת התפילין לא ענתה.`,                           when: own('former') },
@@ -641,5 +646,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

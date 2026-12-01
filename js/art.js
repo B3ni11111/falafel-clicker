@@ -274,33 +274,49 @@ window.ART = (function () {
   }
 
 
-  /* ---------- שדרוגי בניין: אותו איקון בחומר אחר (מלקחיים: פלדה, כסף, זהב, יהלום, אנטי-חומר. מאור: אותו דבר, כדמות אדם) ----------
-     kind: 'tongs' (הכדור שבקצה נשאר כמו שהוא) או 'person' (כל הדמות נצבעת, ובדרגה 5 האישונים בסגול בהיר כמו הרובריין).
-     tier 1..5. דרגה 5 (אנטי-חומר): סגול כהה עם קווים שחורים, קו מתאר סגול בהיר והילה, כמו פלאפל האנטי-חומר. מחזיר קנבס באותו גודל כמו התמונה המקורית
-     (ההילה נכנסת בשוליים הריקים שיש בתמונה, ובקצה שבו הדמות נחתכת אין הילה ואין קו מתאר). */
-  const TIER_RAMPS = {
-    1: [[16, 20, 30], [64, 76, 100], [132, 148, 176], [212, 222, 240]],
-    2: [[34, 38, 48], [112, 120, 134], [196, 204, 216], [255, 255, 255]],
-    3: [[56, 30, 0], [160, 100, 6], [236, 184, 36], [255, 244, 150]],
-    4: [[6, 40, 62], [34, 140, 178], [120, 226, 248], [255, 255, 255]],
-    5: [[0, 0, 0], [12, 3, 26], [36, 10, 74], [86, 38, 146]],
-  };
+  /* ---------- סדר החומרים: אותו סדר בכל פריט שיש לו איקונים בחומרים (חתולים, בנק, קורקינט, מלקחיים, מאור) ----------
+     קודם שלוש גרסאות רגילות (הציור עצמו ושני צבעים אחרים שלו: colorwaySprite), ואחריהן חומר אחד לכל דרגה, תמיד באותו סדר:
+     1 אבן, 2 כסף, 3 זהב, 4 יהלום, 5 אנטי-חומר, ומעבר לאנטי-חומר: 6 פלזמה, 7 חומר אפל, 8 קוונטים, 9 זמן, 10 קוסמוס, 11 קשת, 12 אינסוף.
+     (השמות ב-data.js, MATERIAL_NAMES. החומרים מ-6 ומעלה זמניים, עד שבני יחליט.)
+     כל חומר: ramp = רמפת צבע שמחליפה את הצבעים לפי הבהירות של הפיקסל המקורי (כהה לבהיר), ואפקטים לפי הצורך:
+     speck כתמי אבן, sparkle נצנוץ לבן, stars כוכבים, scan פסי סריקה, bands פסי חול, rainbow קשת לפי המיקום, blackLines קווים שחורים,
+     outline + glow = קו מתאר בהיר והילה בשוליים הריקים של התמונה (בלי להגדיל אותה). */
+  const MATERIALS = [
+    null,
+    { ramp: [[26, 24, 22], [84, 80, 74], [142, 136, 126], [200, 194, 184]], speck: 0.22 },
+    { ramp: [[34, 38, 48], [112, 120, 134], [196, 204, 216], [255, 255, 255]] },
+    { ramp: [[56, 30, 0], [160, 100, 6], [236, 184, 36], [255, 244, 150]] },
+    { ramp: [[6, 40, 62], [34, 140, 178], [120, 226, 248], [255, 255, 255]], sparkle: true },
+    { ramp: [[0, 0, 0], [12, 3, 26], [36, 10, 74], [86, 38, 146]], blackLines: true, outline: [200, 150, 255], glow: [200, 120, 255] },
+    { ramp: [[40, 0, 24], [176, 12, 92], [255, 108, 44], [255, 236, 160]], outline: [255, 180, 100], glow: [255, 90, 60] },
+    { ramp: [[0, 0, 4], [8, 10, 30], [26, 26, 70], [64, 58, 128]], stars: 0.08, outline: [96, 86, 180], glow: [70, 60, 160] },
+    { ramp: [[0, 20, 26], [0, 110, 124], [44, 232, 192], [222, 255, 242]], scan: true, outline: [130, 255, 224], glow: [40, 230, 190] },
+    { ramp: [[44, 26, 8], [136, 100, 44], [224, 194, 112], [255, 250, 220]], bands: true, outline: [255, 238, 176], glow: [230, 190, 90] },
+    { ramp: [[10, 0, 44], [70, 12, 126], [178, 64, 206], [255, 176, 242]], stars: 0.06, outline: [255, 160, 236], glow: [196, 112, 255] },
+    { rainbow: true, outline: [255, 255, 255], glow: [255, 255, 255] },
+    { ramp: [[70, 60, 40], [200, 180, 120], [255, 244, 190], [255, 255, 255]], sparkle: true, outline: [255, 255, 255], glow: [255, 244, 180] },
+  ];
   const EYES = { person: { sclera: [[13, 16], [21, 17]], pupil: [[14, 16], [15, 16], [22, 17], [23, 17]] } };     // פיקסלי העיניים בתמונה של מאור (48×48): לבן ושחור של האישון, אחד אחד
+  const pixHash = function (x, y) { return (((x * 73856093) ^ (y * 19349663)) & 1023) / 1023; };
   function tierSprite(src, kind, tier) {
     // הקנבס באותו גודל כמו התמונה המקורית (לא מוסיפים שוליים בשביל ההילה, כדי שהאיקון לא יתכווץ). ההילה והמתאר מצוירים רק במקום שיש בו מקום בתוך התמונה:
     // מה שנחתך בקצה התמונה (למשל מאור למטה) פשוט נחתך, בלי הילה ובלי קו מתאר שם
     const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height, pad = 0, W2 = w, H2 = h;
     const cv = document.createElement('canvas'); cv.width = W2; cv.height = H2; const c = cv.getContext('2d'); c.drawImage(src, pad, pad);
-    const img = c.getImageData(0, 0, W2, H2), d = img.data, n = W2 * H2, ramp = TIER_RAMPS[tier] || TIER_RAMPS[2];
+    const img = c.getImageData(0, 0, W2, H2), d = img.data, n = W2 * H2, mat = MATERIALS[tier] || MATERIALS[2], ramp = mat.ramp || MATERIALS[2].ramp;
     const alpha = new Uint8Array(n); for (let p = 0; p < n; p++) alpha[p] = d[p * 4 + 3] > 8 ? 1 : 0;
     const rampAt = function (l) { const f = clamp((l - 0.04) / 0.86, 0, 1) * (ramp.length - 1), i = Math.min(ramp.length - 2, Math.floor(f)), k = f - i; return [0, 1, 2].map(function (j) { return ramp[i][j] + (ramp[i + 1][j] - ramp[i][j]) * k; }); };
     for (let p = 0; p < n; p++) {
       if (!alpha[p]) continue;
-      const i = p * 4, o = rgb2hsl(d[i], d[i + 1], d[i + 2]), x = p % W2 - pad, y = Math.floor(p / W2) - pad;
+      const i = p * 4, o = rgb2hsl(d[i], d[i + 1], d[i + 2]), x = p % W2 - pad, y = Math.floor(p / W2) - pad, hv = pixHash(x, y);
       if (kind === 'tongs' && y < h * 0.5 && o[0] >= 12 && o[0] <= 50 && o[1] > 0.35 && o[2] > 0.05 && o[2] < 0.8) continue;       // הכדור שבקצה נשאר
-      let col = rampAt(o[2]);
-      if (tier === 5 && o[2] < 0.16) col = [0, 0, 0];                                                                 // קווים שחורים
-      if (tier === 4 && o[2] > 0.6 && ((x * 7 + y * 13) % 11 === 0)) col = [255, 255, 255];                           // נצנוצי יהלום
+      let col = mat.rainbow ? hsl2rgb((x * 9 + y * 7) % 360, 0.85, clamp(0.1 + o[2] * 0.72, 0.08, 0.92)) : rampAt(o[2]);
+      if (mat.blackLines && o[2] < 0.16) col = [0, 0, 0];                                                              // קווים שחורים
+      if (mat.speck) { if (hv < mat.speck * 0.5) col = col.map(function (v) { return v * 0.72; }); else if (hv < mat.speck) col = col.map(function (v) { return Math.min(255, v * 1.18 + 8); }); }     // כתמי אבן
+      if (mat.sparkle && o[2] > 0.6 && ((x * 7 + y * 13) % 11 === 0)) col = [255, 255, 255];                           // נצנוצים
+      if (mat.stars && o[2] > 0.1 && hv < mat.stars) col = [235, 240, 255];                                             // כוכבים
+      if (mat.scan && y % 3 === 0) col = col.map(function (v) { return v + (255 - v) * 0.4; });                         // פסי סריקה
+      if (mat.bands && (x + y) % 9 < 2) col = col.map(function (v) { return Math.min(255, v * 1.22 + 10); });          // פסי חול
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
     }
     if (kind === 'person' && tier === 5) {                                                                              // העיניים: כל פיקסל של לבן ושל אישון מוחלף בסגול בהיר (הרובריין), בלי גושים
@@ -308,14 +324,48 @@ window.ART = (function () {
         EYES.person[g[0]].forEach(function (q) { const i = ((q[1] + pad) * W2 + q[0] + pad) * 4; if (d[i + 3] > 8) { d[i] = g[1][0]; d[i + 1] = g[1][1]; d[i + 2] = g[1][2]; } });
       });
     }
-    if (tier === 5) {                                                                                                   // קו מתאר סגול בהיר, והילה מבחוץ
+    if (mat.glow) {                                                                                                     // קו מתאר בהיר, והילה מבחוץ
+      const oc = mat.outline, gc = mat.glow;
       const edge = new Uint8Array(n), ring = new Uint8Array(n), nb = function (arr, x, y) { for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) { const X = x + dx, Y = y + dy; if (X >= 0 && Y >= 0 && X < W2 && Y < H2 && arr[Y * W2 + X]) return true; } return false; };
       const solid = function (X, Y) { return X < 0 || Y < 0 || X >= W2 || Y >= H2 || alpha[Y * W2 + X] === 1; };       // מחוץ לתמונה נחשב מלא: בקצה החתוך אין קו מתאר
       for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const p = y * W2 + x; if (alpha[p] && (!solid(x - 1, y) || !solid(x + 1, y) || !solid(x, y - 1) || !solid(x, y + 1))) edge[p] = 1; }
       for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const p = y * W2 + x; if (!alpha[p] && nb(alpha, x, y)) ring[p] = 1; }
       for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) { const p = y * W2 + x, i = p * 4;
-        if (edge[p]) { d[i] = 200; d[i + 1] = 150; d[i + 2] = 255; }
-        else if (!alpha[p]) { const a = ring[p] ? 220 : nb(ring, x, y) ? 100 : 0; if (a) { d[i] = 200; d[i + 1] = 120; d[i + 2] = 255; d[i + 3] = a; } } }
+        if (edge[p]) { d[i] = oc[0]; d[i + 1] = oc[1]; d[i + 2] = oc[2]; }
+        else if (!alpha[p]) { const a = ring[p] ? 220 : nb(ring, x, y) ? 100 : 0; if (a) { d[i] = gc[0]; d[i + 1] = gc[1]; d[i + 2] = gc[2]; d[i + 3] = a; } } }
+    }
+    c.putImageData(img, 0, 0);
+    return cv;
+  }
+
+  /* ---------- הגרסאות הרגילות: אותו ציור בצבע אחר (k = 1 או 2; 0 הוא הציור עצמו) ----------
+     חתול: כתום, שחור (הפרווה האפורה והפסים בלבד; הלבן, הוורוד והצווארון נשארים). בנק: אבן חול, מרמור ירוק. קורקינט: הפרטים הצהובים באדום, בכחול.
+     מלקחיים ומאור: אין (נשארים באיקון הרגיל). מחזיר קנבס באותו גודל כמו התמונה המקורית. */
+  const CAT_FUR = [
+    [[0.25, [120, 60, 20]], [0.42, [176, 92, 32]], [0.69, [236, 152, 72]], [0.82, [246, 196, 128]]],
+    [[0.25, [24, 24, 30]], [0.42, [38, 38, 46]], [0.69, [66, 66, 76]], [0.82, [96, 96, 108]]],
+  ];
+  const BANK_TINT = [
+    [[0.06, [50, 36, 24]], [0.35, [130, 100, 70]], [0.6, [200, 170, 125]], [0.9, [250, 238, 214]]],
+    [[0.06, [20, 44, 34]], [0.35, [80, 130, 100]], [0.6, [150, 200, 168]], [0.9, [236, 252, 242]]],
+  ];
+  function pieceRamp(pts, l) {
+    if (l <= pts[0][0]) return pts[0][1];
+    for (let i = 1; i < pts.length; i++) if (l <= pts[i][0]) { const a = pts[i - 1], b = pts[i], t = (l - a[0]) / (b[0] - a[0]); return [0, 1, 2].map(function (j) { return a[1][j] + (b[1][j] - a[1][j]) * t; }); }
+    return pts[pts.length - 1][1];
+  }
+  function colorwaySprite(src, kind, k) {
+    const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
+    const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.drawImage(src, 0, 0);
+    if (!k || (kind !== 'cat' && kind !== 'bank' && kind !== 'scooter')) return cv;
+    const img = c.getImageData(0, 0, w, h), d = img.data;
+    for (let p = 0; p < w * h; p++) {
+      const i = p * 4; if (d[i + 3] < 8) continue;
+      const o = rgb2hsl(d[i], d[i + 1], d[i + 2]); let col = null;
+      if (kind === 'cat') { if (o[1] < 0.1 && o[2] > 0.25 && o[2] < 0.82) col = pieceRamp(CAT_FUR[k - 1], o[2]); }
+      else if (kind === 'bank') { if (o[2] > 0.06) col = pieceRamp(BANK_TINT[k - 1], o[2]); }
+      else if (o[0] >= 35 && o[0] <= 75 && o[1] > 0.25) col = hsl2rgb(k === 1 ? 2 : 214, Math.max(o[1], 0.6), o[2]);
+      if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
     }
     c.putImageData(img, 0, 0);
     return cv;
@@ -561,5 +611,5 @@ window.ART = (function () {
     ctx.putImageData(img, 0, 0);
   }
 
-  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite };
+  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite, colorwaySprite: colorwaySprite, MATERIAL_COUNT: MATERIALS.length - 1 };
 })();

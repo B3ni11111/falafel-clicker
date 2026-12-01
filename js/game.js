@@ -804,12 +804,21 @@
       typeIcon[u.id] = ic.toDataURL();
     });
   }
-  /* שדרוגי בניין של המלקחיים ושל מאור: 3 שדרוגים עם האיקון הרגיל, ואז אותו איקון בחומר אחר (ART.tierSprite): פלדה, כסף, זהב, יהלום, אנטי-חומר (u.mat 1 עד 5) */
-  const bldImg = {}, TIER_ART = { tongs: 'tongs', kid: 'person' };
+  /* שדרוגי בניין עם איקונים בחומרים (מלקחיים, מאור, בנק, קורקינט) והחתולים: אותו סדר בכולם (ראו MATERIALS ב-art.js ו-MATERIAL_NAMES ב-data.js).
+     שלוש גרסאות רגילות (u.plain 0 עד 2: הציור ושני צבעים שלו, ART.colorwaySprite), ואז חומר אחד לדרגה (u.mat 1 עד 12, ART.tierSprite).
+     חתולים: 1 הציור עצמו (assets/upgrades/cat_1.png), 2 ו-3 צבעים רגילים, 4 עד 15 חומרים. קובץ assets/upgrades/<id>.png שקיים מחליף את הציור שנוצר. */
+  const bldImg = {}, TIER_ART = { tongs: 'tongs', kid: 'person', tray: 'bank', ebike: 'scooter' };
+  let catImg = null;
   function buildTierArt() {
     G.UPGRADES.forEach(function (u) {
-      if (!u.building || !u.mat || !TIER_ART[u.building] || !bldImg[u.building]) return;
-      try { typeIcon[u.id] = ART.tierSprite(bldImg[u.building], TIER_ART[u.building], u.mat).toDataURL(); } catch (e) { /* תמונה חסומה (file://): נשאר האיקון הרגיל */ }
+      try {
+        if (u.building && TIER_ART[u.building] && bldImg[u.building]) {
+          if (u.mat) typeIcon[u.id] = ART.tierSprite(bldImg[u.building], TIER_ART[u.building], u.mat).toDataURL();
+          else if (u.plain) typeIcon[u.id] = ART.colorwaySprite(bldImg[u.building], TIER_ART[u.building], u.plain).toDataURL();
+        } else if (u.catN && catImg && !upArtOk[u.id]) {
+          typeIcon[u.id] = (u.catN <= 3 ? ART.colorwaySprite(catImg, 'cat', u.catN - 1) : ART.tierSprite(catImg, 'cat', u.catN - 3)).toDataURL();
+        }
+      } catch (e) { /* תמונה חסומה (file://): נשאר האיקון הרגיל */ }
     });
   }
   function refreshTypeArt() {
@@ -848,7 +857,7 @@
     G.BUILDINGS.forEach(function (b) { probeRows(b, 1); });
     // שדרוגים
     G.UPGRADES.forEach(function (u) {
-      loadArt('assets/upgrades/' + u.id + '.png', function () { upArtOk[u.id] = true; renderUpgrades(true); });
+      loadArt('assets/upgrades/' + u.id + '.png', function (img) { upArtOk[u.id] = true; if (u.id === 'cat_1') { catImg = img; buildTierArt(); } renderUpgrades(true); });
     });
     // פלפל שיפקה לגשם: מהפלפל הירוק בציור של "חריף של סבתא"
     loadArt('assets/upgrades/harif.png', function (img) {
@@ -1528,6 +1537,7 @@
           setCountText(fmt(S.falafel));
           afterChange(); save(true);
         } },
+        { label: 'כמה פלאפל זהב (מטבע)', onClick: function () { openSetGold(); } },
         { label: 'פלאפל זהוב', onClick: function () { spawnGolden(false); } },
         { label: 'גורל מר', onClick: function () { spawnGolden('bad'); } },
         { label: 'פלאפל זהוב', onClick: function () { spawnGolden('good'); } },
@@ -1540,8 +1550,25 @@
       ],
     });
   }
+  // כמה פלאפל זהב (המטבע) יש: במצב אדמין לוחצים על מונה המטבע שבחנות, או על הכפתור בחלון של המונה הראשי
+  function openSetGold() {
+    modal({
+      title: 'מצב אדמין', text: 'כמה פלאפל זהב (המטבע) יש לך? אפשר לכתוב גם 1e3.',
+      input: 'text', value: String(goldBalance()),
+      buttons: [
+        { label: 'קבע', onClick: function (v) {
+          const n = parseCount(v);
+          if (isNaN(n)) { floatText('מספר לא תקין', innerWidth / 2, 100); return false; }
+          S.golden = Math.floor(n) + Math.floor(S.goldSpent || 0);            // היתרה = שהרווחת פחות מה שהוצאת
+          updateRowGold(); afterChange(); save(true);
+        } },
+        { label: 'ביטול' },
+      ],
+    });
+  }
   $('#adminSwitch').addEventListener('change', function (e) { setAdmin(e.target.checked); });
   $('.counter-box').addEventListener('click', function () { if (admin) openSetCount(); });
+  $('#goldCounter').addEventListener('click', function () { if (admin) openSetGold(); });
 
   /* ================= פלאפל זהוב (כמו "העוגייה הזהובה") =================
      מופיע במקום אקראי על המסך כל כמה דקות, נשאר 13 שניות. לחיצה עליו נותנת בונוס.
@@ -1551,6 +1578,7 @@
   const GOLDEN_TMIN = 300, GOLDEN_TMAX = 900;
   const GOLDEN_PREVIEW = /[?&]golden/.test(location.search);
   const GOLDEN_LIFE = 13;                              // כמה זמן הוא נשאר על המסך
+  const GOLD_COIN_CHANCE = 0.25;                       // כמה מהפלאפלים הזהובים עם תוצאה טובה נותנים גם מטבע (פלאפל זהב): בערך אחד מכל ארבעה. בני רוצה אותו נדיר
   const goldenGap = function () {
     if (GOLDEN_PREVIEW) return 5 + Math.random() * 4;
     const tmin = GOLDEN_TMIN * GF, T = (GOLDEN_TMAX - GOLDEN_TMIN) * GF;
@@ -1757,7 +1785,8 @@
     if (item.chain) { eff = gChain; note = chain ? chainStep(chain.val) : ''; }
     else { eff = pickWeighted(item.kind === 'char' ? GOLDEN_CHAR : item.kind === 'wrath' ? GOLDEN_WRATH : GOLDEN_GOOD); note = eff.run(); }
     S.goldClicks = (S.goldClicks || 0) + 1;
-    const bad = !eff.good, gotCoin = eff.good && !item.noCoin && !item.chain;                     // מטבע רק על תוצאה טובה: לא על גורל מר (ביקורת, מס, פרוטקשן...) ולא על פלאפל זהוב שכישוף זימן
+    // מטבע רק על תוצאה טובה (לא על גורל מר: ביקורת, מס, פרוטקשן...), לא על פלאפל זהוב שכישוף זימן, ובהסתברות GOLD_COIN_CHANCE: נדיר, לא בכל פעם
+    const bad = !eff.good, gotCoin = eff.good && !item.noCoin && !item.chain && Math.random() < GOLD_COIN_CHANCE;
     if (gotCoin) S.golden = (S.golden || 0) + 1;
     removeGolden(item);
     updateRowGold();
@@ -2048,7 +2077,7 @@
     let h = '<div class="section-title">הפיצוציה ממול</div><p class="dim shop-note">קניות חד פעמיות, נשארות איתך לכל המשחק.</p><div class="shop-list">';
     G.SHOP.forEach(function (it) {
       const own = !!(S.shop && S.shop[it.id]);
-      h += '<div class="shop-item' + (own ? ' own-it' : '') + '"><div class="shop-ico">' + it.emoji + '</div><div class="shop-txt"><b>' + it.name + '</b><span>' + it.desc + '</span></div>' +
+      h += '<div class="shop-item' + (own ? ' own-it' : '') + '"><div class="shop-ico"><img src="assets/shop/' + it.id + '.png" alt="" draggable="false" onerror="this.parentNode.textContent = \'' + it.emoji + '\'"></div><div class="shop-txt"><b>' + it.name + '</b><span>' + it.desc + '</span></div>' +
         (own ? '<div class="shop-done">נקנה ✔</div>' : '<button type="button" class="shop-buy' + (S.falafel >= it.cost ? ' can' : '') + '" data-shop="' + it.id + '">' + fmt(it.cost) + '</button>') + '</div>';
     });
     h += '</div>';

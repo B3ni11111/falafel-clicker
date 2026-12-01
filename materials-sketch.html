@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סקיצה: חומרים</title>
+<style>body{margin:0;padding:12px;background:#1d140a;color:#e8d9a8;font:13px sans-serif}h2{margin:10px 0 4px}
+.row{display:flex;gap:6px;flex-wrap:nowrap;margin-bottom:6px}.cell{width:96px;flex:none;text-align:center}
+.cell canvas{width:96px;height:96px;image-rendering:pixelated;background:#3a2a1a;border-radius:6px;display:block}</style></head>
+<body><div id="out"></div>
+<script src="js/data.js"></script><script src="js/art.js"></script>
+<script>
+(function(){
+  var NAMES = ['רגיל','צבע 2','צבע 3'].concat(GAME.MATERIAL_NAMES);
+  var ITEMS = [['חתול','assets/upgrades/cat_1.png','cat'],['בנק','assets/buildings/tray.png','bank'],['קורקינט','assets/buildings/ebike.png','scooter'],['מלקחיים','assets/buildings/tongs.png','tongs'],['מאור','assets/buildings/kid.png','person']];
+  var out = document.getElementById('out');
+  ITEMS.forEach(function(it){
+    var img = new Image(); img.onload = function(){
+      var h = document.createElement('h2'); h.textContent = it[0]; out.appendChild(h);
+      var row = document.createElement('div'); row.className='row'; out.appendChild(row);
+      NAMES.forEach(function(nm, i){
+        var cv = i < 3 ? ART.colorwaySprite(img, it[2], i) : ART.tierSprite(img, it[2], i - 2);
+        var cell = document.createElement('div'); cell.className='cell'; cell.appendChild(cv); var t = document.createElement('div'); t.textContent = (i+1)+'. '+nm; cell.appendChild(t); row.appendChild(cell);
+      });
+    }; img.src = it[1];
+  });
+})();
+</script></body></html>
