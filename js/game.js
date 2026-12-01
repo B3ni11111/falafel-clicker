@@ -762,8 +762,11 @@
   });
   function sizeFalafel() {
     const r = $('#stage').getBoundingClientRect();
-    const s = Math.max(60, Math.floor(Math.min(r.width, r.height) * 0.94));
+    // הפלאפל מקבל עד 13% יותר מגובה הבמה, ולא יותר מרוחבה. את העודף הוא גולש כלפי מטה, אל המרווח שמעל בנימין (לא על המונה)
+    const s = Math.max(60, Math.floor(Math.min(r.width, r.height * 1.13)));
     els.falafel.style.width = els.falafel.style.height = s + 'px';
+    els.falafel.style.bottom = 'auto'; els.falafel.style.margin = '0 auto';       // ממורכז לרוחב על ידי left/right, והמיקום האנכי נקבע כאן
+    els.falafel.style.top = Math.round(s <= r.height ? (r.height - s) / 2 : (r.height - s) * 0.2) + 'px';
     els.steam.width = Math.max(1, Math.round(r.width));
     els.steam.height = Math.max(1, Math.round(r.height)) + STEAM_UP;     // האדים עולים מעל הפלאפל
   }
