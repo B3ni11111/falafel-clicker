@@ -1051,6 +1051,7 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 /* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
 .wall-spot { position: absolute; top: 8%; right: 12%; z-index: 1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
 .wall-spot[hidden] { display: none; }
+.wall-spot img { display: block; width: 112px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי */
 
 /* ---------- חלון ההגדרות ---------- */
 .tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */
