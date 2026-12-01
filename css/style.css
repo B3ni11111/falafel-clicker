@@ -426,7 +426,7 @@ body.no-halo .stage::before { display: none; }
 .row[data-id="scoop"], .row[data-id="tongs"], .row[data-id="chipser"] { border: 0; box-shadow: none; image-rendering: pixelated; }
 #center .row[data-id="scoop"]   { background: var(--bg-scoop) 0 0 / 100% 100% no-repeat;   padding-bottom: 20px; }
 #center .row[data-id="tongs"]   { background: var(--bg-tongs) 0 0 / 100% 100% no-repeat; }
-#center .row[data-id="chipser"] { background: var(--bg-chipser) 0 0 / 100% 100% no-repeat; }
+#center .row[data-id="chipser"] { background: var(--bg-chipser) 0 0 / 100% 100% no-repeat; padding-right: 70px; }          /* לוח הבקרה של הטיגון הוא 64 פיקסלים מהקצה הימני (כ-66px): הצ'יפס הראשון מתחיל משמאלו, בתוך השמן, ולא עולה על הפאנל */
 /* כפתור שדרוג בפלאפל זהב בכל שורה (בצד ימין). היחידות נדחפות שמאלה כדי לפנות לו מקום */
 .row { padding-right: 56px; }
 .row-gold {
