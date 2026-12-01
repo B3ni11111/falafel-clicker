@@ -69,14 +69,30 @@
   }
 
   /* ================= מצב המשחק ================= */
+  /* גרסת מבנה השמירה. כשמוסיפים שדה חדש לשמירה:
+       1. מוסיפים אותו ל-fresh() ול-sanitize() (sanitize מעתיק רק שדות מוכרים, אז שדה שלא נוסף שם נעלם בטעינה).
+       2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
+     לפני הטעינה הראשונה של שמירה ישנה נשמר גיבוי חד-פעמי (BACKUP_KEY), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
+  const SAVE_VERSION = 2;
+  const BACKUP_KEY = SAVE_KEY + '.backup';
+  const MIGRATIONS = {
+    1: function (d) { return d; },        // גרסה 1 אל 2: רק הוספנו שדות. sanitize ממלא להם ברירת מחדל
+  };
+  function migrate(d) {
+    let v = (d && +d.v) || 1;
+    while (v < SAVE_VERSION) { if (MIGRATIONS[v]) d = MIGRATIONS[v](d); v++; }
+    return d;
+  }
   function fresh() {
-    return { v: 1, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return fresh();
-      return sanitize(JSON.parse(raw));
+      const d = JSON.parse(raw);
+      if (((d && +d.v) || 1) < SAVE_VERSION && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw);      // גיבוי חד-פעמי של השמירה הישנה
+      return sanitize(migrate(d));
     } catch (e) { return fresh(); }
   }
   function sanitize(d) {
@@ -1249,9 +1265,9 @@
   });
   $('#btnReset').addEventListener('click', function () {
     modal({
-      title: 'איפוס', text: 'למחוק את כל ההתקדמות ולהתחיל מאפס? אי אפשר לבטל.',
+      title: 'מחיקת שמירה', text: 'למחוק את כל ההתקדמות ולהתחיל מאפס? אי אפשר לבטל. (זו לא "לידה מחדש" עם מתנה: כאן הכול נמחק.)',
       buttons: [
-        { label: 'כן, תמחק הכול', danger: true, onClick: function () { S = fresh(); reloadClean(); } },
+        { label: 'כן, תמחק הכול', danger: true, onClick: function () { try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* אחסון חסום */ } S = fresh(); reloadClean(); } },
         { label: 'ביטול' },
       ],
     });
