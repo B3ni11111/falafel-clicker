@@ -19,8 +19,8 @@ global.window = {};
 require(path.join(__dirname, '..', 'js', 'data.js'));
 const G = window.GAME;
 const BY_ID = {}; G.BUILDINGS.forEach(function (b) { BY_ID[b.id] = b; });
-// experiments without touching data.js:  COIN_CHANCE=0.25 COST_POW=1.5 node tools/sim.js casual 90
-if (process.env.COIN_CHANCE) G.COIN_CHANCE = +process.env.COIN_CHANCE;
+// experiments without touching data.js:  COST_POW=2 node tools/sim.js casual 90
+
 if (process.env.COST_POW) G.GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, +process.env.COST_POW)); };
 
 const PROFILES = {
@@ -103,9 +103,10 @@ function simulate(prof, days, seed) {
       if (R() < 60 / 178) {
         const caught = R() < (active ? Math.max(prof.catchP, 0.9) : prof.catchP);
         if (caught) {
-          { const first = !S.golden && !S.goldSpent, pity = (S.goldMiss || 0) >= G.COIN_PITY - 1; if (first || pity || R() < G.COIN_CHANCE) { S.golden++; S.goldMiss = 0; } else S.goldMiss = (S.goldMiss || 0) + 1; }
+
           S.goldClicks = (S.goldClicks || 0) + 1;
           const bad = S.playSec >= 300 && R() < 0.3, eCps = cps * (S.buffs.frenzy > 0 ? 7 : 1);
+          if (!bad) S.golden++;                                  // a coin only for a good result
           if (!bad) {
             const r = R() * 100;
             if (r < 45) S.buffs.frenzy = 30;

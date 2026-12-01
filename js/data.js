@@ -101,11 +101,10 @@ window.GAME = (function () {
   /* שדרוגים ושלבי יעד שמופיעים כשכבר נאפה חלק קטן ממחירם (בקוקי קליקר: חמישה אחוזים), כדי שתמיד יהיה יעד על המסך הרבה לפני שיש כסף אליו.
      (פעם זה היה כרבע מהמחיר, והיעדים הופיעו מאוחר.) */
   const UNLOCK_AT = 0.05;
-  /* פלאפל זהב כמטבע. נדיר בכוונה: בקוקי קליקר גוש סוכר מגיע בערך פעם ביום, ופלאפל זהוב מופיע אצלנו כל כמה דקות, אז לא כל לחיצה נותנת מטבע.
-     COIN_CHANCE: הסיכוי למטבע בלחיצה. הלחיצה הראשונה תמיד נותנת (כדי להכיר את המערכת), ואחרי COIN_PITY לחיצות בלי מטבע, הבאה נותנת בוודאות (הגנה ממזל רע).
-     GOLD_LEVEL_COST: כמה מטבעות עולה הרמה הבאה (יקרה יותר ויותר). מכוונים כאן אחרי מדידה בסימולטור (tools/sim.js). */
-  const GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, 1.5)); };
-  const COIN_CHANCE = 0.25, COIN_PITY = 8;
+  /* פלאפל זהב כמטבע. מטבע מקבלים רק כשהתוצאה של הפלאפל הזהוב טובה (לא גורל מר, ולא פלאפל זהוב שכישוף זימן). ראו clickGolden ב-game.js.
+     בקוקי קליקר גוש סוכר מגיע בערך פעם ביום, ופלאפל זהוב מופיע אצלנו כל כמה דקות, אז מה שמרסן אותו הוא המחיר: כל רמה יקרה יותר.
+     GOLD_LEVEL_COST: כמה מטבעות עולה הרמה הבאה. מכוונים כאן אחרי מדידה בסימולטור (tools/sim.js). */
+  const GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, 2)); };
   /* בניינים עם איקונים בחומרים (בינתיים המלקחיים ומאור): PLAIN_TIERS שדרוגים רגילים באיקון הרגיל, ואחריהם שדרוג אחד לכל חומר:
      mat 1 פלדה, 2 כסף, 3 זהב, 4 יהלום, 5 אנטי-חומר (ART.tierSprite). בבניינים האחרים עדיין חמש דרגות, והמסגרת צבעונית לפי הדרגה */
   const PLAIN_TIERS = 3;
@@ -458,5 +457,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { GOLD_LEVEL_COST: GOLD_LEVEL_COST, COIN_CHANCE: COIN_CHANCE, COIN_PITY: COIN_PITY, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

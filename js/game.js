@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, goldClicks: 0, goldMiss: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -100,7 +100,7 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'golden', 'goldClicks', 'goldMiss', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
     if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
       const n = d.owned && d.owned[b.id];
@@ -1609,12 +1609,8 @@
     for (let i = 0; i < list.length; i++) { if (roll < list[i].w) { eff = list[i]; break; } roll -= list[i].w; }
     const note = eff.run();
     S.goldClicks = (S.goldClicks || 0) + 1;
-    let gotCoin = false;
-    if (!item.noCoin) {
-      const first = !S.golden && !S.goldSpent, pity = (S.goldMiss || 0) >= G.COIN_PITY - 1;
-      gotCoin = first || pity || Math.random() < G.COIN_CHANCE;
-      if (gotCoin) { S.golden = (S.golden || 0) + 1; S.goldMiss = 0; } else S.goldMiss = (S.goldMiss || 0) + 1;
-    }
+    const gotCoin = !bad && !item.noCoin;                                      // מטבע רק על תוצאה טובה: לא על גורל מר (ביקורת, מס, פרוטקשן...) ולא על פלאפל זהוב שכישוף זימן
+    if (gotCoin) S.golden = (S.golden || 0) + 1;
     removeGolden(item);
     updateRowGold();
     floatText(eff.name, x, y - 14, (bad ? 'bad ' : '') + 'slow');
