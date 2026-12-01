@@ -375,6 +375,28 @@ window.GAME = (function () {
     });
   });
 
+  /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
+     לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. נקנית בפלאפל זהב בפיצוציה, נשארת לתמיד ונשארת גם אחרי לידה מחדש.
+     האפקט: מאור מייצר כפול, והבניין הקשור מקבל אחוז ייצור על כל N מאורים (N עולה בבניינים היקרים, כמו בסבתות).
+     נפתחת כשיש 15 מהבניין הקשור ומאור אחד לפחות. המחיר בפלאפל זהב עולה עם כל תחפושת שכבר קנית (SKIN_COST).
+     השמות והתיאורים זמניים (הבדיחות אצל בני), והציור של התחפושת על מאור בשורה ייבנה אחרי שתאשר סקיצה. */
+  const MAOR = 'kid';
+  const SKIN_COST = function (owned) { return Math.ceil(3 * Math.pow(1.35, owned)); };
+  const SKINS = [];
+  (function () {
+    const m = BUILDINGS.map(function (x) { return x.id; }).indexOf(MAOR);
+    BUILDINGS.forEach(function (b, i) {
+      if (i <= m) return;
+      const per = i - m;
+      SKINS.push({
+        id: 'skin_' + b.id, building: b.id, per: per, emoji: '🧥', name: 'מאור: ' + b.name,
+        desc: 'מאור בתחפושת שקשורה ל"' + b.name + '". מאור מייצר כפול, וכל ' + (per === 1 ? 'מאור' : per + ' מאורים') + ' מוסיפים אחוז ייצור ל"' + b.name + '".',
+        need: 15,
+        unlocked: function (s) { return (s.owned[b.id] || 0) >= 15 && (s.owned[MAOR] || 0) >= 1; },
+      });
+    });
+  })();
+
   /* ---------- הישגים סודיים ("מיסטר X") ----------
      נפתחים באירוע ולא לפי מספר (game.js, unlockAch(id)). כל הישג שלא נפתח (גם הרגילים) מסומן בסימן שאלה, ובטולטיפ השם והתנאי מוסתרים.
      להוסיף עוד: שורה כאן, וקריאה ל-unlockAch('המזהה') ברגע הנכון. השמות זמניים: הבדיחות אצל בני. */
@@ -517,5 +539,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { SKINS: SKINS, SKIN_COST: SKIN_COST, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

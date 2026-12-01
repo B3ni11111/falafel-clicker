@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, skins: {}, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -128,6 +128,7 @@
       });
     }
     (G.SHOP || []).forEach(function (it) { if (d.shop && d.shop[it.id]) s.shop[it.id] = true; });
+    (G.SKINS || []).forEach(function (sk) { if (d.skins && d.skins[sk.id]) s.skins[sk.id] = true; });               // התחפושות של מאור שנקנו
     if (typeof d.goldSpent === 'number' && isFinite(d.goldSpent) && d.goldSpent >= 0) s.goldSpent = d.goldSpent;
     s.gl = {};
     if (d.gl && typeof d.gl === 'object') G.BUILDINGS.forEach(function (b) { const n = d.gl[b.id]; if (typeof n === 'number' && n > 0) s.gl[b.id] = Math.floor(n); });
@@ -167,6 +168,12 @@
       else if (u.click) click *= u.click;
       else if (u.clickPct) pct += u.clickPct;
       else if (u.global) gMult *= u.global;
+    });
+    // התחפושות של מאור: מאור מייצר כפול על כל תחפושת, והבניין הקשור מקבל אחוז על כל N מאורים
+    G.SKINS.forEach(function (sk) {
+      if (!S.skins[sk.id]) return;
+      bMult[G.MAOR] *= 2;
+      bMult[sk.building] *= 1 + (S.owned[G.MAOR] || 0) / sk.per / 100;
     });
     clickPct = pct;
     fingAdd = fing;
@@ -1390,7 +1397,7 @@
     const a = ACH_BY_ID[id];
     if (!a || S.ach[id]) return;
     S.ach[id] = true;
-    recalc(); renderUpgrades();
+    recalc(); if (bldEls.tongs) renderUpgrades();
     updateAch();
     showAchPopup(a.name, achDesc(a), achIconHTML(a));
     save(true);
@@ -1411,7 +1418,7 @@
       if (!S.ach[a.id] && achMet(a)) { S.ach[a.id] = true; got.push(a); }
     });
     if (!got.length) return;
-    recalc(); renderUpgrades();                                              // הטחינה עלתה: המכפיל של חתולי הרחוב משתנה, ואולי נפתח חתול חדש
+    recalc(); if (bldEls.tongs) renderUpgrades();                            // הטחינה עלתה: המכפיל של חתולי הרחוב משתנה, ואולי נפתח חתול חדש. (בטעינה החנות עוד לא נבנתה, ושם renderUpgrades רץ בהמשך)
     updateAch();
     if (silent) return;
     if (got.length <= 3) got.forEach(function (a) { showAchPopup(a.name, achDesc(a), achIconHTML(a)); });
@@ -1919,6 +1926,16 @@
         (own ? '<div class="shop-done">נקנה ✔</div>' : '<button type="button" class="shop-buy' + (S.falafel >= it.cost ? ' can' : '') + '" data-shop="' + it.id + '">' + fmt(it.cost) + '</button>') + '</div>';
     });
     h += '</div>';
+    // הארון של מאור: תחפושות שנקנות בפלאפל זהב (מטבע), נשארות לתמיד. כל אחת קשורה לבניין אחר (G.SKINS ב-data.js)
+    const nSkins = Object.keys(S.skins).length, price = G.SKIN_COST(nSkins);
+    h += '<div class="section-title">הארון של מאור</div><p class="dim shop-note">תחפושות שקונים בפלאפל זהב. כל אחת קשורה לבניין אחר ומחזקת אותו.</p><div class="shop-list">';
+    G.SKINS.forEach(function (sk) {
+      const own = !!S.skins[sk.id], open = sk.unlocked(S), b = BY_ID[sk.building];
+      h += '<div class="shop-item' + (own ? ' own-it' : '') + (own || open ? '' : ' locked') + '"><div class="shop-ico">' + sk.emoji + '</div><div class="shop-txt"><b>' + (own || open ? sk.name : '???') + '</b><span>' +
+        (own || open ? sk.desc : 'צריך ' + sk.need + ' ' + b.name + ' ומאור אחד לפחות.') + '</span></div>' +
+        (own ? '<div class="shop-done">נקנה ✔</div>' : open ? '<button type="button" class="shop-buy' + (goldBalance() >= price ? ' can' : '') + '" data-skin="' + sk.id + '">' + goldImg() + price + '</button>' : '') + '</div>';
+    });
+    h += '</div>';
     if (S.shop && S.shop.radio) {
       const songs = G.RADIO_SONGS;
       h += '<div class="section-title">הרדיו</div><div class="radio">' + (songs.length
@@ -1928,6 +1945,15 @@
     setHTML(box, h);
   }
   $('#view-shop').addEventListener('click', function (e) {
+    const sk = e.target.closest('[data-skin]');
+    if (sk) {                                                                 // קניית תחפושת של מאור בפלאפל זהב
+      const def = G.SKINS.filter(function (x) { return x.id === sk.dataset.skin; })[0], price = G.SKIN_COST(Object.keys(S.skins).length);
+      if (!def || S.skins[def.id] || !def.unlocked(S)) return;
+      if (goldBalance() < price) { nudge(sk); return; }
+      S.goldSpent = (S.goldSpent || 0) + price; S.skins[def.id] = true;
+      recalc(); updateStore(); updateRowGold(); renderShop(); save(true);
+      return;
+    }
     const b = e.target.closest('[data-shop]'), r = e.target.closest('[data-radio]');
     if (r) { if (r.dataset.radio === 'toggle') radioToggle(); else radioNext(); return; }
     if (!b) return;
@@ -2385,7 +2411,7 @@
       if (buffs.length) renderBuffs();
       updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick();
       document.title = fmt(S.falafel) + ' כדורים · ' + G.TITLE;
-      if (tab === 'stats') updateStats();
+      if (tab === 'stats') updateStats(); else if (tab === 'shop') renderShop();      // המחירים והנעילות בפיצוציה משתנים עם הזמן
     }
     saveAcc += dt;
     if (saveAcc >= 20) { saveAcc = 0; save(true); }
