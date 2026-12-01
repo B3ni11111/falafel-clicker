@@ -4,13 +4,14 @@
 //
 // usage: node tools/cutout.js <sheet.png> <out.png> --region x0,y0,x1,y1 [--size 48] [--nearest] [--min 190] [--fringe 2]
 //   --region   the item's rectangle in the sheet (x1,y1 exclusive)
+//   --height n scale so the item is n pixels tall, no square canvas (middle-column row sprites)
 //   --size n   fit inside an n x n transparent canvas, centred (store icons are 48). Without it the item keeps its size (middle column rows)
 //   --min n    smallest brightness (0-255) counted as background (default 190)
 //   --fringe n how many pixels of light, neutral edge to trim after the cut (default 2)
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
 const args = process.argv.slice(2), opt = n => { const i = args.indexOf('--' + n); return i < 0 ? null : args[i + 1]; };
 const IN = args[0], OUT = args[1];
-const R = (opt('region') || '').split(',').map(Number), SIZE = +(opt('size') || 0), MIN = +(opt('min') || 190), FRINGE = +(opt('fringe') || 2), NEAREST = args.includes('--nearest');
+const R = (opt('region') || '').split(',').map(Number), SIZE = +(opt('size') || 0), HEIGHT = +(opt('height') || 0), MIN = +(opt('min') || 190), FRINGE = +(opt('fringe') || 2), NEAREST = args.includes('--nearest');
 if (!IN || !OUT || R.length !== 4 || R.some(isNaN)) { console.error('usage: node tools/cutout.js <sheet.png> <out.png> --region x0,y0,x1,y1 [--size 48] [--nearest]'); process.exit(1); }
 
 function crc32(buf) { let c, crc = 0xffffffff; for (let n = 0; n < buf.length; n++) { c = (crc ^ buf[n]) & 0xff; for (let k = 0; k < 8; k++) c = c & 1 ? 0xedb88320 ^ (c >>> 1) : c >>> 1; crc = (crc >>> 8) ^ c; } return (crc ^ 0xffffffff) >>> 0; }
@@ -67,6 +68,8 @@ while (stack.length) {
   if (x < 0 || y < 0 || x >= W || y >= H || bg[y * W + x] || !isBgLike(px(x, y))) continue;
   bg[y * W + x] = 1; stack.push([x + 1, y], [x - 1, y], [x, y + 1], [x, y - 1]);
 }
+// --all: also clear background-looking pixels that are enclosed (the gap between the legs of a stand, the inside of a handle). Only for items with no light neutral areas of their own
+if (args.includes('--all')) for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (isBgLike(px(x, y))) bg[y * W + x] = 1;
 // trim the light neutral fringe left by anti-aliasing against the checkerboard
 for (let k = 0; k < FRINGE; k++) {
   const kill = [];
@@ -83,6 +86,7 @@ if (x1 < 0) { console.error('nothing left after removing the background: check -
 const cw = x1 - x0 + 1, ch = y1 - y0 + 1;
 let ow = cw, oh = ch, scale = 1;
 if (SIZE) { scale = Math.min(SIZE / cw, SIZE / ch, 1); ow = Math.max(1, Math.round(cw * scale)); oh = Math.max(1, Math.round(ch * scale)); }
+else if (HEIGHT) { scale = Math.min(HEIGHT / ch, 1); ow = Math.max(1, Math.round(cw * scale)); oh = Math.max(1, Math.round(ch * scale)); }
 const CW = SIZE || ow, CH = SIZE || oh, offX = Math.floor((CW - ow) / 2), offY = SIZE ? CH - oh - Math.floor((CH - oh) / 4) : 0;       // sits low in the square, like the other icons
 const out = Buffer.alloc(CW * CH * 4);
 for (let oy = 0; oy < oh; oy++) for (let ox = 0; ox < ow; ox++) {

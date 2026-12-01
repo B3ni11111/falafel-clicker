@@ -573,8 +573,15 @@ body.no-halo .stage::before { display: none; }
 .bld .ico img { object-position: right bottom; }
 /* מלקחיים: זום על התפיסה והכדור, עם הכדור קצת באמצע ויותר למעלה וימינה (כל הכדור נשאר בתוך התמונה) */
 .bld[data-id="tongs"] .ico img { transform: scale(1.6); transform-origin: 66% 28%; }
-/* כף פלאפל: אותו זום על הראש של הכף, עם תערובת הפלאפל (מרכז הראש בערך ב-56% מהרוחב וב-30% מהגובה) */
-.bld[data-id="scoop"] .ico img { transform: scale(1.6); transform-origin: 56% 30%; }
+/* כלל: בחנות ובעמודה האמצעית או תמונה אחרת, או אותה תמונה עם זום בחנות על החלק העיקרי (כמו במלקחיים). מאור, צ'יפסר ועמדת תפילין הם תמונות אחרות. השאר באותה תמונה, אז כאן הזום (בלי לחתוך את החלק העיקרי) */
+.bld[data-id="tray"] .ico img { transform: scale(1.25); transform-origin: 50% 10%; }          /* בנק: הכותרת עם סימן השקל והעמודים */
+.bld[data-id="fryer"] .ico img { transform: scale(1.3); transform-origin: 50% 8%; }          /* סניף זכיין: השלט והסוכך */
+.bld[data-id="shawarma"] .ico img { transform: scale(1.3); transform-origin: 38% 35%; }      /* שווארמה: החרוט */
+.bld[data-id="ebike"] .ico img { transform: scale(1.3); transform-origin: 75% 40%; }         /* קורקינט: הכידון והגלגל הקדמי */
+/* עמדת תפילין: זום קל על הקופסה (הקצה העליון, עם השין, נשאר כמעט שלם) */
+.bld[data-id="former"] .ico img { transform: scale(1.15); transform-origin: 55% 25%; }
+/* כף פלאפל: זום על הראש של הכף, עם תערובת הפלאפל (בכף החדשה הראש בפינה השמאלית העליונה והידית יורדת באלכסון, אז הזום חזק יותר) */
+.bld[data-id="scoop"] .ico img { transform: scale(-1.7, 1.7); transform-origin: 38% -23%; }          /* הפוך כמו מראה (הראש למעלה בצד ימין, כמו המלקחיים) ובזום פחות חזק, כדי שכל תערובת הפלאפל תיראה */
 .bld-name { font-size: 14px; font-weight: 700; line-height: 1.15; color: #fff0c6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bld-cost { margin-top: 1px; font-size: 13px; font-weight: 500; color: #ff8a70; direction: rtl; text-align: right; }       /* המחיר תמיד בצד ימין, מתחת לשם (גם מספרים קטנים בלי מילה כמו "מיליון") */
 .bld.can .bld-cost { color: #9fe070; }
