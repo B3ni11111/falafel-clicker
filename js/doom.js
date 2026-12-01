@@ -56,6 +56,7 @@
     noammo: ['נגמרה התחמושת! כדורי פלאפל קפואים במקרר, או הסכין.'],
     balls: ['כדורי פלאפל קפואים. אפשר לזרוק (6).'],
     fridgeFull: ['כבר לקחתי מספיק כדורים.'],
+    radioOn: ['הרדיו דולק.'], radioOff: ['הרדיו כבוי.'], radioMissing: ['אין קובץ של השיר הזה.'],
     carGren: ['רימון! הוא היה מתחת למושב.'], carLoot: ['מצאתי משהו ברכב.'], grenFull: ['אי אפשר לסחוב עוד רימונים. קודם תשתמש באחד.'], gren: ['רימון.'],
   };
 
@@ -82,6 +83,8 @@
   const MW = 64, MH = 48, GRID = new Uint8Array(MW * MH), FT = new Uint8Array(MW * MH).fill(1), PROPS = [], LAMPS = [], CIRCLES = [], ZBLOCK = new Uint8Array(MW * MH);
   const gi = function (x, y) { return y * MW + x; };
   const REST = { x0: 38, y0: 30, x1: 53, y1: 39 };                                       // המסעדה: קטנה, פנים של 11×8 תאים
+  /* שלטי חוצות בעיר: כאן בני כותב בדיחות (זמני: שורות לדוגמה). כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות */
+  const BILLBOARD_JOKES = ['פלאפל בנימין: עכשיו עם פחות זבובים', 'כאן אוכלים. שם מתים', 'השמן הכי ותיק בעיר', 'אין עמבה. תפסיקו לשאול', 'ביקורת? איזו ביקורת?', 'מבצע: פלאפל ועוד פלאפל', 'זומבים לא משלמים. אנחנו מגישים בכל זאת', 'נעים להכיר: הסכין של מאור'];
   function buildWorld() {
     const fillF = function (x0, y0, x1, y1, t) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FT[gi(x, y)] = t; };
     const fillW = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[gi(x, y)] = v; };
@@ -107,10 +110,11 @@
       }
     });
     // המטבח (ליין צר, עמודה x=49 לאורך הקיר, ועמודה x=48 נשארת פנויה להליכה): מקרר, צ'יפסר, מגירות, גלגל שווארמה, כיריים. על הקירות מדפים ומחבתות (לא חוסמים)
-    prop('fridge', 49, 31); prop('fryer', 49, 32); prop('drawer', 49, 33, { id: 0 }); prop('shawarma', 49, 34); prop('sink', 49, 35); prop('drawer', 49, 36, { id: 1 }); prop('stove', 49, 37); prop('drawer', 48, 31, { id: 2 });
+    prop('fridge', 49, 31); prop('fryer', 49, 32); prop('drawer', 49, 33, { id: 0 }); prop('shawarma', 49, 34); prop('drawer', 49, 36, { id: 1 }); prop('stove', 49, 37); prop('drawer', 48, 31, { id: 2 });
     [[48.12, 33.0, 'jars', 0.5], [48.12, 36.0, 'jars', 0.5], [48.12, 38.0, 'jars', 0.5], [48.6, 31.12, 'pans', 0.62], [49.4, 31.12, 'pans', 0.62], [49.62, 32.5, 'hood', 0.72], [49.62, 37.5, 'hood', 0.72], [48.12, 37.0, 'rail', 0.6], [49.5, 38.85, 'exitsign', 0.74], [52.9, 33.0, 'pitashelf', 0.5], [52.9, 36.0, 'pitashelf', 0.5], [52.9, 34.5, 'clock', 0.62], [50.5, 31.12, 'pans', 0.62], [51.5, 31.12, 'pans', 0.62], [51.0, 38.92, 'jars', 0.5]].forEach(function (c) { PROPS.push({ kind: c[2], x: c[0], y: c[1], lift: c[3] }); });
     // המטבח הוגדל (הקיר המזרחי זז): מאחורי שורת הבישול יש חלל אחורי עם שולחני הכנה, מקפיא, שקי קמח, פח ומדפי פיתות. כולם קישוט בלבד, בלי אינטראקציה. בנימין עומד בקופה
-    smallProp('prep', 51, 34, 0, 0, 0.4); smallProp('prep', 51, 36, 0, 0, 0.4); prop('freezer', 52, 31); prop('sacks', 52, 37); prop('sacks', 52, 38); smallProp('bin', 52, 35, 0, 0, 0.22);
+    smallProp('prep', 51, 31, 0, 0, 0.4); prop('freezer', 52, 31); prop('sink', 52, 34); prop('sacks', 52, 37); smallProp('bin', 52, 38, -0.1, 0, 0.2);
+    PROPS.push({ kind: 'laptop', x: 45.5, y: 33.5, lift: 0.36 }); PROPS.push({ kind: 'radio', x: 43.78, y: 37.4, lift: 0.4 });          // לפטופ שמשחק פלאפל קליקר על אחד השולחנות, ורדיו על הדלפק (E)
     smallProp('bennynpc', 43, 38, 0, 0.1, 0.3);
     GRID[gi(43, 30)] = 0; GRID[gi(44, 30)] = 0; GRID[gi(38, 35)] = 0; GRID[gi(49, 39)] = 0;                      // דלת ראשית (צפון), דלת צדדית (מערב), דלת אחורית במטבח (דרום)
     [[40, 30], [41, 30], [46, 30], [47, 30], [40, 39], [41, 39], [38, 32], [38, 38]].forEach(function (c) { GRID[gi(c[0], c[1])] = 2; });
@@ -122,6 +126,7 @@
       if (rnd(x * 3, y * 5) > 0.22 && !(tx >= 47 && tx <= 50) && !(ty >= 8 && ty <= 11)) prop('tree', tx, ty, { leaf: rnd(tx * 7, ty * 3) < 0.28 ? 0 : 1 + ((tx + ty) & 1) });
     }
     [[4, 27], [9, 27], [14, 27], [19, 27], [23, 27], [37, 27], [52, 27], [57, 27], [61, 27], [4, 18], [10, 18], [16, 18], [21, 18], [40, 18], [58, 18], [53, 41], [36, 38], [36, 41]].forEach(function (c) { prop('tree', c[0], c[1], { leaf: 1 + ((c[0] + c[1]) & 1) }); });
+    [[10, 19], [18, 19], [42, 19], [50, 19], [10, 26], [42, 26], [27, 10], [34, 40]].forEach(function (c, i) { prop('billboard', c[0], c[1], { bi: i % BILLBOARD_JOKES.length }); });     // שלטי חוצות
     // ספסלים ופחים
     [[44, 8], [53, 8], [44, 11], [53, 11], [39, 8], [58, 11], [40, 15], [57, 15], [40, 29], [47, 29], [20, 27]].forEach(function (c) { prop('bench', c[0], c[1]); });
     [[45, 8], [52, 11], [39, 29], [48, 29], [10, 12], [24, 27], [56, 27]].forEach(function (c) { prop('trash', c[0], c[1]); });
@@ -531,6 +536,25 @@
     pitashelf: boxSprite(46, 24, function (g) { rc(g, [110, 76, 42], 1, 20, 44, 3); rc(g, [150, 106, 58], 1, 20, 44, 1); for (let i = 0; i < 3; i++) { rc(g, [226, 200, 150], 4 + i * 14, 12, 11, 8); rc(g, [244, 224, 180], 4 + i * 14, 12, 11, 2); rc(g, [190, 160, 112], 4 + i * 14, 17, 11, 1); } rc(g, [210, 216, 224], 38, 6, 6, 14); rc(g, [150, 60, 50], 38, 6, 6, 3); }),
     clock: boxSprite(14, 14, function (g) { for (let y = -6; y <= 6; y++) for (let x = -6; x <= 6; x++) { const d = Math.hypot(x, y); if (d <= 6) rc(g, d > 5 ? [60, 52, 44] : [240, 236, 224], 7 + x, 7 + y, 1, 1); } rc(g, [30, 26, 22], 7, 3, 1, 5); rc(g, [30, 26, 22], 7, 7, 3, 1); rc(g, [200, 50, 40], 7, 7, 1, 1); }),
   });
+  const BB = BILLBOARD_JOKES.map(function (text) {                                         // שלט חוצות: לוח בהיר עם פס אדום, הטקסט בעברית בפיקסלים חדים, ושלוש נורות מעליו
+    const c = canvasOf(100, 64), g = c.getContext('2d'), w = text.split(' '); let split = 0, best = 99, tot = text.length, run = 0;
+    for (let i = 0; i < w.length - 1; i++) { run += w[i].length + 1; if (Math.abs(run - tot / 2) < best) { best = Math.abs(run - tot / 2); split = i + 1; } }
+    const lines = text.length > 14 && w.length > 1 ? [w.slice(0, split).join(' '), w.slice(split).join(' ')] : [text];
+    rc(g, [64, 66, 74], 22, 46, 6, 18); rc(g, [64, 66, 74], 72, 46, 6, 18); rc(g, [28, 30, 38], 0, 6, 100, 42); rc(g, [244, 232, 180], 3, 9, 94, 36); rc(g, [204, 60, 44], 3, 9, 94, 5);
+    [14, 50, 86].forEach(function (x) { rc(g, [60, 62, 70], x - 1, 2, 3, 5); rc(g, EM, x - 2, 0, 5, 3); });
+    const mg = canvasOf(1, 1).getContext('2d'); let fsz = 11; while (fsz > 7 && Math.max.apply(null, lines.map(function (ln) { mg.font = 'bold ' + fsz + 'px Arial'; return mg.measureText(ln).width; })) > 86) fsz--;         // הטקסט מתכווץ עד שנכנס בלוח
+    lines.forEach(function (ln, i) { pixelText(g, ln, 50, (lines.length > 1 ? 24 : 31) + i * 12, 'bold ' + fsz + 'px Arial', [34, 26, 20]); });
+    return dataOf(outline(c, [20, 16, 12]));
+  });
+  let LAPTOP = [];
+  function laptopFrame(k) {                                                                // לפטופ קטן עם המשחק: קיר חום, הפלאפל באמצע (פועם), ומונה שעולה. לא ברזולוציה גבוהה, אבל ברור מה זה
+    const c = canvasOf(40, 32), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
+    rc(g, [150, 154, 164], 2, 25, 36, 5); rc(g, [196, 200, 210], 2, 25, 36, 1); rc(g, [100, 104, 114], 4, 29, 32, 2); rc(g, [80, 84, 94], 12, 27, 16, 1);
+    rc(g, [66, 70, 80], 4, 2, 32, 24); rc(g, [24, 26, 32], 5, 3, 30, 22); rc(g, [86, 56, 34], 6, 4, 28, 20); rc(g, [112, 74, 44], 6, 4, 28, 3);
+    const s = k ? 17 : 15; if (FAL_IMG.complete && FAL_IMG.naturalWidth) g.drawImage(FAL_IMG, 0, 0, FAL_IMG.naturalWidth, FAL_IMG.naturalHeight, Math.round(20 - s / 2), Math.round(14 - s / 2 + 1), s, s);
+    text3(g, String(1200 + k * 13), 8, 6, 'rgb(255,240,170)');
+    return dataOf(outline(c, [20, 16, 12]));
+  }
   function leafTree(v) {                                                                  // עץ עם עלים: גזע וצמרת מעיגולים עם הצללה מלמעלה-שמאל
     const c = canvasOf(56, 86), g = c.getContext('2d');
     rc(g, [78, 50, 28], 25, 50, 7, 35); rc(g, [102, 68, 36], 25, 50, 2, 35); rc(g, [50, 32, 18], 30, 50, 2, 35); rc(g, [78, 50, 28], 19, 46, 7, 3); rc(g, [78, 50, 28], 32, 44, 7, 3); rc(g, [50, 32, 18], 22, 84, 14, 2);
@@ -551,6 +575,7 @@
   FAL_IMG.onload = function () {
     let fz = null; try { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; fz = ART.tintSprite(FAL_IMG, u.falafel); } catch (e) { fz = null; }
     if (fz) SPR.ball = dataOf(fz);
+    LAPTOP = [laptopFrame(0), laptopFrame(1)];
     Object.assign(CW, DOOM_ART.build({ ball: fz, grenade: true }));
   };
   FAL_IMG.src = 'assets/falafel.png';
@@ -568,7 +593,7 @@
     MM_BASE[y * MW + x] = rgba(c[0], c[1], c[2]);
   }
   const PROPDEF = {
-    fridge: { fb: 'fridge', h: 0.9 }, fryer: { fb: 'fryerFb', h: 0.46 }, drawer: { fb: 'drawer', h: 0.42 }, shawarma: { thing: 'shawarma', fb: 'shawarmaFb', h: 0.8, ds: 60 }, stove: { fb: 'stove', h: 0.42 }, jars: { fb: 'jars', h: 0.3 }, pans: { fb: 'pans', h: 0.3 }, sink: { fb: 'sink', h: 0.42 }, hood: { fb: 'hood', h: 0.28 }, rail: { fb: 'rail', h: 0.22 }, exitsign: { fb: 'exitsign', h: 0.12 }, prep: { fb: 'prep', h: 0.42 }, freezer: { fb: 'freezer', h: 0.95 }, sacks: { fb: 'sacks', h: 0.4 }, bin: { fb: 'bin', h: 0.3 }, pitashelf: { fb: 'pitashelf', h: 0.2 }, clock: { fb: 'clock', h: 0.12 }, bennynpc: { fb: 'prep', h: 0.8 },
+    fridge: { fb: 'fridge', h: 0.9 }, fryer: { fb: 'fryerFb', h: 0.46 }, drawer: { fb: 'drawer', h: 0.42 }, shawarma: { thing: 'shawarma', fb: 'shawarmaFb', h: 0.8, ds: 60 }, stove: { fb: 'stove', h: 0.42 }, jars: { fb: 'jars', h: 0.3 }, pans: { fb: 'pans', h: 0.3 }, sink: { fb: 'sink', h: 0.42 }, hood: { fb: 'hood', h: 0.28 }, rail: { fb: 'rail', h: 0.22 }, exitsign: { fb: 'exitsign', h: 0.12 }, laptop: { fb: 'clock', h: 0.2 }, billboard: { fb: 'clock', h: 1.25 }, radio: { thing: 'radio', fb: 'clock', h: 0.26, ds: 154 }, prep: { fb: 'prep', h: 0.42 }, freezer: { fb: 'freezer', h: 0.95 }, sacks: { fb: 'sacks', h: 0.4 }, bin: { fb: 'bin', h: 0.3 }, pitashelf: { fb: 'pitashelf', h: 0.2 }, clock: { fb: 'clock', h: 0.12 }, bennynpc: { fb: 'prep', h: 0.8 },
     tree: { thing: 'TRE1A0', fb: 'tree', h: 1.0, ds: 110 }, barrel: { thing: 'BAR1A0', fb: 'barrel', h: 0.28, ds: 128 }, lamp: { fb: 'lamp', h: 1.1 }, bench: { fb: 'bench', h: 0.32 }, trash: { fb: 'trash', h: 0.3 },
     barrier: { fb: 'barrier', h: 0.42 }, crate: { fb: 'crate', h: 0.4 }, chair: { fb: 'chair', h: 0.32 }, salad: { fb: 'salad', h: 0.5 }, counter: { fb: 'counter', h: 0.45 }, table: { fb: 'table', h: 0.42 },
   };
@@ -590,7 +615,7 @@
       im.src = 'assets/doom/' + m[name].dir + '/' + name + '.png';
     });
   }).catch(function () { /* בלי ציורי דום: נשארים הציורים הזמניים */ });
-  [['shawarma', 'assets/buildings/shawarma.png']].forEach(function (a) { const im = new Image(); im.onload = function () { const c = canvasOf(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); THING[a[0]] = dataOf(c); }; im.src = a[1]; });
+  [['shawarma', 'assets/buildings/shawarma.png'], ['radio', 'assets/shop/radio.png']].forEach(function (a) { const im = new Image(); im.onload = function () { const c = canvasOf(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); THING[a[0]] = dataOf(c); }; im.src = a[1]; });
   const FACES = new Image(); FACES.src = 'assets/doom/faces.png';                              // גיליון הפרצופים של מאור (ציור של בני): 6 עמודות × 5 שורות
   const FACE_COLS = [6, 70, 135, 199, 265, 328], FACE_ROWS = [3, 53, 101, 150, 198], FACE_W = 49, FACE_H = 46;
   const BENNY_IMG = new Image(); BENNY_IMG.onload = function () { ENEMY_TYPES.benny.spr = bennySet(BENNY_IMG); }; BENNY_IMG.src = 'assets/doom/benny.png';                    // הפנים בסרגל: מאור
@@ -606,8 +631,8 @@
     enemies = []; particles = [];
     pickups = [                                                                            // במטבח רק בריאות ושריון. רוב התחמושת בחוץ ומפוזרת, כך שמאור חייב לצאת ולחזור. נשקים מופיעים רק אחרי כמה זמן (appear, בשניות)
       { x: 48.5, y: 32.5, k: 'health' }, { x: 48.5, y: 37.5, k: 'armor' },
-      { x: 42.5, y: 38.5, k: 'gren' }, { x: 41.5, y: 38.5, k: 'gren' }, { x: 44.5, y: 38.5, k: 'gren' },                 // מתחת לדלפק של בנימין: אי אפשר לקחת הכול, יש תקרה של ארבעה רימונים
-      { x: 46.5, y: 38.75, k: 'shotgun', wall: true, appear: 40 },                        // השוטגן על הקיר ליד הדלפק: נפתח רק אם נקנה בפיצוצייה
+      { x: 44.7, y: 38.5, k: 'gren' }, { x: 45.5, y: 38.5, k: 'gren' }, { x: 46.3, y: 38.5, k: 'gren' },                 // מתחת לדלפק של בנימין: אי אפשר לקחת הכול, יש תקרה של ארבעה רימונים
+      { x: 41.2, y: 38.75, k: 'shotgun', wall: true, appear: 40 },                        // השוטגן על הקיר ליד הדלפק: נפתח רק אם נקנה בפיצוצייה
       { x: 6.5, y: 33.5, k: 'bull' }, { x: 23.5, y: 33.5, k: 'bull' }, { x: 17.5, y: 44.5, k: 'shel' },
       { x: 35.5, y: 35.5, k: 'bull' }, { x: 56.5, y: 27.5, k: 'shel' },
       { x: 31.5, y: 43.5, k: 'bull' }, { x: 31.5, y: 12.5, k: 'bull' }, { x: 45.5, y: 22.5, k: 'shel' }, { x: 2.5, y: 22.5, k: 'bullbox' },
@@ -914,7 +939,14 @@
     return true;
   }
   /* ---------- אינטראקציה (E): מגירות, מקרר (כדורי פלאפל קפואים), שווארמה, מכונת טיגון והרכב של מאור. בלי מפתחות הרכב נעול ---------- */
-  const hintEl = document.getElementById('hint'), TARGETS = { drawer: 1.5, shawarma: 1.5, fryer: 1.5, fridge: 1.5, car: 2 };
+  const hintEl = document.getElementById('hint'), TARGETS = { drawer: 1.5, shawarma: 1.5, fryer: 1.5, fridge: 1.5, car: 2, radio: 1.8 };
+  let songIdx = -1;
+  function radioUse() {
+    const songs = (window.GAME && GAME.RADIO_SONGS) || [];
+    if (!songs.length) { musicOn = !musicOn; SET.music = musicOn; saveSet(); say(musicOn ? 'radioOn' : 'radioOff', true); sfx('pick', 0.4); return; }
+    songIdx = (songIdx + 1) % songs.length; const s = songs[songIdx]; musicOn = true; SET.music = true; saveSet(); msgEl.textContent = '♪ ' + s.name; msgEl.classList.add('on'); msgT = 2.6;
+    if (actx) fetch(s.src).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return actx.decodeAudioData(b); }).then(function (buf) { musicBuf = buf; if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* ignore */ } musicSrc = null; } }).catch(function () { say('radioMissing', true); });
+  }
   function findTarget() {
     let best = null, bs = 99;
     PROPS.forEach(function (p) {
@@ -928,6 +960,7 @@
   function hintFor(p) {
     if (p.maor) return S.carOpened ? '' : (P.hasKeys ? 'E: לפתוח את הרכב של מאור' : 'E: הרכב נעול');
     if (p.kind === 'drawer') return S.drawers[p.id].opened ? '' : 'E: לחפש במגירה';
+    if (p.kind === 'radio') return (window.GAME && GAME.RADIO_SONGS && GAME.RADIO_SONGS.length) ? 'E: להחליף שיר ברדיו' : 'E: רדיו: להדליק או לכבות את המוזיקה';
     if (p.kind === 'car') return S.carDone[p.cid] ? '' : 'E: לחפש ברכב';
     if (p.kind === 'fridge') return 'E: לקחת כדורי פלאפל קפואים';
     const st = S.kit[p.kind === 'shawarma' ? 'shaw' : 'fry'];
@@ -943,6 +976,7 @@
       if (!P.hasKeys) { say('carlocked', true); sfx('noway', 0.5); return; }
       S.carOpened = true; face('grin', 2.4, 2); P.hasKeys = false; P.owned[4] = true; P.ammo.bull = Math.min(P.max.bull, P.ammo.bull + 40); setWeapon(4); say('m16', true); sfx('weapon', 0.6); return;
     }
+    if (p.kind === 'radio') { radioUse(); return; }
     if (p.kind === 'car') {                                                                // חיפוש ברכב: אפשר למצוא כל לוט (רימון, תחמושת, בריאות, שריון, יהלומים) או כלום
       if (S.carDone[p.cid]) return; S.carDone[p.cid] = true; sfx('door', 0.4); const r = Math.random();
       if (r < 0.14) { if (P.ammo.gren < P.max.gren) { P.ammo.gren++; say('carGren', true); sfx('pick', 0.5); face('happy', 1.4, 1); } else { S.carDone[p.cid] = false; say('grenFull', true); } }
@@ -1092,9 +1126,11 @@
       else if (p.kind === 'counter' && p.v === 1) { spr = SPR.counterReg; h = d.h; }
       else if (p.kind === 'fryer') { spr = FRYERS[Math.min(FRYERS.length - 1, Math.floor(kitBurn('fry') * FRYERS.length))]; h = d.h; }
       else if (p.kind === 'bennynpc') { spr = BENNY_IMG.complete && BENNY_IMG.naturalWidth && ENEMY_TYPES.benny.spr.walk ? ENEMY_TYPES.benny.spr.walk[0] : null; h = d.h; if (!spr) return; }
+      else if (p.kind === 'laptop') { spr = LAPTOP[Math.floor(S.time * 2.5) & 1]; h = d.h; if (!spr) return; }
+      else if (p.kind === 'billboard') { spr = BB[p.bi]; h = d.h; }
       else if (p.kind === 'tree' && p.leaf) { spr = SPR['ltree' + p.leaf]; h = 1.45; }
       else { const t = d.thing && THING[d.thing]; if (t) { spr = t; h = t.h / d.ds * (p.kind === 'tree' ? 1.15 : 1); } else { spr = SPR[d.fb]; h = d.h; } }
-      items.push({ x: p.x, y: p.y, spr: spr, h: h, lift: p.lift || 0, burn: burn });
+      items.push({ x: p.x, y: p.y, spr: spr, h: h, lift: p.lift || 0, burn: burn, full: p.kind === 'laptop' || p.kind === 'billboard' ? 1 : 0 });
     });
     pickups.forEach(function (p) {
       if (p.taken || !p.shown) return; const d = PICK[p.k], t = THING[d[0]], locked = p.wall && !HAS_SHOTGUN;
@@ -1245,7 +1281,7 @@
   const overlay = document.getElementById('overlay'), ovTitle = document.getElementById('ovTitle'), ovText = document.getElementById('ovText'), ovBody = document.getElementById('ovBody');
   let menuMode = 'start', menuPage = 'main', menuT = 0, menuTitle = '', menuRows = null;
   const HELP_KEYS = [['W A S D / חצים', 'תנועה'], ['Shift', 'ריצה'], ['עכבר', 'הסתובבות (לחיצה על המסך נועלת את העכבר)'], ['לחיצה שמאלית / Ctrl', 'ירי'], ['רווח', 'קפיצה (קפיצות ברצף מאיצות)'], ['1 עד 6 / גלגל העכבר', 'החלפת נשק'],
-    ['E', 'לפתוח מגירה או רכב, לסובב שווארמה, להחליף פלאפל בשמן, לקחת כדורים קפואים מהמקרר'], ['Tab', 'מפה גדולה'], ['M', 'מוזיקה'], ['Esc', 'הפסקה']];
+    ['E', 'לפתוח מגירה או רכב, לסובב שווארמה, להחליף פלאפל בשמן, לקחת כדורים קפואים מהמקרר, לשנות שיר ברדיו'], ['Tab', 'מפה גדולה'], ['M', 'מוזיקה'], ['Esc', 'הפסקה']];
   const HELP_GUNS = [['1', 'סכין: תמיד אצלך, אבל רק מקרוב'], ['2', 'אקדח'], ['3', 'שוטגן (אם נקנה בפיצוצייה, ומופיע אחרי כמה זמן)'], ['4', 'M16 בתא המטען של מאור (צריך את מפתחות הרכב)'], ['5', 'רימון: מוגבל לארבעה. מתחילים עם שניים, יש עוד מתחת לדלפק של בנימין, ברכבים ולפעמים מזומבים. קודם משתמשים, ואז חוסכים'], ['6', 'כדורי פלאפל קפואים מהמקרר: זורקים אותם']];
   function mel(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function helpTable(rows) { const t = mel('div', 'htable'); rows.forEach(function (r) { const row = mel('div', 'hrow'); row.appendChild(mel('kbd', '', r[0])); row.appendChild(mel('span', '', r[1])); t.appendChild(row); }); return t; }
