@@ -52,10 +52,10 @@ function dmxToWav(b) {                                                          
 const manifest = {};
 const W = ['PISGA0', 'PISGB0', 'PISGC0', 'PISGD0', 'PISGE0', 'PISFA0', 'SHTGA0', 'SHTGB0', 'SHTGC0', 'SHTGD0', 'SHTFA0', 'SHTFB0', 'CHGGA0', 'CHGGB0', 'CHGFA0', 'CHGFB0',
   'SHT2A0', 'SHT2B0', 'SHT2C0', 'SHT2D0', 'SHT2E0', 'SHT2F0', 'SHT2G0', 'SHT2H0', 'SHT2I0', 'SHT2J0'];
-const T = ['CLIPA0', 'AMMOA0', 'SHELA0', 'SBOXA0', 'MEDIA0', 'STIMA0', 'ARM1A0', 'ARM2A0', 'SHOTA0', 'MGUNA0', 'SGN2A0', 'PISTA0', 'TRE1A0', 'COLUA0', 'BAR1A0', 'TLMPA0', 'TLMPB0', 'TLMPC0', 'TLMPD0', 'TLP2A0', 'CBRAA0', 'POL3A0', 'ELECA0', 'BEXPA0'];
+const T = ['CLIPA0', 'AMMOA0', 'SHELA0', 'SBOXA0', 'MEDIA0', 'STIMA0', 'ARM1A0', 'ARM2A0', 'SHOTA0', 'MGUNA0', 'SGN2A0', 'PISTA0', 'TRE1A0', 'COLUA0', 'BAR1A0', 'TLMPA0', 'TLMPB0', 'TLMPC0', 'TLMPD0', 'TLP2A0', 'CBRAA0', 'POL3A0', 'ELECA0', 'BEXPA0', 'BEXPB0', 'BEXPC0', 'BEXPD0', 'BEXPE0'];
 saveSprites(W, 'weapons', manifest); saveSprites(T, 'things', manifest);
 fs.writeFileSync(path.join(OUT, 'sprites.json'), JSON.stringify(manifest));
-const SND = { shot: 'DSPISTOL', shotgun: 'DSSHOTGN', ssg: 'DSDSHTGN', ssg_open: 'DSDBOPN', ssg_load: 'DSDBLOAD', ssg_close: 'DSDBCLS', cock: 'DSSGCOCK', hurt: 'DSPLPAIN', death: 'DSPLDETH', pick: 'DSITEMUP', weapon: 'DSWPNUP', zpain: 'DSPOPAIN', sight1: 'DSPOSIT1', sight2: 'DSPOSIT2', sight3: 'DSPOSIT3', groan: 'DSPOSACT', kill: 'DSPODTH1', kill2: 'DSPODTH2', kill3: 'DSPODTH3', wave: 'DSTELEPT', noway: 'DSNOWAY', claw: 'DSCLAW', door: 'DSDOROPN' };
+const SND = { shot: 'DSPISTOL', shotgun: 'DSSHOTGN', ssg: 'DSDSHTGN', ssg_open: 'DSDBOPN', ssg_load: 'DSDBLOAD', ssg_close: 'DSDBCLS', cock: 'DSSGCOCK', hurt: 'DSPLPAIN', death: 'DSPLDETH', pick: 'DSITEMUP', weapon: 'DSWPNUP', zpain: 'DSPOPAIN', sight1: 'DSPOSIT1', sight2: 'DSPOSIT2', sight3: 'DSPOSIT3', groan: 'DSPOSACT', kill: 'DSPODTH1', kill2: 'DSPODTH2', kill3: 'DSPODTH3', wave: 'DSTELEPT', noway: 'DSNOWAY', claw: 'DSCLAW', door: 'DSDOROPN', explode: 'DSBAREXP' };
 fs.mkdirSync(path.join(OUT, 'sfx'), { recursive: true });
 Object.keys(SND).forEach(function (k) { const b = lump(SND[k]); if (!b) { console.log('missing sound', SND[k]); return; } fs.writeFileSync(path.join(OUT, 'sfx', k + '.wav'), dmxToWav(b)); });
 console.log('lumps', n, '| sprites', Object.keys(manifest).length, '| sounds', Object.keys(SND).length);

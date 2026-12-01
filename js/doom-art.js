@@ -105,6 +105,14 @@
     return { back: back, front: front, cx: cx };
   }
 
+  const GREEN = [[176, 204, 116], [132, 162, 86], [90, 116, 58], [58, 78, 38], [30, 42, 22]];
+  function grenadeCanvas() {                                                                    // רימון יד ירוק עם חריצים, ידית כסופה וטבעת
+    const L = new Layer(30, 40);
+    for (let y = 0; y < 40; y++) for (let x = 0; x < 30; x++) { const nx = (x + 0.5 - 15) / 11, ny = (y + 0.5 - 24) / 14; if (nx * nx + ny * ny <= 1) L.set(x, y, ramp(GREEN, 0.42 + nx * 0.34 + ny * 0.3 + ((x % 7 === 0 || y % 7 === 0) ? 0.22 : 0), x, y)); }
+    L.rect(11, 6, 8, 7, vgrad(METAL, 6, 13)); L.poly([[19, 7], [23, 9], [25, 30], [21, 31], [21, 12]], hgrad(METAL, 19, 25));
+    L.rect(4, 7, 7, 1, [214, 204, 124]); L.rect(4, 13, 7, 1, [150, 140, 80]); L.rect(4, 7, 1, 7, [214, 204, 124]); L.rect(10, 7, 1, 7, [150, 140, 80]);
+    return rim(L.canvas(), 0.5);
+  }
   function place(c, map, pivot, tx, ty) { const m = map(pivot[0], pivot[1]); return { c: c, x: Math.round(tx - m[0]), y: Math.round(ty - m[1]) }; }
   function knifeFrame(K, deg, tx, ty, streak) {
     const R = rotated(K, deg), c = rim(R.c, 0.5), p = place(c, R.map, [100, 140], tx, ty);
@@ -123,8 +131,9 @@
     opts = opts || {};
     const out = {}, K = knifeLayer().canvas(), ball = opts.ball || null;
     out.KNF0 = knifeFrame(K, -24, 224, 146, false); out.KNF1 = knifeFrame(K, -6, 258, 172, false); out.KNF2 = knifeFrame(K, -34, 186, 98, true); out.KNF3 = knifeFrame(K, -28, 206, 122, false);
+    if (opts.grenade) { const gc = grenadeCanvas(); out.GRN0 = ballFrame(false, -8, 214, 128, gc); out.GRN1 = ballFrame(false, 10, 254, 100, gc); out.GRN2 = ballFrame(true, -16, 180, 96, gc); }
     out.BAL0 = ballFrame(false, -8, 214, 128, ball); out.BAL1 = ballFrame(false, 10, 254, 100, ball); out.BAL2 = ballFrame(true, -16, 180, 96, ball);
     return out;
   }
-  window.DOOM_ART = { build: build };
+  window.DOOM_ART = { build: build, grenade: grenadeCanvas };
 })();
