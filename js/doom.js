@@ -312,15 +312,23 @@
       die: [drawZ(spec, { die: 0, lift: [0, 2], armL: [3, 12], armR: [37, 12], lean: 3, hx: 3, hy: -1, by: 2, mouth: true }), drawZ(spec, { die: 1, lift: [0, 0], armL: [8, 48], armR: [32, 48], lean: 1, mouth: true }), drawZ(spec, { die: 2 }), drawZ(spec, { die: 3 })],
     };
   }
-  ENEMY_TYPES.benny = { kind: 'benny', hp: 700, speed: 6.4, dmg: 999, h: 0.95, skin: [200, 140, 100], shirt: [220, 220, 210], pants: [70, 58, 48], blood: [150, 20, 20], score: 500, noPain: true, instakill: true };       // בנימין: רץ במהירות מטורפת ומכה אחת מורידה את מאור
+  ENEMY_TYPES.benny = { kind: 'benny', hp: 700, speed: 8, dmg: 999, h: 0.95, skin: [200, 140, 100], shirt: [220, 220, 210], pants: [70, 58, 48], blood: [150, 20, 20], score: 500, noPain: true, instakill: true, noclip: true };       // בנימין: רץ במהירות מטורפת ומכה אחת מורידה את מאור
   Object.keys(ENEMY_TYPES).forEach(function (k) { ENEMY_TYPES[k].spr = zombieSet(ENEMY_TYPES[k]); });
-  function bennySet(img) {                                                                 // בנימין כמפלצת: הציור שלו מהמשחק הראשי (assets/doom/benny.png, צילום מדויק של הקנבס של המנהל), עם רגליים רצות ואגרוף
-    const bw = img.naturalWidth, bh = img.naturalHeight, W2 = bw + 6, H2 = bh + 32;
+  function bennySet(img) {                                                                 // בנימין כמפלצת: הציור שלו מהמשחק הראשי (assets/doom/benny.png, צילום מדויק של הקנבס של המנהל), עם בטן שמנמנה, רגליים רצות ואגרוף
+    const bw = img.naturalWidth, bh = img.naturalHeight, W2 = bw + 6, H2 = bh + 36;
     const mk = function (draw) { const c = canvasOf(W2, H2), g = c.getContext('2d'); g.imageSmoothingEnabled = false; draw(g); return dataOf(outline(c, [20, 16, 12])); };
-    const legs = function (g, ph) { const a = Math.sin(ph), l1 = Math.max(0, a) * 6, l2 = Math.max(0, -a) * 6; [[12, l1, a * 4], [34, l2, -a * 4]].forEach(function (L) { const x = Math.round(3 + L[0] + L[2]), y = Math.round(bh - 4), hg = Math.round(26 - L[1]); rc(g, [84, 70, 56], x, y, 12, hg); rc(g, [110, 94, 76], x, y, 3, hg); rc(g, [54, 44, 36], x + 9, y, 3, hg); rc(g, [34, 26, 22], x - 1, y + hg - 4, 14, 5); }); };
+    const belly = function (g, sq) {                                                       // בטן עגולה עם סינר, כתמים, חגורה ואבזם
+      const cx = Math.round(W2 / 2), cy = bh + 3, rx = 27, ry = 16 + sq;
+      for (let y = -ry; y <= ry; y++) for (let x = -rx; x <= rx; x++) if ((x * x) / (rx * rx) + (y * y) / (ry * ry) <= 1) {
+        const sh = 1.06 - (y + ry) / (ry * 3.2) - (x + rx) / (rx * 8), n = hash(x + 80, y + 80, 5), base = n < 0.07 ? [200, 150, 60] : n < 0.1 ? [150, 90, 60] : [226, 220, 196];
+        rc(g, [Math.min(255, base[0] * sh) | 0, Math.min(255, base[1] * sh) | 0, Math.min(255, base[2] * sh) | 0], cx + x, cy + y, 1, 1);
+      }
+      rc(g, [70, 52, 40], cx - rx + 3, cy + 2, rx * 2 - 6, 2); rc(g, [200, 170, 70], cx - 2, cy + 1, 4, 4);
+    };
+    const legs = function (g, ph) { const a = Math.sin(ph), l1 = Math.max(0, a) * 5, l2 = Math.max(0, -a) * 5; [[10, l1, a * 4], [36, l2, -a * 4]].forEach(function (L) { const x = Math.round(3 + L[0] + L[2]), y = Math.round(bh + 15), hg = Math.round(17 - L[1]); rc(g, [84, 70, 56], x, y, 11, hg); rc(g, [110, 94, 76], x, y, 3, hg); rc(g, [54, 44, 36], x + 8, y, 3, hg); rc(g, [34, 26, 22], x - 1, y + hg - 4, 13, 5); }); };
     const fist = function (g, cx, cy, r) { for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r) { const sh = 1.08 - (y + r) / (r * 3) - (x + r) / (r * 6), n = hash(x + 60, y + 60, 4) < 0.12 ? 0.8 : 1; rc(g, [Math.min(255, 214 * sh * n) | 0, Math.min(255, 152 * sh * n) | 0, Math.min(255, 108 * sh * n) | 0], cx + x, cy + y, 1, 1); } for (let i = 0; i < 3; i++) rc(g, [120, 76, 52], cx - r + 3 + i * Math.max(3, r / 3 | 0), cy - 2, 1, 5); };
-    const run = [0, 1.57, 3.14, 4.71].map(function (ph) { return mk(function (g) { legs(g, ph); g.drawImage(img, 3 + Math.round(Math.sin(ph)), 2 - Math.round(Math.abs(Math.sin(ph)) * 2)); }); });
-    const attack = [mk(function (g) { legs(g, 0.6); g.drawImage(img, 0, 2); fist(g, 52, 30, 6); }), mk(function (g) { legs(g, 0.2); g.drawImage(img, 5, 4); fist(g, 26, 34, 15); })];
+    const run = [0, 1.57, 3.14, 4.71].map(function (ph) { return mk(function (g) { legs(g, ph); belly(g, Math.round(Math.abs(Math.sin(ph)) * 1)); g.drawImage(img, 3 + Math.round(Math.sin(ph)), 2 - Math.round(Math.abs(Math.sin(ph)) * 2)); }); });
+    const attack = [mk(function (g) { legs(g, 0.6); belly(g, 0); g.drawImage(img, 0, 2); fist(g, 52, 30, 6); }), mk(function (g) { legs(g, 0.2); belly(g, 2); g.drawImage(img, 5, 4); fist(g, 26, 38, 15); })];
     const die = [0.72, 0.5, 0.34, 0.22].map(function (k) { return mk(function (g) { const wd = Math.round(W2 * (1 + (0.72 - k) * 0.5)); g.drawImage(run[0].canvas, 0, 0, W2, H2, Math.round((W2 - wd) / 2), Math.round(H2 * (1 - k)), wd, Math.round(H2 * k)); }); });
     return { walk: run, attack: attack, pain: run[0], die: die };
   }
@@ -505,7 +513,7 @@
       rc(g, [70, 72, 80], 5, 17, 3, 9); rc(g, [70, 72, 80], 36, 17, 3, 9); rc(g, [70, 72, 80], 3, 24, 7, 2); rc(g, [70, 72, 80], 34, 24, 7, 2);
       rc(g, [60, 62, 70], 19, 0, 6, 3); rc(g, [255, 150, 30], 20, 0, 4, 2); rc(g, EM, 21, 0, 2, 1);
     }),
-    ball: dataOf(frozenFalafel(32)),
+    ball: dataOf(canvasOf(2, 2)),
     gem: boxSprite(10, 12, function (g) { rc(g, [60, 190, 240], 3, 2, 4, 2); rc(g, [90, 220, 255], 2, 4, 6, 3); rc(g, [40, 150, 210], 3, 7, 4, 2); rc(g, [30, 110, 170], 4, 9, 2, 1); rc(g, [255, 255, 255], 4, 3, 1, 2); rc(g, EM, 6, 4, 1, 1); }),
   });
   function leafTree(v) {                                                                  // עץ עם עלים: גזע וצמרת מעיגולים עם הצללה מלמעלה-שמאל
@@ -523,11 +531,18 @@
   }
   SPR.ltree1 = leafTree(1); SPR.ltree2 = leafTree(2);
   /* ידיים ונשקים: js/doom-art.js (M16 מקוצר, סכין, וכדור הפלאפל הקפוא ביד). הכדור הוא ציור "פלאפל קפוא" שכבר קיים במשחק (ART.tintSprite עם GAME.UPGRADES), לא ציור חדש */
-  function frozenFalafel(N) {
-    try { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; return ART.tintSprite(ART.pixelFalafel('whole', N), u.falafel); }
-    catch (e) { const c = canvasOf(N, N), g = c.getContext('2d'); g.fillStyle = '#bfe0f0'; g.beginPath(); g.arc(N / 2, N / 2, N * 0.42, 0, 7); g.fill(); return c; }
-  }
-  const CW = Object.assign({}, DOOM_ART.build({ ball: frozenFalafel(44) }));
+  const CW = {};
+  const FAL_IMG = new Image();                                                             // הפלאפל האמיתי של בני (assets/falafel.png), צבוע בצבעי "פלאפל קפוא" בדיוק כמו בשדרוג. לא הציור הישן שנוצר בקוד
+  FAL_IMG.onload = function () {
+    let fz = null; try { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; fz = ART.tintSprite(FAL_IMG, u.falafel); } catch (e) { fz = null; }
+    if (fz) SPR.ball = dataOf(fz);
+    Object.assign(CW, DOOM_ART.build({ ball: fz }));
+  };
+  FAL_IMG.src = 'assets/falafel.png';
+  Object.assign(CW, DOOM_ART.build({}));                                                   // עד שהתמונה נטענת: ידיים בלי כדור
+  const M16_IMG = new Image();                                                             // ה-M16: ציור פיקסלים מהרנדר של בני (assets/reference/m16-rear.png) בעזרת tools/model2weapon.js, במרכז כמו נשקי דום
+  M16_IMG.onload = function () { const c = canvasOf(M16_IMG.naturalWidth, M16_IMG.naturalHeight); c.getContext('2d').drawImage(M16_IMG, 0, 0); const x = Math.round(W / 2 - c.width / 2) + 6, y = VH - c.height + 16; CW.M16A = { c: c, x: x, y: y, cx: x + c.width / 2, top: y }; CW.M16B = { c: c, x: x, y: y + 5, cx: x + c.width / 2, top: y + 5 }; };
+  M16_IMG.src = 'assets/doom/weapons/m16.png';
   /* מיני-מפה: כל העיר ב-64×48 פיקסלים בפינה השמאלית העליונה */
   const MM = canvasOf(MW, MH), MMG = MM.getContext('2d'), MMIMG = MMG.createImageData(MW, MH), MMB = new Uint32Array(MMIMG.data.buffer), MM_BASE = new Uint32Array(MW * MH);
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
@@ -619,15 +634,15 @@
     } catch (e) { actx = null; }
   }
   function noiseBuf(dur) { const n = (actx.sampleRate * dur) | 0, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
-  function sfx(kind, vol) {
+  function sfx(kind, vol, rate) {
     if (!actx) return;
     try {
       if (actx.state === 'suspended') actx.resume();
       const name = kind === 'rifle' ? 'shot' : kind === 'sight' ? 'sight' + (1 + Math.floor(Math.random() * 3)) : kind === 'kill' && Math.random() < 0.6 ? 'kill' + (2 + Math.floor(Math.random() * 2)) : kind;
       const t = actx.currentTime, out = actx.createGain(); out.gain.value = (vol || 0.6) * SET.sfx; out.connect(actx.destination);
-      if (sfxBuf[name]) { const s = actx.createBufferSource(); s.buffer = sfxBuf[name]; s.playbackRate.value = rand(0.96, 1.04); s.connect(out); s.start(t); return; }
+      if (sfxBuf[name]) { const s = actx.createBufferSource(); s.buffer = sfxBuf[name]; s.playbackRate.value = rate || rand(0.96, 1.04); s.connect(out); s.start(t); return; }
       const tone = function (type, f0, f1, dur, v) { const o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + dur); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); o.connect(g); g.connect(out); o.start(t); o.stop(t + dur + 0.02); };
-      if (name === 'shot' || name === 'shotgun' || name === 'ssg') tone('sawtooth', 160, 45, name === 'shot' ? 0.14 : 0.28, 0.8); else if (name === 'knife') tone('sawtooth', 1100, 260, 0.1, 0.22); else if (name === 'throw') tone('sine', 260, 130, 0.14, 0.35); else if (name === 'splat') tone('square', 170, 60, 0.1, 0.35); else tone('square', 300, 100, 0.12, 0.3);
+      if (name === 'shot' || name === 'shotgun' || name === 'ssg') tone('sawtooth', 160, 45, name === 'shot' ? 0.14 : 0.28, 0.8); else if (name === 'knife') tone('sawtooth', 1100, 260, 0.1, 0.22); else if (name === 'throw') tone('sine', 260, 130, 0.14, 0.35); else if (name === 'splat') tone('square', 170, 60, 0.1, 0.35); else if (name === 'thump') tone('sine', 90, 38, 0.13, 0.9); else if (name === 'jump') tone('sine', 190, 330, 0.09, 0.3); else tone('square', 300, 100, 0.12, 0.3);
     } catch (e) { /* בלי אודיו */ }
   }
   const RIFF = [82.4, 82.4, 164.8, 82.4, 82.4, 196, 82.4, 185, 82.4, 82.4, 164.8, 82.4, 82.4, 220, 196, 185];
@@ -661,17 +676,17 @@
     return maxD;
   }
   const lineClear = function (x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); return d < 0.001 || castDist(x0, y0, dx / d, dy / d, d) >= d - 0.01; };
-  function blockedAt(x, y, r) {                                                            // האם עיגול ברדיוס r בנקודה חוסם בקיר או בעצם
+  function blockedAt(x, y, r, hop) {                                                            // האם עיגול ברדיוס r בנקודה חוסם בקיר או בעצם
     const x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.floor(y - r), y1 = Math.floor(y + r);
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
-      if (!isSolid(cx, cy)) continue;
+      if (!isSolid(cx, cy) || (hop && GRID[cy * MW + cx] === 9)) continue;
       const nx = clamp(x, cx, cx + 1), ny = clamp(y, cy, cy + 1);
       if ((x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r) return true;
     }
-    for (let i = 0; i < CIRCLES.length; i++) { const c = CIRCLES[i]; if ((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y) < (r + c.r) * (r + c.r)) return true; }
+    for (let i = 0; !hop && i < CIRCLES.length; i++) { const c = CIRCLES[i]; if ((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y) < (r + c.r) * (r + c.r)) return true; }
     return false;
   }
-  function moveBody(b, dx, dy, r) { if (!blockedAt(b.x + dx, b.y, r)) b.x += dx; if (!blockedAt(b.x, b.y + dy, r)) b.y += dy; }
+  function moveBody(b, dx, dy, r, hop) { if (!blockedAt(b.x + dx, b.y, r, hop)) b.x += dx; if (!blockedAt(b.x, b.y + dy, r, hop)) b.y += dy; }
 
   const hasAmmoFor = function (n) { const w = WEAPONS[n]; return !w.ammo || P.ammo[w.ammo] >= w.per; };
   function autoSwitch() { const order = [3, 4, 2, 5, 6]; for (let i = 0; i < order.length; i++) { const n = order[i]; if (P.owned[n] && hasAmmoFor(n)) { setWeapon(n); return; } } setWeapon(1); }
@@ -753,7 +768,7 @@
     if (P.hp <= 0) endGame(by ? KILLER[by.key] + (by.boss ? ' ענק' : '') : 'פציעות', null);
   }
   function endGame(killer, why) {                                                          // המוות מתעכב רגע (לראות את המכה) ואז נפתח מסך הסיכום
-    if (S.dead) return; P.hp = 0; S.dead = true; S.deathT = killer === 'בנימין' ? 1.5 : 0.9; S.killer = killer; S.why = why || '';
+    if (S.dead) return; P.hp = 0; S.dead = true; S.deathT = killer === 'בנימין' ? 2 : 1.6; S.killer = killer; S.why = why || '';
     say('dead', true); sfx('death', 0.8); face(killer === 'בנימין' ? 'hurtbad' : 'dead', 5, 9);
   }
   const fmtTime = function (s) { const m = Math.floor(s / 60), r = Math.floor(s % 60); return m + ':' + (r < 10 ? '0' : '') + r; };
@@ -817,9 +832,10 @@
       return;
     }
     e.state = 'walk';
-    e.groan -= dt; if (e.groan <= 0 && d < 12) { sfx(Math.random() < 0.5 ? 'groan' : 'sight', 0.35); e.groan = rand(4, 9); }
+    if (e.type.noclip) { e.stepT = (e.stepT || 0) - dt; if (e.stepT <= 0) { e.stepT = 0.11; sfx('thump', clamp(1.15 - d / 22, 0.15, 1)); } e.groan -= dt; if (e.groan <= 0) { sfx('sight', clamp(1.1 - d / 30, 0.25, 1), 0.5); e.groan = 1.3; } }                // בנימין: צעדים כבדים ושאגה עמוקה, חזקים ככל שהוא קרוב
+    else { e.groan -= dt; if (e.groan <= 0 && d < 12) { sfx(Math.random() < 0.5 ? 'groan' : 'sight', 0.35); e.groan = rand(4, 9); } }
     let tx = P.x, ty = P.y;
-    if (!lineClear(e.x, e.y, P.x, P.y)) {
+    if (!e.type.noclip && !lineClear(e.x, e.y, P.x, P.y)) {
       const cx = Math.floor(e.x), cy = Math.floor(e.y); let bd = flow[cy * MW + cx] < 0 ? 9999 : flow[cy * MW + cx], bx = cx, by = cy;
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
         if (!ox && !oy) continue; const nx = cx + ox, ny = cy + oy; if (isSolid(nx, ny)) continue;
@@ -829,7 +845,17 @@
       tx = bx + 0.5; ty = by + 0.5;
     }
     const mx = tx - e.x, my = ty - e.y, md = Math.hypot(mx, my) || 1, sp = e.type.speed * e.spd * dt;
-    moveBody(e, mx / md * sp, my / md * sp, 0.24);
+    if (e.type.noclip) { e.x += mx / md * sp; e.y += my / md * sp; return; }                // בנימין עובר דרך הכול, בקו ישר, כמו טיל
+    if (e.hopT > 0) {                                                                       // קפיצה מעל מכשול נמוך (ספסל, מכונית, עץ...): מתקדם בלי להיחסם בעצמים, עם קשת באוויר
+      e.hopT -= dt; e.lift = Math.sin(Math.PI * clamp(1 - e.hopT / 0.5, 0, 1)) * 0.34; moveBody(e, e.hdx * sp * 1.3, e.hdy * sp * 1.3, 0.24, true);
+      if (e.hopT <= 0) { if (blockedAt(e.x, e.y, 0.24, false)) e.hopT = 0.15; else e.lift = 0; }
+    } else {
+      const bx0 = e.x, by0 = e.y; moveBody(e, mx / md * sp, my / md * sp, 0.24);
+      if (Math.hypot(e.x - bx0, e.y - by0) < sp * 0.35) {                                    // תקוע: אם מה שחוסם הוא רק עצם נמוך, קופצים מעליו
+        e.stuckT = (e.stuckT || 0) + dt;
+        if (e.stuckT > 0.2 && !blockedAt(e.x + mx / md * 0.5, e.y + my / md * 0.5, 0.24, true)) { e.stuckT = 0; e.hopT = 0.5; e.hdx = mx / md; e.hdy = my / md; }
+      } else e.stuckT = 0;
+    }
     enemies.forEach(function (o) { if (o === e || o.state === 'die' || o.state === 'dead') return; const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy); if (od < 0.4 && od > 0.001) moveBody(e, ox / od * dt * 0.8, oy / od * dt * 0.8, 0.24); });
   }
 
@@ -922,7 +948,7 @@
     });
   }
   function update(dt) {
-    if (S.dead) { S.deathT -= dt; if (S.deathT <= 0) { showDeath(); return; } }
+    if (S.dead) { S.deathT -= dt; S.deadFor = (S.deadFor || 0) + dt; P.z += (-0.36 - P.z) * Math.min(1, dt * 4); if (S.deathT <= 0) { showDeath(); return; } }
     S.time += S.dead ? 0 : dt; updateKitchen(dt); updateBalls(dt);
     if (Math.random() < 0.02) kf = 0.4 + Math.random() * 0.3; else kf = Math.min(1, kf + dt * 3);                           // מהבהוב הפלורסנט במטבח
     if (msgT > 0) { msgT -= dt; if (msgT <= 0) msgEl.classList.remove('on'); }
@@ -933,8 +959,9 @@
     if (!S.dead && P.seq < 0 && P.swap <= 0 && !P.pend && !hasAmmoFor(P.cur)) { say('noammo', true, 3.2); autoSwitch(); }
     if (P.seq >= 0) { P.seqT -= dt; P.flashT += dt; while (P.seq >= 0 && P.seqT <= 0) { P.seq++; if (P.seq >= w.seq.length) P.seq = -1; else P.seqT += w.seq[P.seq][1] * TIC; } }
     if (!S.dead) {
-      if (keys.Space && P.z <= 0 && P.vz <= 0) { P.vz = 3.3; P.hop = P.landT > 0 ? Math.min(1.4, P.hop + 0.08) : 1; }                       // קפיצה (רווח). קפיצה מיד כשנוחתים מאיצה קצת (bunny hop)
-      if (P.z > 0 || P.vz > 0) { P.vz -= 14 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; P.landT = 0.14; } }
+      P.dip = Math.max(0, (P.dip || 0) - dt * 0.5);                                         // נחיתה: העין צוללת רגע ואז חוזרת
+      if (keys.Space && P.z <= 0 && P.vz <= 0) { P.vz = 2.8; P.hop = P.landT > 0 ? Math.min(1.4, P.hop + 0.08) : 1; sfx('jump', 0.25); }                       // קפיצה (רווח). קפיצה מיד כשנוחתים מאיצה קצת (bunny hop)
+      if (P.z > 0 || P.vz > 0) { P.vz -= 14 * dt; P.z += P.vz * dt; if (P.z <= 0) { P.z = 0; P.vz = 0; P.landT = 0.14; P.dip = 0.07; sfx('thump', 0.3); } }
       else { P.landT = Math.max(0, P.landT - dt); if (P.landT <= 0) P.hop = Math.max(1, P.hop - 0.6 * dt); }
       const run = keys.ShiftLeft || keys.ShiftRight ? 1.6 : 1, sp = 3.2 * run * dt * P.hop;
       let fx = 0, fy = 0;
@@ -976,7 +1003,7 @@
   const lightAt = function (d, boost, base) { return clamp(Math.round(clamp(base * (1.05 - d * 0.06), 0.08, 1.15) * 16) / 16 + boost, 0.08, 1); };      // תאורה יורדת עם המרחק, בשלבים כמו בדום
 
   function render3D() {
-    const dirX = Math.cos(P.a), dirY = Math.sin(P.a), plX = -Math.sin(P.a) * PLANE, plY = Math.cos(P.a) * PLANE, boost = lightFlash * 1.3, eye = EYE + P.z, air = P.z > 0.001;
+    const dirX = Math.cos(P.a), dirY = Math.sin(P.a), plX = -Math.sin(P.a) * PLANE, plY = Math.cos(P.a) * PLANE, boost = lightFlash * 1.3, eye = EYE + P.z - (P.dip || 0), air = Math.abs(P.z - (P.dip || 0)) > 0.001;
     for (let x = 0; x < W; x++) colAng[x] = Math.atan2(dirY + plY * camXs[x], dirX + plX * camXs[x]);
     // רצפה ותקרה (ובחוץ: שמיים קבועים)
     for (let y = HORIZON; y < VH; y++) {
@@ -1026,7 +1053,7 @@
       const sp = e.type.spr; let s;
       if (e.state === 'die') s = sp.die[Math.min(3, Math.floor(e.t / 0.2))]; else if (e.state === 'dead') s = sp.die[3];
       else if (e.state === 'pain') s = sp.pain; else if (e.state === 'attack') s = sp.attack[Math.floor(e.anim) & 1]; else s = sp.walk[Math.floor(e.anim) & 3];
-      items.push({ x: e.x, y: e.y, spr: s, h: e.type.h * (e.hm || 1), dim: e.state === 'dead' || (e.state === 'die' && e.t > 0.6) ? 0.8 : 1 });
+      items.push({ x: e.x, y: e.y, spr: s, lift: e.lift || 0, h: e.type.h * (e.hm || 1), dim: e.state === 'dead' || (e.state === 'die' && e.t > 0.6) ? 0.8 : 1 });
     });
     particles.forEach(function (p) { items.push({ x: p.x, y: p.y, dot: p.c, h: p.sz || 0.03, lift: p.z }); });
     S.balls.forEach(function (b) { items.push({ x: b.x, y: b.y, spr: SPR.ball, h: 0.1, lift: Math.max(0, b.z - 0.05) }); });
@@ -1133,6 +1160,7 @@
 
   /* הנשק בגוף ראשון בדיוק כמו בדום: המיקום לפי ההיסטים של הציור (x = 1 − left, y = 15.5 − top), נדנוד הליכה, הבזק מעל, והעלאה בהחלפת נשק */
   function drawWeapon() {
+    if (S.dead) return;
     const w = WEAPONS[P.cur]; let name = P.seq >= 0 ? w.seq[P.seq][0] : w.ready; if (w.alt) name = w.alt[P.alt];
     const cw = CW[name], m = SPRM[name], im = IMG[name]; if (!cw && (!m || !im)) return;
     const bx = Math.cos(P.bob * 0.5) * 7 * P.moving, by = Math.abs(Math.sin(P.bob * 0.5)) * 7 * P.moving, raise = P.swap > 0 ? (P.swap / 0.25) * 110 : 0;
@@ -1140,7 +1168,7 @@
     ctx.filter = 'brightness(' + (0.55 + 0.45 * Math.min(1, cellLight(Math.floor(P.x), Math.floor(P.y)) + lightFlash * 2)).toFixed(2) + ')';     // הנשק מוחשך באזורים חשוכים
     if (cw) ctx.drawImage(cw.c, Math.round(cw.x + bx), Math.round(cw.y + by + raise)); else ctx.drawImage(im, Math.round(1 - m.left + bx), Math.round(15.5 - m.top + by + raise));
     ctx.filter = 'none';
-    if (cw && w.cwFlash && P.seq >= 0 && P.flashT < 3 * TIC && cw.muzzle) { const mx = Math.round(cw.muzzle.x + bx), my = Math.round(cw.muzzle.y + by + raise); ctx.fillStyle = '#ffd040'; ctx.fillRect(mx - 7, my - 1, 15, 3); ctx.fillRect(mx - 1, my - 7, 3, 15); ctx.fillStyle = '#fff6b0'; ctx.fillRect(mx - 3, my - 3, 7, 7); ctx.fillStyle = '#ffffff'; ctx.fillRect(mx - 1, my - 1, 3, 3); }
+    if (cw && cw.cx !== undefined && w.cwFlash && P.seq >= 0 && P.flashT < 3 * TIC && SPRM.CHGFA0 && IMG.CHGFA0) { const fm = SPRM.CHGFA0; ctx.drawImage(IMG.CHGFA0, Math.round(cw.cx - fm.w / 2 + bx), Math.round(cw.top - fm.h * 0.55 + by + raise)); }
     if (P.seq >= 0 && w.flash) {                                                           // הבזק: ציור נפרד, תמיד בהיר
       let t = P.flashT / TIC, fn = null;
       if (w.altFlash) { if (t < 5) fn = w.altFlash[P.alt]; } else for (let i = 0; i < w.flash.length; i++) { if (t < w.flash[i][1]) { fn = w.flash[i][0]; break; } t -= w.flash[i][1]; }
@@ -1152,6 +1180,7 @@
     render3D(); ctx.putImageData(frame, 0, 0);
     drawWeapon();
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, VH); ctx.clip();
+    if (S.dead) { ctx.fillStyle = 'rgba(150,0,0,' + Math.min(0.6, (S.deadFor || 0) * 0.8).toFixed(3) + ')'; ctx.fillRect(0, 0, W, VH); }
     if (flashRed > 0) { ctx.fillStyle = 'rgba(200,0,0,' + Math.min(0.5, flashRed * 1.4) + ')'; ctx.fillRect(0, 0, W, VH); }
     if (flashYel > 0) { ctx.fillStyle = 'rgba(230,200,60,' + flashYel * 0.7 + ')'; ctx.fillRect(0, 0, W, VH); }
     ctx.restore(); if (S.map) drawAutomap(); else { if (SET.minimap) drawMinimap(); drawGauges(); } drawHud();

@@ -12,7 +12,7 @@
   </style>
 </head>
 <body>
-  <h1>סקיצה: M16 מקוצר, סכין וכדור פלאפל קפוא (מסך 320×168 מוגדל פי 2)</h1>
+  <h1>סקיצה: סכין וכדור פלאפל קפוא ביד (מסך 320×168 מוגדל פי 2)</h1>
   <div class="grid" id="grid"></div>
   <script src="js/data.js"></script>
   <script src="js/art.js"></script>
@@ -20,7 +20,7 @@
   <script>
     function frozenBall(N) { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; return ART.tintSprite(ART.pixelFalafel('whole', N), u.falafel); }
     const F = DOOM_ART.build({ ball: frozenBall(44) }), grid = document.getElementById('grid');
-    const names = [['M16A', 'M16 במנוחה'], ['M16B', 'M16 אחרי ירי (רתע) + הבזק'], ['KNF0', 'סכין במנוחה'], ['KNF1', 'סכין: מושכים אחורה'], ['KNF2', 'סכין: דקירה'], ['KNF3', 'סכין: חוזרים'], ['BAL0', 'כדור קפוא ביד'], ['BAL1', 'כדור: מתכוננים'], ['BAL2', 'כדור: אחרי הזריקה']];
+    const names = [['KNF0', 'סכין במנוחה'], ['KNF1', 'סכין: מושכים אחורה'], ['KNF2', 'סכין: דקירה'], ['KNF3', 'סכין: חוזרים'], ['BAL0', 'כדור קפוא ביד'], ['BAL1', 'כדור: מתכוננים'], ['BAL2', 'כדור: אחרי הזריקה']];
     names.forEach(function (n) {
       const fr = F[n[0]], c = document.createElement('canvas'); c.width = 320; c.height = 168; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
       const gr = g.createLinearGradient(0, 0, 0, 168); gr.addColorStop(0, '#3a2a22'); gr.addColorStop(0.5, '#6a5a48'); gr.addColorStop(0.5, '#3c3028'); gr.addColorStop(1, '#241c16'); g.fillStyle = gr; g.fillRect(0, 0, 320, 168);
