@@ -223,6 +223,7 @@
   function upIconHTML(u) {
     if (upArtOk[u.id]) return '<img src="assets/upgrades/' + u.id + '.png" alt="" draggable="false">';
     if (typeIcon[u.id]) return '<img src="' + typeIcon[u.id] + '" alt="" draggable="false">';
+    if (u.skin) return iconHTML(BY_ID.kid);                       // תחפושת של מאור שקשורה לבניין: האיקון הרגיל של מאור מהחנות (assets/buildings/kid.png)
     return u.building ? iconHTML(BY_ID[u.building]) : '<span>' + (u.emoji || '🌶️') + '</span>';
   }
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
