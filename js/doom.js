@@ -1134,7 +1134,7 @@
     });
     pickups.forEach(function (p) {
       if (p.taken || !p.shown) return; const d = PICK[p.k], t = THING[d[0]], locked = p.wall && !HAS_SHOTGUN;
-      items.push({ x: p.x, y: p.y, spr: t || SPR[d[1]], h: t ? t.h / 128 * 1.7 : 0.2, bob: p.wall ? 0 : Math.sin(S.time * 3 + p.x) * 0.02, lift: p.wall ? 0.38 : 0, dim: locked ? 0.4 : 1 });
+      items.push({ x: p.x, y: p.y, spr: t || SPR[d[1]], h: t ? t.h / 128 * 1.7 : 0.2, bob: p.wall ? 0 : Math.sin(S.time * 3 + p.x) * 0.02, lift: p.wall ? 0.38 : 0, dim: locked ? 0.4 : 1, full: p.wall && !locked ? 1 : 0 });
     });
     enemies.forEach(function (e) {
       const sp = e.type.spr; let s;
