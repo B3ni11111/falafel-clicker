@@ -577,7 +577,7 @@ body.no-halo .stage::before { display: none; }
 .bld[data-id="tray"] .ico img { transform: scale(1.25); transform-origin: 50% 10%; }          /* בנק: הכותרת עם סימן השקל והעמודים */
 .bld[data-id="fryer"] .ico img { transform: scale(1.3); transform-origin: 50% 8%; }          /* סניף זכיין: השלט והסוכך */
 .bld[data-id="shawarma"] .ico img { transform: scale(1.3); transform-origin: 38% 35%; }      /* שווארמה: החרוט */
-.bld[data-id="ebike"] .ico img { transform: scale(1.3); transform-origin: 75% 40%; }         /* קורקינט: הכידון והגלגל הקדמי */
+.bld[data-id="ebike"] .ico img { transform: scale(1.3); transform-origin: 75% 0%; }         /* קורקינט: הכידון קודם כול (הקצה העליון נשאר במקום, ומה שנחתך הוא למטה) */
 /* עמדת תפילין: זום קל על הקופסה (הקצה העליון, עם השין, נשאר כמעט שלם) */
 .bld[data-id="former"] .ico img { transform: scale(1.15); transform-origin: 55% 25%; }
 /* כף פלאפל: זום על הראש של הכף, עם תערובת הפלאפל (בכף החדשה הראש בפינה השמאלית העליונה והידית יורדת באלכסון, אז הזום חזק יותר) */

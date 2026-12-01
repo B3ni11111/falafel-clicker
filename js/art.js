@@ -311,6 +311,7 @@ window.ART = (function () {
       const i = p * 4, o = rgb2hsl(d[i], d[i + 1], d[i + 2]), x = p % W2 - pad, y = Math.floor(p / W2) - pad, hv = pixHash(x, y);
       if (kind === 'tongs' && y < h * 0.5 && o[0] >= 12 && o[0] <= 50 && o[1] > 0.35 && o[2] > 0.05 && o[2] < 0.8) continue;       // הכדור שבקצה נשאר
       let col = mat.rainbow ? hsl2rgb((x * 9 + y * 7) % 360, 0.85, clamp(0.1 + o[2] * 0.72, 0.08, 0.92)) : rampAt(o[2]);
+      if (kind === 'person' && tier >= 6) col = col.map(function (v) { return v * 0.4; });                                       // מאור אחרי האנטי-חומר: כל הגוף כהה, והעיניים זוהרות (למטה)
       if (mat.blackLines && o[2] < 0.16) col = [0, 0, 0];                                                              // קווים שחורים
       if (mat.speck) { if (hv < mat.speck * 0.5) col = col.map(function (v) { return v * 0.72; }); else if (hv < mat.speck) col = col.map(function (v) { return Math.min(255, v * 1.18 + 8); }); }     // כתמי אבן
       if (mat.sparkle && o[2] > 0.6 && ((x * 7 + y * 13) % 11 === 0)) col = [255, 255, 255];                           // נצנוצים
@@ -319,8 +320,8 @@ window.ART = (function () {
       if (mat.bands && (x + y) % 9 < 2) col = col.map(function (v) { return Math.min(255, v * 1.22 + 10); });          // פסי חול
       d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2];
     }
-    if (kind === 'person' && tier === 5) {                                                                              // העיניים: כל פיקסל של לבן ושל אישון מוחלף בסגול בהיר (הרובריין), בלי גושים
-      [['sclera', [240, 215, 255]], ['pupil', [196, 140, 255]]].forEach(function (g) {
+    if (kind === 'person' && tier >= 5) {                                                                              // העיניים: כל פיקסל של לבן ושל אישון מוחלף בסגול בהיר (הרובריין), בלי גושים
+      [['sclera', tier === 5 ? [240, 215, 255] : mat.glow.map(function (v) { return Math.round(v + (255 - v) * 0.75); })], ['pupil', tier === 5 ? [196, 140, 255] : mat.glow]].forEach(function (g) {
         EYES.person[g[0]].forEach(function (q) { const i = ((q[1] + pad) * W2 + q[0] + pad) * 4; if (d[i + 3] > 8) { d[i] = g[1][0]; d[i + 1] = g[1][1]; d[i + 2] = g[1][2]; } });
       });
     }
@@ -339,7 +340,7 @@ window.ART = (function () {
   }
 
   /* ---------- הגרסאות הרגילות: אותו ציור בצבע אחר (k = 1 או 2; 0 הוא הציור עצמו) ----------
-     אגודל: גוון עור בהיר וכהה (המילוי הלבן בלבד). חתול: כתום, שחור (הפרווה האפורה והפסים בלבד; הלבן, הוורוד והצווארון נשארים). בנק: אבן חול, מרמור ירוק. קורקינט: הפרטים הצהובים באדום, בכחול.
+     כף: תערובת כתומה וצהובה. צ'יפסר: סל כחול ואדום. סניף זכיין: סוכך כחול וירוק. עמדת תפילין: הצהוב באדום ובכחול. אגודל: גוון עור בהיר וכהה (המילוי הלבן בלבד). חתול: כתום, שחור (הפרווה האפורה והפסים בלבד; הלבן, הוורוד והצווארון נשארים). בנק: אבן חול, מרמור ירוק. קורקינט: הפרטים הצהובים באדום, בכחול.
      מלקחיים ומאור: אין (נשארים באיקון הרגיל). מחזיר קנבס באותו גודל כמו התמונה המקורית. */
   const CAT_FUR = [
     [[0.25, [120, 60, 20]], [0.42, [176, 92, 32]], [0.69, [236, 152, 72]], [0.82, [246, 196, 128]]],
@@ -361,7 +362,7 @@ window.ART = (function () {
   function colorwaySprite(src, kind, k) {
     const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.drawImage(src, 0, 0);
-    if (!k || (kind !== 'cat' && kind !== 'bank' && kind !== 'scooter' && kind !== 'thumb')) return cv;
+    if (!k || ['cat', 'bank', 'scooter', 'thumb', 'scoop', 'chipser', 'franchise', 'station'].indexOf(kind) < 0) return cv;
     const img = c.getImageData(0, 0, w, h), d = img.data;
     for (let p = 0; p < w * h; p++) {
       const i = p * 4; if (d[i + 3] < 8) continue;
@@ -369,7 +370,10 @@ window.ART = (function () {
       if (kind === 'cat') { if (o[1] < 0.1 && o[2] > 0.25 && o[2] < 0.82) col = pieceRamp(CAT_FUR[k - 1], o[2]); }
       else if (kind === 'bank') { if (o[2] > 0.06) col = pieceRamp(BANK_TINT[k - 1], o[2]); }
       else if (kind === 'thumb') { if (o[2] > 0.3) col = pieceRamp(THUMB_SKIN[k - 1], o[2]); }                      // האגודל: הלבן הופך לגוון עור, הקו השחור נשאר
-      else if (o[0] >= 35 && o[0] <= 75 && o[1] > 0.25) col = hsl2rgb(k === 1 ? 2 : 214, Math.max(o[1], 0.6), o[2]);
+      else if (kind === 'scooter' || kind === 'station') { if (o[0] >= 35 && o[0] <= 75 && o[1] > 0.25) col = hsl2rgb(k === 1 ? 2 : 214, Math.max(o[1], 0.6), o[2]); }        // הפרטים הצהובים באדום או בכחול
+      else if (kind === 'franchise') { if ((o[0] < 22 || o[0] > 338) && o[1] > 0.4) col = hsl2rgb(k === 1 ? 214 : 130, Math.max(o[1], 0.6), o[2]); }                  // הסוכך והשלט האדומים בכחול או בירוק
+      else if (kind === 'scoop') { if (o[0] >= 60 && o[0] <= 170 && o[1] > 0.2) col = hsl2rgb(k === 1 ? 24 : 52, Math.max(o[1], 0.55), o[2]); }                          // תערובת הפלאפל בכתום או בצהוב
+      else if (kind === 'chipser') { if (o[2] > 0.12 && o[2] < 0.93) col = hsl2rgb(k === 1 ? 210 : 2, Math.max(o[1], 0.4), o[2]); }                                       // הסל בכחול או באדום
       if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
     }
     c.putImageData(img, 0, 0);

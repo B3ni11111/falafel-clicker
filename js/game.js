@@ -814,7 +814,7 @@
   /* שדרוגי בניין עם איקונים בחומרים (מלקחיים, מאור, בנק, קורקינט) והחתולים: אותו סדר בכולם (ראו MATERIALS ב-art.js ו-MATERIAL_NAMES ב-data.js).
      שלוש גרסאות רגילות (u.plain 0 עד 2: הציור ושני צבעים שלו, ART.colorwaySprite), ואז חומר אחד לדרגה (u.mat 1 עד 12, ART.tierSprite).
      חתולים: 1 הציור עצמו (assets/upgrades/cat_1.png), 2 ו-3 צבעים רגילים, 4 עד 15 חומרים. קובץ assets/upgrades/<id>.png שקיים מחליף את הציור שנוצר. */
-  const bldImg = {}, TIER_ART = { tongs: 'tongs', kid: 'person', tray: 'bank', ebike: 'scooter' };
+  const bldImg = {}, TIER_ART = { scoop: 'scoop', tongs: 'tongs', kid: 'person', chipser: 'chipser', fryer: 'franchise', tray: 'bank', former: 'station', ebike: 'scooter' };
   let catImg = null, thumbImg = null;
   function buildTierArt() {
     G.UPGRADES.forEach(function (u) {
