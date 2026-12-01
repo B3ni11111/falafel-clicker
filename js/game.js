@@ -2238,7 +2238,7 @@
     if (!marketBuilt || marketEl._key !== key) {
       marketEl._key = key; marketBuilt = true;
       const btn = function (a, t, title) { return '<button type="button" data-a="' + a + '"' + (title ? ' title="' + title + '"' : '') + '>' + t + '</button>'; };
-      marketEl.innerHTML = '<div class="mk-head"><div class="mk-title"><b>SN פיתה</b><span>בורסת הפלאפל</span></div></div><div class="mk-info"></div>' +
+      marketEl.innerHTML = '<div class="mk-head"><div class="mk-title"><b>S &amp; PITA</b><span>בורסת הפלאפל</span></div></div><div class="mk-info"></div>' +
         '<div class="mk-list">' + list.map(function (sd) {
           return '<div class="stk" data-b="' + sd.b + '"><div class="stk-h"><span class="stk-ico">' + iconHTML(BY_ID[sd.b]) + '</span><b class="stk-sym">' + sd.sym + '</b><span class="stk-delta"></span></div>' +
             '<div class="stk-v">שווי: <b class="stk-p"></b></div><div class="stk-s">מניות: <b class="stk-own"></b></div>' +
