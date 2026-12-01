@@ -38,9 +38,9 @@
 
   /* ---------- זומבים ---------- */
   const ENEMY_TYPES = {
-    walker: { hp: 30, speed: 1.1, dmg: 9, h: 0.62, pal: { skin: [118, 158, 92], shirt: [226, 226, 214], pants: [40, 42, 56], blood: [150, 20, 20] }, score: 10 },
-    runner: { hp: 18, speed: 2.2, dmg: 6, h: 0.58, pal: { skin: [150, 170, 96], shirt: [176, 40, 36], pants: [46, 40, 36], blood: [120, 10, 10] }, score: 15 },
-    tank: { hp: 130, speed: 0.75, dmg: 20, h: 0.82, pal: { skin: [84, 120, 78], shirt: [60, 70, 90], pants: [30, 30, 36], blood: [110, 18, 18] }, score: 40 },
+    walker: { kind: 'waiter', hp: 30, speed: 1.1, dmg: 9, h: 0.68, skin: [118, 158, 92], shirt: [232, 232, 222], pants: [34, 34, 44], blood: [150, 20, 20], hair: [30, 24, 20], score: 10 },       // מלצר
+    runner: { kind: 'runner', hp: 18, speed: 2.2, dmg: 6, h: 0.64, skin: [150, 172, 98], shirt: [190, 44, 40], pants: [40, 38, 44], blood: [120, 10, 10], score: 15 },                              // שליח
+    tank: { kind: 'chef', hp: 130, speed: 0.75, dmg: 20, h: 0.92, skin: [88, 126, 80], shirt: [238, 238, 232], pants: [36, 36, 42], blood: [110, 18, 18], score: 40 },                              // שף
   };
 
   /* ---------- המפה: מסעדה במרכז, רחוב מסביב. # ו-B לבנים, G חלון, T אריחים (שירותים), K נירוסטה (מטבח), o שולחן, . ריק ---------- */
@@ -153,40 +153,73 @@
   const SKY = texture(function (x, y) { return hash(x, y, 9) > 0.992 ? [240, 240, 255] : [12 + y * 0.1, 14 + y * 0.1, 36]; });
 
   /* ---------- ציורים של זומבים, חפצים ונשקים (זמניים) ---------- */
-  function zombieFrame(pal, o) {                                                          // o: phase 0/1, attack, hurt, die 0..3
-    const c = canvasOf(32, 48), g = c.getContext('2d'), hurt = o.hurt;
-    const sk = hurt ? [255, 255, 255] : pal.skin, sh = hurt ? [255, 255, 255] : pal.shirt, pa = hurt ? [230, 230, 230] : pal.pants, bl = pal.blood;
-    if (o.die === 3) {                                                                    // גופה על הרצפה
-      rc(g, pa, 3, 40, 10, 6); rc(g, sh, 13, 38, 11, 8); rc(g, sk, 24, 38, 7, 7); rc(g, bl, 8, 44, 18, 3); rc(g, bl, 16, 41, 4, 3);
-      return outline(c, [20, 14, 14]);
-    }
-    if (o.die === 2) {                                                                    // כורע
-      rc(g, pa, 10, 38, 5, 8); rc(g, pa, 17, 38, 5, 8); rc(g, sh, 8, 24, 16, 15); rc(g, sk, 11, 14, 10, 10); rc(g, bl, 11, 28, 8, 5);
-      rc(g, sk, 5, 28, 4, 8); rc(g, sk, 23, 28, 4, 8);
-      return outline(c, [20, 14, 14]);
-    }
-    const lean = o.die === 1 ? 3 : 0, dy = o.die === 1 ? 4 : 0;
-    const lp = o.phase ? 3 : 0;
-    rc(g, pa, 11 + lean, 32 + dy + lp, 5, 14 - dy - lp); rc(g, pa, 17 + lean, 32 + dy + (3 - lp), 5, 14 - dy - (3 - lp));   // רגליים
-    rc(g, sh, 9 + lean, 16 + dy, 14, 17);                                                  // גוף
-    rc(g, bl, 11 + lean, 22 + dy, 5, 6); rc(g, bl, 18 + lean, 27 + dy, 4, 3);              // כתמי דם
-    if (o.attack || o.die === 1) { rc(g, sk, 3 + lean, 14 + dy, 5, 11); rc(g, sk, 24 + lean, 14 + dy, 5, 11); rc(g, sk, 2 + lean, 12 + dy, 6, 4); rc(g, sk, 24 + lean, 12 + dy, 6, 4); }
-    else { rc(g, sk, 4 + lean, 17 + dy, 5, 14); rc(g, sk, 23 + lean, 17 + dy, 5, 14); }  // ידיים
-    rc(g, sk, 11 + lean, 4 + dy, 11, 12);                                                  // ראש
-    rc(g, [30, 24, 20], 11 + lean, 4 + dy, 11, 3);                                         // שיער
-    rc(g, hurt ? [200, 0, 0] : [210, 24, 16], 13 + lean, 9 + dy, 2, 2); rc(g, hurt ? [200, 0, 0] : [210, 24, 16], 18 + lean, 9 + dy, 2, 2);   // עיניים
-    rc(g, [50, 10, 10], 14 + lean, 13 + dy, 6, 2);                                         // פה
-    return outline(c, [20, 14, 14]);
+  /* זומבים: מלצר, שליח ושף. ציור זמני בקוד (40×60), עם הצללה ושלבי תנועה כמו בדום: הליכה 4 שלבים, תקיפה 2, כאב 1, נפילה 4.
+     כל סוג מוגדר ב-ENEMY_TYPES (kind קובע את הבגדים והאביזרים). בני יחליף בציורים משלו. */
+  const mulC = function (c, k) { return [clamp(c[0] * k | 0, 0, 255), clamp(c[1] * k | 0, 0, 255), clamp(c[2] * k | 0, 0, 255)]; };
+  function limb(g, x0, y0, x1, y1, w, col) {                                              // גפה עבה: ריבועים לאורך קו
+    const n = Math.max(1, Math.round(Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0))));
+    for (let i = 0; i <= n; i++) { const t = i / n; rc(g, col, Math.round(x0 + (x1 - x0) * t - w / 2), Math.round(y0 + (y1 - y0) * t), w, w); }
   }
-  function zombieSprites(pal) {
+  function drawZ(spec, pose) {
+    const c = canvasOf(40, 60), g = c.getContext('2d'), hurt = !!pose.hurt, F = function (col) { return hurt ? [255, 255, 255] : col; };
+    const skin = F(spec.skin), skinD = hurt ? [215, 215, 215] : mulC(spec.skin, 0.7), skinL = F(mulC(spec.skin, 1.2)), shirt = F(spec.shirt), shirtD = hurt ? [215, 215, 215] : mulC(spec.shirt, 0.72);
+    const pants = hurt ? [225, 225, 225] : spec.pants, pantsD = hurt ? [190, 190, 190] : mulC(spec.pants, 0.65), blood = spec.blood, dark = [24, 16, 16];
+    const out = function () { return dataOf(outline(c, [18, 12, 12])); };
+    if (pose.die === 3) {                                                                  // גופה שטוחה
+      rc(g, pants, 1, 53, 11, 6); rc(g, pantsD, 1, 57, 11, 2); rc(g, shirt, 12, 51, 17, 8); rc(g, shirtD, 12, 57, 17, 2); rc(g, skin, 29, 52, 9, 7); rc(g, skinD, 29, 57, 9, 2);
+      rc(g, blood, 8, 57, 24, 3); rc(g, blood, 14, 54, 5, 3); rc(g, spec.hair || dark, 33, 52, 5, 3);
+      return out();
+    }
+    if (pose.die === 2) {                                                                  // נופל לאחור
+      rc(g, pants, 2, 46, 11, 6); rc(g, pantsD, 2, 50, 11, 2); rc(g, shirt, 12, 42, 16, 12); rc(g, shirtD, 12, 52, 16, 2); rc(g, skin, 27, 40, 10, 11); rc(g, skinD, 27, 48, 10, 3);
+      rc(g, skin, 20, 34, 4, 9); rc(g, blood, 16, 46, 6, 5); rc(g, blood, 8, 54, 22, 3); rc(g, dark, 31, 43, 2, 2);
+      return out();
+    }
+    const bob = pose.by || 0, lean = pose.lean || 0, lift = pose.lift || [0, 0], hx = pose.hx || 0, hy = pose.hy || 0, legsShort = pose.die === 1 ? 7 : 0;
+    // תיק של השליח מאחורי הגוף
+    if (spec.kind === 'runner') { rc(g, hurt ? [255, 255, 255] : [226, 120, 30], 24 + lean, 21 + bob, 12, 13); rc(g, hurt ? [215, 215, 215] : [160, 80, 20], 24 + lean, 31 + bob, 12, 3); }
+    // רגליים
+    [[14, lift[0]], [21, lift[1]]].forEach(function (L) {
+      const top = 41 + bob + legsShort, bot = 59 - L[1], h = Math.max(3, bot - top);
+      rc(g, pants, L[0], top, 6, h); rc(g, pantsD, L[0] + 4, top, 2, h); rc(g, hurt ? [210, 210, 210] : [28, 22, 22], L[0] - 1, bot - 3, 8, 3);
+    });
+    // גוף
+    const ty = 22 + bob + (pose.die === 1 ? 7 : 0);
+    rc(g, shirt, 12 + lean, ty, 16, 20); rc(g, shirtD, 25 + lean, ty, 3, 20); rc(g, shirtD, 12 + lean, ty + 17, 16, 3);
+    if (spec.kind === 'waiter') {                                                          // אפודה שחורה ועניבת פפיון
+      rc(g, hurt ? [200, 200, 200] : [30, 30, 36], 12 + lean, ty + 2, 5, 16); rc(g, hurt ? [200, 200, 200] : [30, 30, 36], 23 + lean, ty + 2, 5, 16);
+      rc(g, hurt ? [220, 220, 220] : [190, 30, 30], 17 + lean, ty + 1, 6, 3); rc(g, dark, 19 + lean, ty + 1, 2, 3);
+    } else if (spec.kind === 'chef') {                                                     // מעיל שף כפול כפתורים וסינר
+      rc(g, hurt ? [220, 220, 220] : [196, 170, 126], 14 + lean, ty + 10, 12, 10); rc(g, blood, 16 + lean, ty + 13, 6, 4); rc(g, dark, 19 + lean, ty + 2, 2, 2); rc(g, dark, 19 + lean, ty + 6, 2, 2);
+    } else { rc(g, hurt ? [220, 220, 220] : [235, 200, 40], 12 + lean, ty + 12, 16, 2); rc(g, shirtD, 19 + lean, ty, 2, 12); }   // שליח: פס זוהר וריצ'רץ'
+    rc(g, blood, 14 + lean, ty + 6, 4, 6); rc(g, blood, 22 + lean, ty + 12, 3, 4);
+    // ידיים
+    const aL = pose.armL || [8, 44], aR = pose.armR || [32, 44];
+    limb(g, 10 + lean, ty + 3, aL[0] + lean, aL[1] + bob, 4, spec.kind === 'chef' || spec.kind === 'runner' ? shirt : skin); rc(g, skin, aL[0] - 2 + lean, aL[1] + bob - 1, 5, 5);
+    limb(g, 30 + lean, ty + 3, aR[0] + lean, aR[1] + bob, 4, spec.kind === 'chef' || spec.kind === 'runner' ? shirt : skin); rc(g, skin, aR[0] - 2 + lean, aR[1] + bob - 1, 5, 5);
+    if (spec.kind === 'chef' && pose.cleaver) { rc(g, hurt ? [230, 230, 230] : [190, 196, 204], aR[0] - 1 + lean, aR[1] + bob - 12, 4, 11); rc(g, [80, 52, 30], aR[0] + lean, aR[1] + bob + 3, 3, 5); }
+    // ראש
+    const hxx = 14 + lean + hx, hyy = 8 + bob + hy + (pose.die === 1 ? 8 : 0);
+    rc(g, skin, hxx, hyy, 12, 13); rc(g, skinD, hxx + 9, hyy, 3, 13); rc(g, skinL, hxx + 1, hyy + 1, 5, 2); rc(g, skinD, hxx + 2, hyy + 10, 8, 3);
+    rc(g, dark, hxx + 2, hyy + 4, 3, 3); rc(g, dark, hxx + 7, hyy + 4, 3, 3);              // ארובות עיניים
+    rc(g, hurt ? [200, 0, 0] : [255, 60, 40], hxx + 3, hyy + 5, 2, 2); rc(g, hurt ? [200, 0, 0] : [255, 60, 40], hxx + 8, hyy + 5, 2, 2);   // עיניים זוהרות
+    if (pose.mouth) { rc(g, dark, hxx + 3, hyy + 9, 6, 4); rc(g, [230, 226, 200], hxx + 3, hyy + 9, 6, 1); rc(g, [230, 226, 200], hxx + 4, hyy + 12, 4, 1); } else rc(g, dark, hxx + 3, hyy + 10, 6, 1);
+    if (spec.kind === 'chef') { rc(g, hurt ? [255, 255, 255] : [244, 244, 240], hxx - 1, hyy - 9, 14, 10); rc(g, hurt ? [255, 255, 255] : [244, 244, 240], hxx + 1, hyy - 12, 10, 4); rc(g, hurt ? [215, 215, 215] : [200, 200, 196], hxx + 9, hyy - 9, 4, 10); rc(g, hurt ? [215, 215, 215] : [180, 180, 176], hxx - 1, hyy - 1, 14, 2); }
+    else if (spec.kind === 'runner') { rc(g, hurt ? [255, 255, 255] : [240, 200, 40], hxx - 1, hyy - 4, 14, 7); rc(g, hurt ? [215, 215, 215] : [190, 150, 20], hxx + 9, hyy - 4, 4, 7); rc(g, hurt ? [215, 215, 215] : [60, 60, 70], hxx - 1, hyy + 3, 14, 2); }
+    else { rc(g, hurt ? [200, 200, 200] : (spec.hair || [30, 24, 20]), hxx, hyy - 1, 12, 4); rc(g, hurt ? [200, 200, 200] : (spec.hair || [30, 24, 20]), hxx, hyy + 2, 2, 4); }
+    rc(g, blood, hxx + 2, hyy + 8, 2, 3); rc(g, blood, hxx + 9, hyy + 2, 2, 2);
+    return out();
+  }
+  function zombieSet(spec) {
+    const walkLift = [[0, 3], [2, 2], [3, 0], [2, 2]], armsW = [[[8, 46], [32, 40]], [[8, 44], [32, 44]], [[8, 40], [32, 46]], [[8, 44], [32, 44]]];
     return {
-      walk: [dataOf(zombieFrame(pal, { phase: 0 })), dataOf(zombieFrame(pal, { phase: 1 }))],
-      attack: [dataOf(zombieFrame(pal, { phase: 0, attack: true })), dataOf(zombieFrame(pal, { phase: 1, attack: true }))],
-      pain: dataOf(zombieFrame(pal, { phase: 0, hurt: true })),
-      die: [dataOf(zombieFrame(pal, { die: 1 })), dataOf(zombieFrame(pal, { die: 2 })), dataOf(zombieFrame(pal, { die: 3 }))],
+      walk: [0, 1, 2, 3].map(function (i) { return drawZ(spec, { lift: walkLift[i], by: i & 1, armL: armsW[i][0], armR: armsW[i][1], lean: 0, mouth: i === 1 }); }),
+      attack: [drawZ(spec, { lift: [0, 0], armL: [5, 16], armR: [35, 16], lean: 1, mouth: true, cleaver: true, hy: -1 }), drawZ(spec, { lift: [0, 0], by: 1, armL: [9, 30], armR: [31, 30], lean: -1, mouth: true, cleaver: false, hy: 2 })],
+      pain: drawZ(spec, { hurt: true, lift: [0, 0], armL: [4, 30], armR: [36, 30], lean: -2, hx: 1, hy: -1, mouth: true }),
+      die: [drawZ(spec, { die: 0, lift: [0, 2], armL: [3, 12], armR: [37, 12], lean: 3, hx: 3, hy: -1, by: 2, mouth: true }), drawZ(spec, { die: 1, lift: [0, 0], armL: [8, 48], armR: [32, 48], lean: 1, mouth: true }), drawZ(spec, { die: 2 }), drawZ(spec, { die: 3 })],
     };
   }
-  Object.keys(ENEMY_TYPES).forEach(function (k) { ENEMY_TYPES[k].spr = zombieSprites(ENEMY_TYPES[k].pal); });
+  Object.keys(ENEMY_TYPES).forEach(function (k) { ENEMY_TYPES[k].spr = zombieSet(ENEMY_TYPES[k]); });
 
   function boxSprite(w, h, draw) { const c = canvasOf(w, h); draw(c.getContext('2d')); return dataOf(outline(c, [20, 16, 12])); }
   const SPR = {
@@ -273,7 +306,7 @@
   for (let x = 0; x < W; x++) camXs[x] = 2 * x / W - 1;
 
   const faceImg = new Image(); faceImg.src = 'assets/buildings/kid.png';                    // הפנים בסרגל: מאור
-  let P, enemies, pickups, particles, S, flow, flowT, keys = {}, mouseDown = false, locked = false, msgT = 0, flashRed = 0, flashYel = 0, lightFlash = 0, lastLine = {};
+  let mouseNX = 0, mouseIn = false, P, enemies, pickups, particles, S, flow, flowT, keys = {}, mouseDown = false, locked = false, msgT = 0, flashRed = 0, flashYel = 0, lightFlash = 0, lastLine = {};
 
   function newGame() {
     P = { x: 14.5, y: 12.5, a: Math.PI / 2, hp: 100, armor: 0, ammo: { bull: 50, shel: 12 }, max: { bull: 200, shel: 50 }, owned: { 2: true, 3: true, 4: false }, cur: 3, fireT: 0, fireAnim: 0, bob: 0, moving: 0, lowSaid: false };
@@ -296,15 +329,40 @@
     lastLine[key] = now; msgEl.textContent = pick(arr); msgEl.classList.add('on'); msgT = 2.6;
   }
 
-  /* ---------- צלילים (WebAudio קטן, זמני) ---------- */
+  /* ---------- צלילים ----------
+     צלילים מסונתזים בקוד (זמניים), ואם קיים קובץ assets/doom/sfx/<שם>.ogg (או mp3 או wav) הוא מחליף את הסינתזה.
+     השמות: shot (אקדח), shotgun, rifle, hurt (מאור נפגע), pick (איסוף), groan (זומבי נוהם), kill (זומבי נופל), wave (גל חדש). */
+  const SFX_NAMES = ['shot', 'shotgun', 'rifle', 'hurt', 'pick', 'groan', 'kill', 'wave'], sfxBuf = {};
   let actx = null;
-  function sfx(kind) {
+  function initAudio() {
+    if (actx) return;
     try {
-      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
-      const t = actx.currentTime, o = actx.createOscillator(), g = actx.createGain(); o.connect(g); g.connect(actx.destination);
-      const set = { shot: [150, 60, 0.12, 'sawtooth', 0.18], shotgun: [110, 40, 0.22, 'sawtooth', 0.28], hurt: [200, 90, 0.18, 'square', 0.14], pick: [500, 900, 0.1, 'square', 0.09], zomb: [90, 50, 0.2, 'sawtooth', 0.1] }[kind];
-      o.type = set[3]; o.frequency.setValueAtTime(set[0], t); o.frequency.exponentialRampToValueAtTime(set[1], t + set[2]);
-      g.gain.setValueAtTime(set[4], t); g.gain.exponentialRampToValueAtTime(0.001, t + set[2]); o.start(t); o.stop(t + set[2]);
+      actx = new (window.AudioContext || window.webkitAudioContext)();
+      SFX_NAMES.forEach(function (n) {
+        (function tryExt(i) {
+          const ext = ['ogg', 'mp3', 'wav'][i]; if (!ext) return;
+          fetch('assets/doom/sfx/' + n + '.' + ext).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return actx.decodeAudioData(b); }).then(function (buf) { sfxBuf[n] = buf; }).catch(function () { tryExt(i + 1); });
+        })(0);
+      });
+    } catch (e) { actx = null; }
+  }
+  function noiseBuf(dur) { const n = (actx.sampleRate * dur) | 0, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
+  function sfx(kind) {
+    if (!actx) return;
+    try {
+      if (actx.state === 'suspended') actx.resume();
+      const t = actx.currentTime, out = actx.createGain(); out.gain.value = 0.5; out.connect(actx.destination);
+      if (sfxBuf[kind]) { const s = actx.createBufferSource(); s.buffer = sfxBuf[kind]; s.playbackRate.value = rand(0.95, 1.05); s.connect(out); s.start(t); return; }
+      const burst = function (dur, f0, f1, q, vol) { const s = actx.createBufferSource(); s.buffer = noiseBuf(dur); const f = actx.createBiquadFilter(); f.type = 'bandpass'; f.Q.value = q; f.frequency.setValueAtTime(f0, t); f.frequency.exponentialRampToValueAtTime(f1, t + dur); const g = actx.createGain(); g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + dur); s.connect(f); f.connect(g); g.connect(out); s.start(t); };
+      const tone = function (type, f0, f1, dur, vol, delay) { const d = delay || 0, o = actx.createOscillator(), g = actx.createGain(); o.type = type; o.frequency.setValueAtTime(f0, t + d); o.frequency.exponentialRampToValueAtTime(f1, t + d + dur); g.gain.setValueAtTime(vol, t + d); g.gain.exponentialRampToValueAtTime(0.001, t + d + dur); o.connect(g); g.connect(out); o.start(t + d); o.stop(t + d + dur + 0.02); };
+      if (kind === 'shot') { burst(0.14, 2400, 500, 0.7, 0.9); tone('sine', 140, 45, 0.16, 0.8); }
+      else if (kind === 'shotgun') { burst(0.32, 1800, 220, 0.5, 1.2); tone('sine', 100, 30, 0.3, 1.0); }
+      else if (kind === 'rifle') { burst(0.09, 3000, 800, 0.8, 0.8); tone('square', 180, 60, 0.07, 0.25); }
+      else if (kind === 'hurt') tone('sawtooth', 220, 70, 0.22, 0.35);
+      else if (kind === 'pick') { tone('square', 660, 660, 0.06, 0.12); tone('square', 990, 990, 0.1, 0.12, 0.06); }
+      else if (kind === 'groan') { tone('sawtooth', rand(70, 110), rand(45, 70), 0.7, 0.14); burst(0.5, 400, 150, 1, 0.08); }
+      else if (kind === 'kill') { burst(0.25, 700, 120, 0.8, 0.5); tone('sawtooth', 120, 40, 0.3, 0.3); }
+      else if (kind === 'wave') { tone('sawtooth', 110, 110, 0.5, 0.2); tone('sawtooth', 82, 82, 0.5, 0.2, 0.35); }
     } catch (e) { /* בלי אודיו */ }
   }
 
@@ -337,7 +395,7 @@
   function fire() {
     const w = WEAPONS[P.cur]; if (!w || P.fireT > 0 || S.dead) return;
     if (P.ammo[w.ammo] < 1) { P.fireT = 0.25; return; }
-    P.ammo[w.ammo]--; P.fireT = w.delay; P.fireAnim = Math.min(w.delay, 0.28); lightFlash = 0.22; sfx(P.cur === 3 ? 'shotgun' : 'shot');
+    P.ammo[w.ammo]--; P.fireT = w.delay; P.fireAnim = Math.min(w.delay, 0.28); lightFlash = 0.22; sfx(P.cur === 3 ? 'shotgun' : P.cur === 4 ? 'rifle' : 'shot');
     for (let i = 0; i < w.pellets; i++) {
       const a = P.a + (Math.random() - 0.5) * 2 * w.spread, dx = Math.cos(a), dy = Math.sin(a), wallD = castDist(P.x, P.y, dx, dy, 40);
       let best = null, bestT = wallD;
@@ -354,8 +412,12 @@
   }
   function hit(e, dmg, dx, dy) {
     e.hp -= dmg; e.pain = 0.18; e.state = 'pain';
-    for (let i = 0; i < 4; i++) particles.push({ x: e.x - dx * 0.2, y: e.y - dy * 0.2, z: rand(0.25, 0.5), t: 0.35, c: e.type.pal.blood, vx: rand(-1, 1), vy: rand(-1, 1) });
-    if (e.hp <= 0) { e.state = 'die'; e.t = 0; S.kills++; S.score += e.type.score; say('kill'); sfx('zomb'); }
+    moveBody(e, dx * Math.min(0.22, dmg * 0.012), dy * Math.min(0.22, dmg * 0.012), 0.24);                                  // דחיפה אחורה מהירי
+    for (let i = 0; i < 4; i++) particles.push({ x: e.x - dx * 0.2, y: e.y - dy * 0.2, z: rand(0.25, 0.5), t: 0.35, c: e.type.blood, vx: rand(-1, 1), vy: rand(-1, 1) });
+    if (e.hp <= 0) {
+      e.state = 'die'; e.t = 0; S.kills++; S.score += e.type.score; say('kill'); sfx('kill');
+      for (let i = 0; i < 10; i++) particles.push({ x: e.x, y: e.y, z: rand(0.2, 0.6), t: 0.55, c: e.type.blood, vx: rand(-1.6, 1.6) + dx, vy: rand(-1.6, 1.6) + dy });
+    }
   }
   function hurtPlayer(dmg) {
     if (S.dead) return;
@@ -367,7 +429,7 @@
   /* ---------- זומבים ---------- */
   function spawnEnemy(typeKey) {
     const sp = pick(SPAWNS), key = typeKey || (S.wave >= 4 && Math.random() < 0.15 ? 'tank' : S.wave >= 2 && Math.random() < 0.4 ? 'runner' : 'walker'), tp = ENEMY_TYPES[key];
-    enemies.push({ x: sp[0] + rand(-0.3, 0.3), y: sp[1] + rand(-0.3, 0.3), type: tp, key: key, hp: tp.hp * (1 + S.wave * 0.08), state: 'walk', t: 0, atkT: 0.4, pain: 0, anim: Math.random() * 2 });
+    enemies.push({ x: sp[0] + rand(-0.3, 0.3), y: sp[1] + rand(-0.3, 0.3), type: tp, key: key, hp: tp.hp * (1 + S.wave * 0.08), state: 'walk', t: 0, atkT: 0.4, pain: 0, anim: Math.random() * 4, spd: rand(0.85, 1.15), groan: rand(1, 5) });
   }
   function computeFlow() {                                                                 // מרחק (בתאים) מהשחקן לכל תא פנוי: כך הזומבים מוצאים דרך סביב קירות
     flow.fill(-1); const q = [], px = Math.floor(P.x), py = Math.floor(P.y); flow[py * MW + px] = 0; q.push(px, py);
@@ -378,7 +440,7 @@
   }
   function updateEnemy(e, dt) {
     e.anim += dt * (e.key === 'runner' ? 8 : 5);
-    if (e.state === 'die') { e.t += dt; if (e.t > 0.75) e.state = 'dead'; return; }
+    if (e.state === 'die') { e.t += dt; if (e.t > 0.8) e.state = 'dead'; return; }
     if (e.state === 'dead') return;
     if (e.pain > 0) { e.pain -= dt; if (e.pain <= 0) e.state = 'walk'; return; }
     const dx = P.x - e.x, dy = P.y - e.y, d = Math.hypot(dx, dy);
@@ -388,6 +450,7 @@
       return;
     }
     e.state = 'walk';
+    e.groan -= dt; if (e.groan <= 0 && d < 9) { sfx('groan'); e.groan = rand(3.5, 8); }
     let tx = P.x, ty = P.y;
     if (!lineClear(e.x, e.y, P.x, P.y)) {
       const cx = Math.floor(e.x), cy = Math.floor(e.y); let bd = flow[cy * MW + cx] < 0 ? 9999 : flow[cy * MW + cx], bx = cx, by = cy;
@@ -398,7 +461,7 @@
       }
       tx = bx + 0.5; ty = by + 0.5;
     }
-    const mx = tx - e.x, my = ty - e.y, md = Math.hypot(mx, my) || 1, sp = e.type.speed * dt;
+    const mx = tx - e.x, my = ty - e.y, md = Math.hypot(mx, my) || 1, sp = e.type.speed * e.spd * dt;
     moveBody(e, mx / md * sp, my / md * sp, 0.24);
     enemies.forEach(function (o) { if (o === e || o.state === 'die' || o.state === 'dead') return; const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy); if (od < 0.4 && od > 0.001) moveBody(e, ox / od * dt * 0.8, oy / od * dt * 0.8, 0.24); });
   }
@@ -419,6 +482,7 @@
       const fl = Math.hypot(fx, fy);
       if (fl > 0) { moveBody(P, fx / fl * sp, fy / fl * sp, 0.25); P.moving = Math.min(1, P.moving + dt * 6); P.bob += dt * 9 * run; } else P.moving = Math.max(0, P.moving - dt * 6);
       if (keys.ArrowLeft) P.a -= 2.4 * dt; if (keys.ArrowRight) P.a += 2.4 * dt;
+      if (!locked && mouseIn) { const m = Math.abs(mouseNX); if (m > 0.15) P.a += Math.sign(mouseNX) * Math.pow((m - 0.15) / 0.85, 1.4) * 2.8 * dt; }      // בלי נעילת עכבר: מזיזים את העכבר ימינה ושמאלה על המסך, וככל שרחוק מהמרכז מסתובבים מהר יותר
       if (mouseDown && WEAPONS[P.cur].auto) fire();
       pickups.forEach(function (p) {
         if (p.taken || Math.hypot(p.x - P.x, p.y - P.y) > 0.55) return;
@@ -435,7 +499,7 @@
     const alive = enemies.filter(function (e) { return e.state !== 'die' && e.state !== 'dead'; }).length;
     if (!S.dead) {
       if (S.toSpawn > 0) { S.spawnT -= dt; if (S.spawnT <= 0) { spawnEnemy(); S.toSpawn--; S.spawnT = Math.max(0.45, 1.7 - S.wave * 0.12); } }
-      else if (alive === 0) { S.brk -= dt; if (S.brk <= 0) { S.wave++; S.toSpawn = 3 + S.wave * 3; S.spawnT = 1.5; S.brk = 5; say('wave', true); } else if (S.wave > 0 && S.brk > 4.5) say('clear'); }
+      else if (alive === 0) { S.brk -= dt; if (S.brk <= 0) { S.wave++; S.toSpawn = 3 + S.wave * 3; S.spawnT = 1.5; S.brk = 5; say('wave', true); sfx('wave'); } else if (S.wave > 0 && S.brk > 4.5) say('clear'); }
     }
     flowT -= dt; if (flowT <= 0) { computeFlow(); flowT = 0.25; }
     enemies.forEach(function (e) { updateEnemy(e, dt); });
@@ -481,9 +545,9 @@
     pickups.forEach(function (p) { if (!p.taken) items.push({ x: p.x, y: p.y, spr: SPR[p.k], h: p.k === 'gun' ? 0.16 : 0.2, bob: Math.sin(S.time * 3 + p.x) * 0.02 }); });
     enemies.forEach(function (e) {
       const sp = e.type.spr; let s;
-      if (e.state === 'die') s = sp.die[Math.min(2, Math.floor(e.t / 0.25))]; else if (e.state === 'dead') s = sp.die[2];
-      else if (e.state === 'pain') s = sp.pain; else if (e.state === 'attack') s = sp.attack[Math.floor(e.anim) & 1]; else s = sp.walk[Math.floor(e.anim) & 1];
-      items.push({ x: e.x, y: e.y, spr: s, h: e.type.h, dead: e.state === 'dead' || (e.state === 'die' && e.t > 0.5) });
+      if (e.state === 'die') s = sp.die[Math.min(3, Math.floor(e.t / 0.2))]; else if (e.state === 'dead') s = sp.die[3];
+      else if (e.state === 'pain') s = sp.pain; else if (e.state === 'attack') s = sp.attack[Math.floor(e.anim) & 1]; else s = sp.walk[Math.floor(e.anim) & 3];
+      items.push({ x: e.x, y: e.y, spr: s, h: e.type.h, dead: e.state === 'dead' || (e.state === 'die' && e.t > 0.6) });
     });
     particles.forEach(function (p) { items.push({ x: p.x, y: p.y, dot: p.c, h: 0.03, lift: p.z, alpha: Math.min(1, p.t * 4) }); });
     items.forEach(function (it) { it.d = (it.x - P.x) * (it.x - P.x) + (it.y - P.y) * (it.y - P.y); });
@@ -560,11 +624,15 @@
   /* ---------- קלט ובקרה ---------- */
   const overlay = document.getElementById('overlay'), ovTitle = document.getElementById('ovTitle'), ovText = document.getElementById('ovText');
   function showOverlay(t, tx) { ovTitle.textContent = t; ovText.textContent = tx; overlay.classList.remove('hide'); S.paused = true; if (document.exitPointerLock) document.exitPointerLock(); }
-  function hideOverlay() { overlay.classList.add('hide'); S.paused = false; lastT = performance.now(); }
+  function hideOverlay() { overlay.classList.add('hide'); S.paused = false; lastT = performance.now(); initAudio(); }
   overlay.addEventListener('click', function () { if (S.dead) { newGame(); } hideOverlay(); canvas.requestPointerLock && canvas.requestPointerLock(); });
   canvas.addEventListener('click', function () { if (!S.paused && !locked && canvas.requestPointerLock) canvas.requestPointerLock(); });
   document.addEventListener('pointerlockchange', function () { locked = document.pointerLockElement === canvas; if (!locked && !S.dead && !S.paused) showOverlay('הפסקה', 'לחץ כדי להמשיך.'); });
   document.addEventListener('mousemove', function (e) { if (locked && !S.paused) P.a += e.movementX * 0.0026; });
+  canvas.addEventListener('mousemove', function (e) { const r = canvas.getBoundingClientRect(); mouseNX = ((e.clientX - r.left) / r.width) * 2 - 1; mouseIn = true; });
+  canvas.addEventListener('mouseleave', function () { mouseIn = false; });
+  function cycleWeapon(dir) { const order = [2, 3, 4].filter(function (n) { return P.owned[n]; }); let i = order.indexOf(P.cur); i = (i + dir + order.length) % order.length; P.cur = order[i]; }
+  canvas.addEventListener('wheel', function (e) { e.preventDefault(); if (!S.paused) cycleWeapon(e.deltaY > 0 ? 1 : -1); }, { passive: false });
   canvas.addEventListener('mousedown', function (e) { if (e.button === 0) { mouseDown = true; if (!S.paused) fire(); } });
   document.addEventListener('mouseup', function (e) { if (e.button === 0) mouseDown = false; });
   document.addEventListener('keydown', function (e) {
@@ -588,6 +656,23 @@
     const d = WEAPONS[slot].draw;
     [['', 0], ['_fire', 1]].forEach(function (v) { const im = new Image(); im.onload = function () { const c = canvasOf(im.naturalWidth, im.naturalHeight); c.getContext('2d').drawImage(im, 0, 0); WSPR[d][v[1]] = dataOf(c); }; im.src = 'assets/doom/weapon_' + slot + v[0] + '.png'; });
   });
+  /* גלריית הזומבים לבדיקה: doom.html?gallery מציגה את כל השלבים של כל סוג, עם הליכה מונפשת */
+  function startGallery() {
+    document.getElementById('stage').style.display = 'none';
+    const gc = canvasOf(560, 250); gc.style.cssText = 'position:fixed;inset:0;margin:auto;width:min(100vw,224vh);image-rendering:pixelated;background:#2a241c'; document.body.appendChild(gc);
+    const g = gc.getContext('2d'); g.imageSmoothingEnabled = false; const keys2 = Object.keys(ENEMY_TYPES);
+    (function gl(now) {
+      rc(g, [42, 36, 28], 0, 0, 560, 250);
+      keys2.forEach(function (k, r) {
+        const sp = ENEMY_TYPES[k].spr, y = 6 + r * 80; let x = 4;
+        text3(g, k + ' ' + ENEMY_TYPES[k].kind, 4, y, '#d8c89a');
+        g.drawImage(sp.walk[Math.floor(now / 160) & 3].canvas, x, y + 12); x += 50;
+        sp.walk.concat(sp.attack, [sp.pain], sp.die).forEach(function (s) { g.drawImage(s.canvas, x, y + 12); x += 42; });
+      });
+      requestAnimationFrame(gl);
+    })(0);
+  }
+  if (/[?&]gallery/.test(location.search)) { startGallery(); return; }
   newGame();
   window.DOOM = { get P() { return P; }, get S() { return S; }, get enemies() { return enemies; }, spawnEnemy: spawnEnemy, fire: fire, update: update, draw: draw, hideOverlay: hideOverlay, MAP_ROWS: MAP_ROWS };
   requestAnimationFrame(loop);
