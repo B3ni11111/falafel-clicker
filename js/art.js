@@ -339,7 +339,7 @@ window.ART = (function () {
   }
 
   /* ---------- הגרסאות הרגילות: אותו ציור בצבע אחר (k = 1 או 2; 0 הוא הציור עצמו) ----------
-     חתול: כתום, שחור (הפרווה האפורה והפסים בלבד; הלבן, הוורוד והצווארון נשארים). בנק: אבן חול, מרמור ירוק. קורקינט: הפרטים הצהובים באדום, בכחול.
+     אגודל: גוון עור בהיר וכהה (המילוי הלבן בלבד). חתול: כתום, שחור (הפרווה האפורה והפסים בלבד; הלבן, הוורוד והצווארון נשארים). בנק: אבן חול, מרמור ירוק. קורקינט: הפרטים הצהובים באדום, בכחול.
      מלקחיים ומאור: אין (נשארים באיקון הרגיל). מחזיר קנבס באותו גודל כמו התמונה המקורית. */
   const CAT_FUR = [
     [[0.25, [120, 60, 20]], [0.42, [176, 92, 32]], [0.69, [236, 152, 72]], [0.82, [246, 196, 128]]],
@@ -349,6 +349,10 @@ window.ART = (function () {
     [[0.06, [50, 36, 24]], [0.35, [130, 100, 70]], [0.6, [200, 170, 125]], [0.9, [250, 238, 214]]],
     [[0.06, [20, 44, 34]], [0.35, [80, 130, 100]], [0.6, [150, 200, 168]], [0.9, [236, 252, 242]]],
   ];
+  const THUMB_SKIN = [
+    [[0.06, [90, 50, 30]], [0.5, [200, 140, 100]], [0.8, [245, 200, 160]], [0.95, [255, 224, 192]]],
+    [[0.06, [40, 22, 12]], [0.5, [120, 70, 40]], [0.8, [165, 105, 65]], [0.95, [190, 130, 85]]],
+  ];
   function pieceRamp(pts, l) {
     if (l <= pts[0][0]) return pts[0][1];
     for (let i = 1; i < pts.length; i++) if (l <= pts[i][0]) { const a = pts[i - 1], b = pts[i], t = (l - a[0]) / (b[0] - a[0]); return [0, 1, 2].map(function (j) { return a[1][j] + (b[1][j] - a[1][j]) * t; }); }
@@ -357,13 +361,14 @@ window.ART = (function () {
   function colorwaySprite(src, kind, k) {
     const w = src.naturalWidth || src.width, h = src.naturalHeight || src.height;
     const cv = document.createElement('canvas'); cv.width = w; cv.height = h; const c = cv.getContext('2d'); c.drawImage(src, 0, 0);
-    if (!k || (kind !== 'cat' && kind !== 'bank' && kind !== 'scooter')) return cv;
+    if (!k || (kind !== 'cat' && kind !== 'bank' && kind !== 'scooter' && kind !== 'thumb')) return cv;
     const img = c.getImageData(0, 0, w, h), d = img.data;
     for (let p = 0; p < w * h; p++) {
       const i = p * 4; if (d[i + 3] < 8) continue;
       const o = rgb2hsl(d[i], d[i + 1], d[i + 2]); let col = null;
       if (kind === 'cat') { if (o[1] < 0.1 && o[2] > 0.25 && o[2] < 0.82) col = pieceRamp(CAT_FUR[k - 1], o[2]); }
       else if (kind === 'bank') { if (o[2] > 0.06) col = pieceRamp(BANK_TINT[k - 1], o[2]); }
+      else if (kind === 'thumb') { if (o[2] > 0.3) col = pieceRamp(THUMB_SKIN[k - 1], o[2]); }                      // האגודל: הלבן הופך לגוון עור, הקו השחור נשאר
       else if (o[0] >= 35 && o[0] <= 75 && o[1] > 0.25) col = hsl2rgb(k === 1 ? 2 : 214, Math.max(o[1], 0.6), o[2]);
       if (col) { d[i] = col[0]; d[i + 1] = col[1]; d[i + 2] = col[2]; }
     }

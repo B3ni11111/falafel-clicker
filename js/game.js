@@ -467,11 +467,18 @@
     const btn = e.target.closest('.row-gold');
     if (btn) { e.stopPropagation(); buyGold(btn.dataset.goldRow, btn); }
   });
-  // סדר הצגה של שדרוגים שנקנו: 0 סוגי פלאפל (לפי מחיר), 1 שדרוגי בניינים (לפי סדר הבניינים ואז הדרגה), 2 כל השאר (לפי מחיר)
+  // סדר הצגה של שדרוגים שנקנו, כל סוג ביחד ובסדר עולה: סוגי פלאפל, שדרוגי בניינים (לפי סדר הבניינים ואז הדרגה), הבגדים של מאור, אגודלים, קליק, תוספות (מנות), חתולים, מזל, אירועים, והשאר
   function ownedKey(u) {
     if (u.falafel) return [0, 0, u.cost];
+    if (u.skin) return [2, 0, u.cost];                                           // הבגדים של מאור
     if (u.building) return [1, G.BUILDINGS.indexOf(BY_ID[u.building]), u.tier];
-    return [2, 0, u.cost];
+    if (u.clickPct) return [3, 0, u.cost];                                       // אגודלים
+    if (u.click) return [4, 0, u.cost];                                          // שדרוגי קליק (עמבה, חריף, חמוצים)
+    if (u.ev) return [8, 0, u.cost];
+    if (u.cat) return [6, 0, u.cost];                                            // חתולים
+    if (u.global) return [5, 0, u.cost];                                         // תוספות: סלט, סחוג, צ'יפס, קולה...
+    if (u.gold) return [7, 0, u.cost];                                           // מזל
+    return [9, 0, u.cost];
   }
   function ownedOrder(a, b) {
     const x = ownedKey(UP_BY_ID[a]), y = ownedKey(UP_BY_ID[b]);
@@ -808,13 +815,15 @@
      שלוש גרסאות רגילות (u.plain 0 עד 2: הציור ושני צבעים שלו, ART.colorwaySprite), ואז חומר אחד לדרגה (u.mat 1 עד 12, ART.tierSprite).
      חתולים: 1 הציור עצמו (assets/upgrades/cat_1.png), 2 ו-3 צבעים רגילים, 4 עד 15 חומרים. קובץ assets/upgrades/<id>.png שקיים מחליף את הציור שנוצר. */
   const bldImg = {}, TIER_ART = { tongs: 'tongs', kid: 'person', tray: 'bank', ebike: 'scooter' };
-  let catImg = null;
+  let catImg = null, thumbImg = null;
   function buildTierArt() {
     G.UPGRADES.forEach(function (u) {
       try {
         if (u.building && TIER_ART[u.building] && bldImg[u.building]) {
           if (u.mat) typeIcon[u.id] = ART.tierSprite(bldImg[u.building], TIER_ART[u.building], u.mat).toDataURL();
           else if (u.plain) typeIcon[u.id] = ART.colorwaySprite(bldImg[u.building], TIER_ART[u.building], u.plain).toDataURL();
+        } else if (u.thumbN && thumbImg && !upArtOk[u.id]) {                    // אגודלים: כמו החתולים, 1 הציור עצמו, 2 ו-3 צבעי עור, 4 ואילך חומרים
+          typeIcon[u.id] = (u.thumbN <= 3 ? ART.colorwaySprite(thumbImg, 'thumb', u.thumbN - 1) : ART.tierSprite(thumbImg, 'thumb', u.thumbN - 3)).toDataURL();
         } else if (u.catN && catImg && !upArtOk[u.id]) {
           typeIcon[u.id] = (u.catN <= 3 ? ART.colorwaySprite(catImg, 'cat', u.catN - 1) : ART.tierSprite(catImg, 'cat', u.catN - 3)).toDataURL();
         }
@@ -857,7 +866,7 @@
     G.BUILDINGS.forEach(function (b) { probeRows(b, 1); });
     // שדרוגים
     G.UPGRADES.forEach(function (u) {
-      loadArt('assets/upgrades/' + u.id + '.png', function (img) { upArtOk[u.id] = true; if (u.id === 'cat_1') { catImg = img; buildTierArt(); } renderUpgrades(true); });
+      loadArt('assets/upgrades/' + u.id + '.png', function (img) { upArtOk[u.id] = true; if (u.id === 'cat_1') { catImg = img; buildTierArt(); } else if (u.id === 'thumb_1') { thumbImg = img; buildTierArt(); } renderUpgrades(true); });
     });
     // פלפל שיפקה לגשם: מהפלפל הירוק בציור של "חריף של סבתא"
     loadArt('assets/upgrades/harif.png', function (img) {

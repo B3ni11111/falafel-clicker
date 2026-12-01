@@ -177,19 +177,20 @@ window.GAME = (function () {
      השמות והאימוג'י זמניים (הבדיחות והציורים אצל בני). */
   const CLICK_PCT = 0.01;
   [
-    { id: 'thumb_1',  name: 'אגודל מפלסטיק',    emoji: '👆', cost: 5e4 },
-    { id: 'thumb_2',  name: 'אגודל מברזל',      emoji: '👆', cost: 5e6 },
-    { id: 'thumb_3',  name: 'אגודל מטיטניום',   emoji: '👆', cost: 5e8 },
-    { id: 'thumb_4',  name: 'אגודל מאדמנטיום',  emoji: '👆', cost: 5e10 },
-    { id: 'thumb_5',  name: 'אגודל מיהלום',     emoji: '👆', cost: 5e12 },
-    { id: 'thumb_6',  name: 'אגודל מאנטי-חומר', emoji: '👆', cost: 5e14 },
-    { id: 'thumb_7',  name: 'אגודל קוונטי',     emoji: '👆', cost: 5e16 },
-    { id: 'thumb_8',  name: 'אגודל קוסמי',      emoji: '👆', cost: 5e18 },
-    { id: 'thumb_9',  name: 'אגודל של זמן',     emoji: '👆', cost: 5e20 },
-    { id: 'thumb_10', name: 'אגודל אינסופי',    emoji: '👆', cost: 5e22 },
+    { id: 'thumb_1', thumbN: 1, cost: 5e4 },
+    { id: 'thumb_2', thumbN: 2, cost: 5e6 },
+    { id: 'thumb_3', thumbN: 3, cost: 5e8 },
+    { id: 'thumb_4', thumbN: 4, cost: 5e10 },
+    { id: 'thumb_5', thumbN: 5, cost: 5e12 },
+    { id: 'thumb_6', thumbN: 6, cost: 5e14 },
+    { id: 'thumb_7', thumbN: 7, cost: 5e16 },
+    { id: 'thumb_8', thumbN: 8, cost: 5e18 },
+    { id: 'thumb_9', thumbN: 9, cost: 5e20 },
+    { id: 'thumb_10', thumbN: 10, cost: 5e22 },
   ].forEach(function (u) {
     UPGRADES.push({
-      id: u.id, clickPct: CLICK_PCT, emoji: u.emoji, name: u.name, cost: u.cost,
+      id: u.id, clickPct: CLICK_PCT, thumbN: u.thumbN, emoji: '👆', cost: u.cost,
+      name: u.thumbN <= 3 ? ['אגודל לבן', 'אגודל בגוון עור', 'אגודל כהה'][u.thumbN - 1] : 'אגודל מ' + MATERIAL_NAMES[u.thumbN - 4],       // שמות זמניים. הסדר: שלוש גרסאות רגילות ואז חומרים, כמו בכל פריט (MATERIAL_NAMES)
       desc: 'כל קליק מוסיף ' + Math.round(CLICK_PCT * 100) + '% מהייצור שלך בשנייה.',
       unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });

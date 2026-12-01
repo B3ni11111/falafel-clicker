@@ -7,6 +7,8 @@
 //   --region x0,y0,x1,y1  only look inside this source rectangle (to leave out a watermark or caption)
 //   --tol n           colour distance counted as "the same colour" (default 40)
 //   --canvas n        centre the result in an n x n transparent canvas (error if it does not fit)
+//   --grid s,ox,oy    use this block size and offsets instead of fitting them
+//   --upscale n       repeat every cell n x n times (tiny sprites: an exact 2x for a 48 px icon)
 //   --info            print the grid and an ASCII map, write nothing
 //   --preview file    also write a 10x enlargement on grey, to compare with the original
 const fs = require('fs'), zlib = require('zlib'), path = require('path');
@@ -100,7 +102,8 @@ function refine(start, n, axis) {
   }
   return best;
 }
-const fx = refine(fit(ex, rw), rw, 'x'), fy = refine(fit(ey, rh), rh, 'y');
+let fx = refine(fit(ex, rw), rw, 'x'), fy = refine(fit(ey, rh), rh, 'y');
+if (opt('grid')) { const g = opt('grid').split(',').map(Number); fx = { s: g[0], o: g[1] }; fy = { s: g[0], o: g[2] }; }      // --grid size,offsetX,offsetY: skip the fit and use this grid (when noise or a cropped edge fools it)
 const cols = Math.floor((rw - fx.o) / fx.s + 0.02), rows = Math.floor((rh - fy.o) / fy.s + 0.02);
 console.log('block x', fx.s.toFixed(2), 'y', fy.s.toFixed(2), 'grid', cols + 'x' + rows);
 
@@ -154,15 +157,18 @@ if (args.includes('--info')) {
 }
 
 // 6. write
-const CW = canvasN || W, CH = canvasN || H;
-if (canvasN && (W > canvasN || H > canvasN)) { console.error('sprite ' + W + 'x' + H + ' does not fit the ' + canvasN + 'x' + canvasN + ' canvas'); process.exit(1); }
-const offX = Math.floor((CW - W) / 2), offY = canvasN ? Math.floor((CH - H + 1) / 2) : 0;
+const UP = Math.max(1, +(opt('upscale') || 1)), SW = W * UP, SH = H * UP;
+const CW = canvasN || SW, CH = canvasN || SH;
+if (canvasN && (SW > canvasN || SH > canvasN)) { console.error('sprite ' + SW + 'x' + SH + ' does not fit the ' + canvasN + 'x' + canvasN + ' canvas'); process.exit(1); }
+const offX = Math.floor((CW - SW) / 2), offY = canvasN ? Math.floor((CH - SH + 1) / 2) : 0;
 const out = Buffer.alloc(CW * CH * 4);
-for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (!isBg[r][c]) { const i = ((r - y0 + offY) * CW + (c - x0 + offX)) * 4, m = masters[idx[r][c]].c; out[i] = m[0]; out[i + 1] = m[1]; out[i + 2] = m[2]; out[i + 3] = 255; }
+for (let r = y0; r <= y1; r++) for (let c = x0; c <= x1; c++) if (!isBg[r][c]) { const m = masters[idx[r][c]].c; for (let dy = 0; dy < UP; dy++) for (let dx = 0; dx < UP; dx++) { const i = (((r - y0) * UP + dy + offY) * CW + (c - x0) * UP + dx + offX) * 4; out[i] = m[0]; out[i + 1] = m[1]; out[i + 2] = m[2]; out[i + 3] = 255; } }
 // --patch file.json: the changes the user asked for, as [[x, y, [r,g,b] or null], ...] in the sprite's own cell coordinates (null = transparent)
 if (opt('patch')) JSON.parse(fs.readFileSync(opt('patch'), 'utf8')).forEach(function (e) {
-  const i = ((e[1] + offY) * CW + (e[0] + offX)) * 4;
-  if (e[2]) { out[i] = e[2][0]; out[i + 1] = e[2][1]; out[i + 2] = e[2][2]; out[i + 3] = 255; } else { out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0; }
+  for (let dy = 0; dy < UP; dy++) for (let dx = 0; dx < UP; dx++) {
+    const i = ((e[1] * UP + dy + offY) * CW + e[0] * UP + dx + offX) * 4;
+    if (e[2]) { out[i] = e[2][0]; out[i + 1] = e[2][1]; out[i + 2] = e[2][2]; out[i + 3] = 255; } else { out[i] = out[i + 1] = out[i + 2] = out[i + 3] = 0; }
+  }
 });
 fs.mkdirSync(path.dirname(OUT), { recursive: true });
 fs.writeFileSync(OUT, encode(CW, CH, out));
