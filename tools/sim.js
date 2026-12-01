@@ -16,7 +16,7 @@
 'use strict';
 const path = require('path');
 global.window = {};
-require(path.join(__dirname, '..', 'js', 'data.js'));
+require(process.env.DATA || path.join(__dirname, '..', 'js', 'data.js'));      // DATA=path/to/other-data.js to try a different economy without touching the game
 const G = window.GAME;
 const BY_ID = {}; G.BUILDINGS.forEach(function (b) { BY_ID[b.id] = b; });
 // experiments without touching data.js:  COST_POW=2 node tools/sim.js casual 90
