@@ -376,12 +376,12 @@ window.GAME = (function () {
   });
 
   /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
-     לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. נקנית בפלאפל זהב בפיצוציה, נשארת לתמיד ונשארת גם אחרי לידה מחדש.
+     לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. זה שדרוג רגיל (בפלאפלים, בשורת השדרוגים), בדיוק כמו סוג סבתא:
+     נפתח כשיש 15 מהבניין הקשור ומאור אחד לפחות, ועולה פי 50 ממחיר הבסיס של הבניין. המראה של מאור בשורה צריך להשתנות לפי מה שקנית (ציור: אחרי אישור סקיצה).
      האפקט: מאור מייצר כפול, והבניין הקשור מקבל אחוז ייצור על כל N מאורים (N עולה בבניינים היקרים, כמו בסבתות).
-     נפתחת כשיש 15 מהבניין הקשור ומאור אחד לפחות. המחיר בפלאפל זהב עולה עם כל תחפושת שכבר קנית (SKIN_COST).
-     השמות והתיאורים זמניים (הבדיחות אצל בני), והציור של התחפושת על מאור בשורה ייבנה אחרי שתאשר סקיצה. */
+     (קודם חשבנו לקנות אותן בפלאפל זהב. ויתרנו: זה נשאר לדום, אם בכלל. התחפושות מתאפסות בכל לידה מחדש וחוזרות מהר.)
+     השמות והתיאורים זמניים (הבדיחות אצל בני). */
   const MAOR = 'kid';
-  const SKIN_COST = function (owned) { return Math.ceil(3 * Math.pow(1.35, owned)); };
   const SKINS = [];
   (function () {
     const m = BUILDINGS.map(function (x) { return x.id; }).indexOf(MAOR);
@@ -396,6 +396,60 @@ window.GAME = (function () {
       });
     });
   })();
+  SKINS.forEach(function (sk) {                                                      // כל תחפושת היא גם שדרוג רגיל (id זהה), שקונים בפלאפלים
+    UPGRADES.push({ id: sk.id, skin: sk.building, emoji: sk.emoji, name: sk.name, desc: sk.desc, cost: 50 * BUILDINGS.filter(function (x) { return x.id === sk.building; })[0].base, unlocked: sk.unlocked });
+  });
+
+  /* ---------- לידה מחדש עם מתנה (כמו ה-Ascension ב-Cookie Clicker) ----------
+     הדרגה נקבעת לפי כל הכדורים שנאפו בכל הסיבובים (שורש שלישי, כמו שם): prestigeLevel. כל דרגה מזרזת הכול באחוז קבוע (HEAVEN_PCT), תמיד, בלי לחשוב.
+     בנוסף, דרגות חדשות הן מטבע לקניית מתנות בעץ (HEAVEN). הכפתור מופיע רק כשיש מה להרוויח (REBIRTH_MIN דרגות חדשות לפחות), כלומר כשההתקדמות כבר מאטה.
+     node: id, שם, תיאור, עלות בדרגות פנויות, needs (מתנה שצריך קודם), fx (מה היא עושה, ראו heavenFx). הכול זמני, השמות אצל בני. */
+  const PRESTIGE_BASE = 1e12, REBIRTH_MIN = 300, HEAVEN_PCT = 0.01;
+  function prestigeLevel(allTime) { return Math.max(0, Math.floor(Math.cbrt(allTime / PRESTIGE_BASE))); }
+  const HEAVEN = [
+    { id: 'h_start1', branch: 'התחלה', name: 'ערכת פתיחה', desc: 'כל סיבוב מתחיל עם כמה כפות.', cost: 10, fx: { start: { scoop: 10 } } },
+    { id: 'h_start2', branch: 'התחלה', name: 'מטבח לפתיחה', desc: 'וגם עם כמה מלקחיים.', cost: 100, needs: 'h_start1', fx: { start: { tongs: 5 } } },
+    { id: 'h_off1', branch: 'ברקע', name: 'עובדים בלילה', desc: 'הבסטה מייצרת יותר כשהמשחק סגור.', cost: 50, fx: { offRate: 0.10 } },
+    { id: 'h_off2', branch: 'ברקע', name: 'משמרת כפולה', desc: 'ועוד יותר.', cost: 500, needs: 'h_off1', fx: { offRate: 0.10 } },
+    { id: 'h_off3', branch: 'ברקע', name: 'לא סוגרים', desc: 'ועוד יותר.', cost: 5000, needs: 'h_off2', fx: { offRate: 0.10 } },
+    { id: 'h_len1', branch: 'ברקע', name: 'ישנים בבסטה', desc: 'המשחק מייצר זמן ארוך יותר כשהוא סגור.', cost: 100, needs: 'h_off1', fx: { offCap: 2 } },
+    { id: 'h_len2', branch: 'ברקע', name: 'חופשה', desc: 'עוד יותר זמן.', cost: 1000, needs: 'h_len1', fx: { offCap: 2 } },
+    { id: 'h_len3', branch: 'ברקע', name: 'פורשים מהעבודה', desc: 'עוד יותר זמן.', cost: 10000, needs: 'h_len2', fx: { offCap: 2 } },
+    { id: 'h_luck1', branch: 'מזל', name: 'מזל', desc: 'פלאפל זהוב מופיע קצת יותר.', cost: 30, fx: { goldFreq: 0.95 } },
+    { id: 'h_luck2', branch: 'מזל', name: 'מזל מחזיק', desc: 'ההשפעות של פלאפל זהוב נמשכות יותר.', cost: 300, needs: 'h_luck1', fx: { goldLen: 1.1 } },
+    { id: 'h_luck3', branch: 'מזל', name: 'מזל גדול', desc: 'גם יותר, וגם ארוך יותר.', cost: 3000, needs: 'h_luck2', fx: { goldFreq: 0.95, goldLen: 1.05 } },
+    { id: 'h_disc1', branch: 'הנחות', name: 'הנחה לקבועים', desc: 'בניינים זולים קצת יותר.', cost: 150, fx: { discount: 0.99 } },
+    { id: 'h_disc2', branch: 'הנחות', name: 'הנחה גדולה', desc: 'בניינים זולים עוד קצת.', cost: 1500, needs: 'h_disc1', fx: { discount: 0.98 } },
+    { id: 'h_tier1', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים', desc: 'כל שדרוג בניין מכפיל קצת יותר מפעמיים.', cost: 200, fx: { tier: 0.1 } },
+    { id: 'h_tier2', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 2', desc: 'עוד קצת.', cost: 2000, needs: 'h_tier1', fx: { tier: 0.1 } },
+    { id: 'h_tier3', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 3', desc: 'עוד קצת.', cost: 20000, needs: 'h_tier2', fx: { tier: 0.1 } },
+    { id: 'h_tier4', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 4', desc: 'עוד קצת.', cost: 200000, needs: 'h_tier3', fx: { tier: 0.1 } },
+    { id: 'h_cat1', branch: 'חתולים', name: 'חתולים שמנים', desc: 'חתולי הרחוב שווים יותר.', cost: 500, fx: { catPower: 1.05 } },
+    { id: 'h_cat2', branch: 'חתולים', name: 'חתולים שמנים 2', desc: 'עוד קצת.', cost: 5000, needs: 'h_cat1', fx: { catPower: 1.05 } },
+    { id: 'h_click1', branch: 'ידיים', name: 'כפפות', desc: 'הקליקים חזקים יותר.', cost: 80, fx: { clickMult: 1.1 } },
+    { id: 'h_slot1', branch: 'שמירה', name: 'מגירה', desc: 'שדרוג אחד לבחירתך נשאר גם אחרי לידה מחדש.', cost: 100, fx: { slots: 1 } },
+    { id: 'h_slot2', branch: 'שמירה', name: 'עוד מגירה', desc: 'עוד שדרוג שנשאר.', cost: 20000, needs: 'h_slot1', fx: { slots: 1 } },
+    { id: 'h_slot3', branch: 'שמירה', name: 'ארון', desc: 'ועוד אחד.', cost: 3000000, needs: 'h_slot2', fx: { slots: 1 } },
+  ];
+  /* מה כל המתנות שנקנו עושות ביחד. tree = מפה של id של מתנות שנקנו. offRate/offCap: ייצור כשהמשחק סגור (נפתח באיפוס הראשון, בהתחלה קטן וקצר: 5% מהייצור, עד שעה) */
+  function heavenFx(tree) {
+    const fx = { tier: 0, goldFreq: 1, goldLen: 1, discount: 1, clickMult: 1, catPower: 1, offRate: 0.05, offCap: 3600, start: {}, slots: 0 };
+    HEAVEN.forEach(function (n) {
+      if (!tree || !tree[n.id]) return;
+      const e = n.fx;
+      if (e.tier) fx.tier += e.tier;
+      if (e.goldFreq) fx.goldFreq *= e.goldFreq;
+      if (e.goldLen) fx.goldLen *= e.goldLen;
+      if (e.discount) fx.discount *= e.discount;
+      if (e.clickMult) fx.clickMult *= e.clickMult;
+      if (e.catPower) fx.catPower *= e.catPower;
+      if (e.offRate) fx.offRate += e.offRate;
+      if (e.offCap) fx.offCap *= e.offCap;
+      if (e.slots) fx.slots += e.slots;
+      if (e.start) Object.keys(e.start).forEach(function (k) { fx.start[k] = Math.max(fx.start[k] || 0, e.start[k]); });
+    });
+    return fx;
+  }
 
   /* ---------- הישגים סודיים ("מיסטר X") ----------
      נפתחים באירוע ולא לפי מספר (game.js, unlockAch(id)). כל הישג שלא נפתח (גם הרגילים) מסומן בסימן שאלה, ובטולטיפ השם והתנאי מוסתרים.
@@ -539,5 +593,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { SKINS: SKINS, SKIN_COST: SKIN_COST, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

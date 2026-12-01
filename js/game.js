@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, skins: {}, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -100,7 +100,7 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'clickMade', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'clickMade', 'rebirths', 'heavenLevel', 'heavenSpent', 'resetTotal', 'savedAt', 'reborn', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
     if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
       const mm = d.made && d.made[b.id];
@@ -128,7 +128,9 @@
       });
     }
     (G.SHOP || []).forEach(function (it) { if (d.shop && d.shop[it.id]) s.shop[it.id] = true; });
-    (G.SKINS || []).forEach(function (sk) { if (d.skins && d.skins[sk.id]) s.skins[sk.id] = true; });               // התחפושות של מאור שנקנו
+    (G.SKINS || []).forEach(function (sk) { if (d.skins && d.skins[sk.id]) s.bought[sk.id] = true; });             // שמירה מהענף הישן: תחפושות של מאור נקנו בנפרד, עכשיו הן שדרוגים רגילים
+    (G.HEAVEN || []).forEach(function (n) { if (d.tree && d.tree[n.id]) s.tree[n.id] = true; });                    // מתנות שנקנו בעץ של הלידה מחדש
+    if (Array.isArray(d.perm)) s.perm = d.perm.filter(function (id) { return typeof id === 'string' && UP_BY_ID[id]; }).slice(0, 12);       // שדרוגים ששמורים בין לידות
     if (typeof d.goldSpent === 'number' && isFinite(d.goldSpent) && d.goldSpent >= 0) s.goldSpent = d.goldSpent;
     s.gl = {};
     if (d.gl && typeof d.gl === 'object') G.BUILDINGS.forEach(function (b) { const n = d.gl[b.id]; if (typeof n === 'number' && n > 0) s.gl[b.id] = Math.floor(n); });
@@ -139,12 +141,14 @@
     return s;
   }
   function save(quiet) {
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(S)); if (!quiet) floatText('נשמר ✔', innerWidth / 2, 100); } catch (e) { /* אחסון חסום – מתעלמים */ }
+    try { S.savedAt = Date.now(); localStorage.setItem(SAVE_KEY, JSON.stringify(S)); if (!quiet) floatText('נשמר ✔', innerWidth / 2, 100); } catch (e) { /* אחסון חסום – מתעלמים */ }
   }
 
   let S = load();
   let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1, fingAdd = 0, bShare = {};
+  let FX = G.heavenFx(S.tree);                                                    // מה המתנות של הלידה מחדש עושות עכשיו (מתעדכן ב-recalc)
   function achCount() { return Object.keys(S.ach).length; }                       // כל ההישגים שנפתחו (גם הסודיים) מעלים את הטחינה
+  function catMilk() { return achCount() * G.MILK_PER_ACH * FX.catPower; }         // הטחינה כפי שחתולי הרחוב רואים אותה
   let buyAmt = 1;
 
   /* כמה כדורים נותן קליק עכשיו: הבסיס (1 כפול כל ההכפלות) ועוד אחוז מהייצור בשנייה (שדרוגי האגודל, כמו העכברים ב-Cookie Clicker), כפול בונוס קליקים זמני */
@@ -156,22 +160,23 @@
 
   function recalc() {
     let click = 1, pct = 0, fing = 0;
-    const milk = achCount() * G.MILK_PER_ACH;                                // טחינה: כל הישג מוסיף קצת, וחתולי הרחוב הופכים אותה לייצור
+    FX = G.heavenFx(S.tree);
+    const milk = catMilk(), tf = 2 + FX.tier;                                // טחינה: כל הישג מוסיף קצת, וחתולי הרחוב הופכים אותה לייצור. tf: כמה מכפיל שדרוג בניין (2, ובמתנות יותר)
     bMult = {};
-    gMult = 1;
+    gMult = 1 + S.heavenLevel * G.HEAVEN_PCT;                                // דרגת הלידה מחדש: האצה קבועה לכל הייצור
     G.BUILDINGS.forEach(function (b) { bMult[b.id] = 1; });
     G.UPGRADES.forEach(function (u) {
       if (!S.bought[u.id]) return;
       if (u.cat) gMult *= 1 + u.cat * milk;
       else if (u.fingers) fing = fing ? fing * u.fingers : 0.1;                  // השדרוג הראשון בקו נותן 0.1 לכל בניין אחר, וכל הבאים מכפילים את התוספת
-      else if (u.building) { bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) click *= 2; }
+      else if (u.building) { bMult[u.building] *= tf; if (BY_ID[u.building].clickToo) click *= tf; }
       else if (u.click) click *= u.click;
       else if (u.clickPct) pct += u.clickPct;
       else if (u.global) gMult *= u.global;
     });
     // התחפושות של מאור: מאור מייצר כפול על כל תחפושת, והבניין הקשור מקבל אחוז על כל N מאורים
     G.SKINS.forEach(function (sk) {
-      if (!S.skins[sk.id]) return;
+      if (!S.bought[sk.id]) return;
       bMult[G.MAOR] *= 2;
       bMult[sk.building] *= 1 + (S.owned[G.MAOR] || 0) / sk.per / 100;
     });
@@ -183,11 +188,11 @@
       const c = (S.owned[b.id] || 0) * unitBase(b) * bMult[b.id] * (1 + 0.1 * ((S.gl && S.gl[b.id]) || 0)) * gMult * radio;
       bShare[b.id] = c; cps += c;                                            // bShare: כמה כל בניין תורם לשנייה (לספירת "ייצור" בהישגים)
     });
-    clickValue = (1 + fingAdd * (totalBuildings() - (S.owned.scoop || 0))) * click;         // גם הקליק מקבל את תוספת האצבעות
+    clickValue = (1 + fingAdd * (totalBuildings() - (S.owned.scoop || 0))) * click * FX.clickMult;         // גם הקליק מקבל את תוספת האצבעות
     rebuildRain();
   }
   function costFor(b, owned, n) {
-    return Math.ceil(b.base * Math.pow(GROWTH, owned) * (Math.pow(GROWTH, n) - 1) / (GROWTH - 1) * buffCost);
+    return Math.ceil(b.base * Math.pow(GROWTH, owned) * (Math.pow(GROWTH, n) - 1) / (GROWTH - 1) * buffCost * FX.discount);
   }
   /* מכירה: מקבלים 25% ממה שהיחידות האחרונות עלו (בלי תוספת "גורל מר"). המשפטים שבעל הבסטה אומר נמצאים ב-data.js (SELL_LINES). */
   const SELL_RATIO = 0.25;
@@ -214,7 +219,7 @@
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
   // התגית הקטנה על השדרוג: ×2 לבניין, "קליק", או כמה אחוזים הוא מוסיף לכל הייצור
   function upgBadge(u) {
-    return u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
+    return u.skin ? 'מאור+' : u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
   }
 
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
@@ -507,9 +512,9 @@
     if (b.id === 'scoop') out.push(fingAdd > 0 ? 'מקבלת תוספת על כל בניין אחר שיש לך, וגם הקליקים.' : 'בהמשך, אם תשלים את הקו של הכף, כל בניין אחר יחזק אותה.');
     else if (fingAdd > 0) out.push('מחזק את הכפות ואת הקליקים.');
     if (b.id === G.MAOR) {
-      const mine = G.SKINS.filter(function (sk) { return S.skins[sk.id]; }).map(function (sk) { return BY_ID[sk.building].name; });
+      const mine = G.SKINS.filter(function (sk) { return S.bought[sk.id]; }).map(function (sk) { return BY_ID[sk.building].name; });
       if (mine.length) out.push('יש לו תחפושות של: ' + mine.join(', ') + '.');
-    } else if (G.SKINS.some(function (sk) { return S.skins[sk.id] && sk.building === b.id; })) out.push('מאור בתחפושת שלו מחזק אותו.');
+    } else if (G.SKINS.some(function (sk) { return S.bought[sk.id] && sk.building === b.id; })) out.push('מאור בתחפושת שלו מחזק אותו.');
     return out;
   }
   function tipUpgrade(u) {
@@ -519,7 +524,7 @@
       (owned ? '<div class="tip-cost ok">נקנה ✔</div></div>' : '<div class="tip-cost ' + (S.falafel >= u.cost ? 'ok' : 'no') + '">' + curImg() + fmt(u.cost) + '</div></div>') +
       '<div class="tip-desc">' + u.desc + '</div>' + (u.quote ? '<div class="tip-quote">' + u.quote + '</div>' : '') +
       (u.clickPct ? '<ul class="tip-stats"><li>בקליק אחד, עם הייצור הנוכחי: <b>+' + fmt(u.clickPct * effCps(), 1) + '</b> כדורים</li></ul>' : '') +
-      (u.cat ? '<ul class="tip-stats"><li>הכפלה של כל הייצור, עם הטחינה שיש לך עכשיו: <b>×' + parseFloat((1 + u.cat * achCount() * G.MILK_PER_ACH).toFixed(2)) + '</b></li></ul>' : '') +
+      (u.cat ? '<ul class="tip-stats"><li>הכפלה של כל הייצור, עם הטחינה שיש לך עכשיו: <b>×' + parseFloat((1 + u.cat * catMilk()).toFixed(2)) + '</b></li></ul>' : '') +
       (owned ? '' : '<div class="tip-hint">לחץ כדי לקנות</div>');
   }
   function tipAch(a) {
@@ -546,9 +551,9 @@
       '<ul class="tip-stats"><li>משתמשים בו לשדרוג בניינים: כל רמה מוסיפה 10% לתפוקה של הבניין</li><li>נאספו בסך הכול ' + Math.floor(S.golden || 0) + ', הוצאת ' + Math.floor(S.goldSpent || 0) + '</li></ul>';
   }
   function tipTahini() {                                                  // טולטיפ של צנצנת הטחינה (ליד בנימין)
-    const cats = G.UPGRADES.filter(function (u) { return u.cat && S.bought[u.id]; }), milk = achCount() * G.MILK_PER_ACH;
+    const cats = G.UPGRADES.filter(function (u) { return u.cat && S.bought[u.id]; }), milk = catMilk();
     let total = 1; cats.forEach(function (u) { total *= 1 + u.cat * milk; });
-    return '<div class="tip-head"><div class="tip-icon"><span>🫙</span></div><div class="tip-title"><div class="tip-name">צנצנת טחינה</div><div class="tip-owned">הטחינה: ' + Math.round(milk * 100) + '%</div></div></div>' +
+    return '<div class="tip-head"><div class="tip-icon"><span>🫙</span></div><div class="tip-title"><div class="tip-name">צנצנת טחינה</div><div class="tip-owned">הטחינה: ' + Math.round(achCount() * G.MILK_PER_ACH * 100) + '%</div></div></div>' +
       '<div class="tip-desc">כל הישג מעלה את הטחינה. חתולי הרחוב הופכים אותה לייצור: ככל שיש יותר טחינה, הם שווים יותר.</div>' +
       '<ul class="tip-stats"><li>חתולי רחוב שיש לך: <b>' + cats.length + '</b></li>' + (cats.length ? '<li>הכפלה של כל הייצור בגללם: <b>×' + fmt(total, 2) + '</b></li>' : '') + '</ul>';
   }
@@ -1516,7 +1521,7 @@
   let GOLDEN_MIN = 90, GOLDEN_MAX = 240;              // שניות בין הופעות
   const GOLDEN_LIFE = 13;                              // כמה זמן הוא נשאר על המסך
   if (/[?&]golden/.test(location.search)) { GOLDEN_MIN = 5; GOLDEN_MAX = 9; }
-  const goldenGap = function () { return GOLDEN_MIN + Math.random() * (GOLDEN_MAX - GOLDEN_MIN); };
+  const goldenGap = function () { return (GOLDEN_MIN + Math.random() * (GOLDEN_MAX - GOLDEN_MIN)) * FX.goldFreq; };         // מתנות מזל של הלידה מחדש מקצרות את ההמתנה
   const goldens = [];                                  // כל הפלאפלים הזהובים שעל המסך עכשיו: { el, bad, left }. יכולים להיות כמה בבת אחת (כישופים בעתיד)
   let goldenIn = goldenGap();
   let buffs = [], buffProd = 1, buffClick = 1, buffCost = 1;
@@ -1538,6 +1543,7 @@
     if (typeof updateStore === 'function' && bldEls.tongs) updateStore();
   }
   function addBuff(b) {
+    if (!b.bad && FX.goldLen !== 1) { b.left *= FX.goldLen; b.total *= FX.goldLen; }                // מתנות מזל: בונוסים טובים נמשכים יותר
     const ex = buffs.filter(function (x) { return x.id === b.id; })[0];
     if (ex) { ex.left = b.left; ex.total = b.total; } else buffs.push(b);
     recalcBuffs(); renderBuffs();
@@ -1960,16 +1966,6 @@
         (own ? '<div class="shop-done">נקנה ✔</div>' : '<button type="button" class="shop-buy' + (S.falafel >= it.cost ? ' can' : '') + '" data-shop="' + it.id + '">' + fmt(it.cost) + '</button>') + '</div>';
     });
     h += '</div>';
-    // הארון של מאור: תחפושות שנקנות בפלאפל זהב (מטבע), נשארות לתמיד. כל אחת קשורה לבניין אחר (G.SKINS ב-data.js)
-    const nSkins = Object.keys(S.skins).length, price = G.SKIN_COST(nSkins);
-    h += '<div class="section-title">הארון של מאור</div><p class="dim shop-note">תחפושות שקונים בפלאפל זהב. כל אחת קשורה לבניין אחר ומחזקת אותו.</p><div class="shop-list">';
-    G.SKINS.forEach(function (sk) {
-      const own = !!S.skins[sk.id], open = sk.unlocked(S), b = BY_ID[sk.building];
-      h += '<div class="shop-item' + (own ? ' own-it' : '') + (own || open ? '' : ' locked') + '"><div class="shop-ico">' + sk.emoji + '</div><div class="shop-txt"><b>' + (own || open ? sk.name : '???') + '</b><span>' +
-        (own || open ? sk.desc : 'צריך ' + sk.need + ' ' + b.name + ' ומאור אחד לפחות.') + '</span></div>' +
-        (own ? '<div class="shop-done">נקנה ✔</div>' : open ? '<button type="button" class="shop-buy' + (goldBalance() >= price ? ' can' : '') + '" data-skin="' + sk.id + '">' + goldImg() + price + '</button>' : '') + '</div>';
-    });
-    h += '</div>';
     if (S.shop && S.shop.radio) {
       const songs = G.RADIO_SONGS;
       h += '<div class="section-title">הרדיו</div><div class="radio">' + (songs.length
@@ -1979,15 +1975,6 @@
     setHTML(box, h);
   }
   $('#view-shop').addEventListener('click', function (e) {
-    const sk = e.target.closest('[data-skin]');
-    if (sk) {                                                                 // קניית תחפושת של מאור בפלאפל זהב
-      const def = G.SKINS.filter(function (x) { return x.id === sk.dataset.skin; })[0], price = G.SKIN_COST(Object.keys(S.skins).length);
-      if (!def || S.skins[def.id] || !def.unlocked(S)) return;
-      if (goldBalance() < price) { nudge(sk); return; }
-      S.goldSpent = (S.goldSpent || 0) + price; S.skins[def.id] = true;
-      recalc(); updateStore(); updateRowGold(); renderShop(); save(true);
-      return;
-    }
     const b = e.target.closest('[data-shop]'), r = e.target.closest('[data-radio]');
     if (r) { if (r.dataset.radio === 'toggle') radioToggle(); else radioNext(); return; }
     if (!b) return;
@@ -2371,6 +2358,111 @@
     setTicker(sp.name + ': ' + note);
   });
 
+  /* ================= לידה מחדש עם מתנה =================
+     אחרי שההתקדמות מאטה, מופיע כפתור בסרגל העליון. לידה מחדש מאפסת כדורים, בניינים ושדרוגים, ומשאירה: הישגים (ולכן טחינה), רמות שנקנו בפלאפל זהב,
+     מטבעות שלא הוצאו, קניות בפיצוציה, מתנות מהעץ, ושדרוגים שנשמרו במגירות. בתמורה מקבלים דרגות: כל דרגה מזרזת את כל הייצור לתמיד (HEAVEN_PCT),
+     והן גם מטבע לקניית מתנות בעץ (G.HEAVEN ב-data.js). ייצור כשהמשחק סגור נפתח בלידה הראשונה (G.heavenFx: offRate, offCap). לא קשור ל"מחיקת שמירה". */
+  function allTime() { return (S.resetTotal || 0) + S.total; }
+  function rebirthGain() { return Math.max(0, G.prestigeLevel(allTime()) - S.heavenLevel); }
+  function rebirthReady() { return rebirthGain() >= G.REBIRTH_MIN; }
+  function chipsFree() { return S.heavenLevel - (S.heavenSpent || 0); }
+  const btnRebirth = $('#btnRebirth');
+  function syncRebirthBtn() { const rdy = rebirthReady(); btnRebirth.hidden = !(rdy || S.rebirths > 0); btnRebirth.classList.toggle('can', rdy); }
+  function showInfoPopup(title, text, icon) {                                  // חלון קופץ רגיל (נשאר עד שסוגרים אותו ב-X)
+    const w = mk('div', 'popup');
+    w.innerHTML = '<div class="pop-title"><span>' + title + '</span><button type="button" class="pop-x" aria-label="סגור">×</button></div>' +
+      '<div class="pop-body"><div class="ico"><span>' + icon + '</span></div><div class="pop-info"><div class="pop-desc">' + text + '</div></div></div>';
+    $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
+    addPopup(w);
+  }
+  function claimAway() {                                                       // ייצור בזמן שהמשחק היה סגור: רק אחרי הלידה הראשונה, בהתחלה קטן וקצר
+    if (!S.rebirths || !S.savedAt) return;
+    const away = (Date.now() - S.savedAt) / 1000;
+    if (away < 60) return;
+    const gain = cps * Math.min(away, FX.offCap) * FX.offRate;
+    S.savedAt = Date.now();
+    if (!(gain > 0)) return;
+    S.falafel += gain; S.total += gain;
+    last = performance.now();
+    showInfoPopup('בזמן שלא היית', 'הבסטה המשיכה לעבוד והרוויחה ' + fmt(gain) + ' כדורים.', '🌙');
+  }
+  function performRebirth() {
+    const gain = rebirthGain();
+    if (gain < 1) return;
+    S.resetTotal = (S.resetTotal || 0) + S.total;
+    S.heavenLevel += gain; S.rebirths = (S.rebirths || 0) + 1; S.reborn = gain;
+    const start = {}; Object.keys(FX.start).forEach(function (k) { start[k] = FX.start[k]; });
+    S.owned = start; S.falafel = 0; S.total = 0;
+    const keep = {}; (S.perm || []).slice(0, FX.slots).forEach(function (id) { if (S.bought[id]) keep[id] = true; });
+    S.bought = keep;
+    S.mk = null; S.mg = null;                                                  // הבורסה וספר הכישופים מתחילים מחדש
+    recalc();                                                                  // אחרת הייצור הישן ממשיך לרוץ בשברירי השנייה עד שהדף נטען מחדש
+    reloadClean();                                                           // שומר וטוען את הדף מחדש, כדי שלא יישאר שום מצב ישן על המסך (כמו בייבוא)
+  }
+  function confirmRebirth(gain) {
+    modal({
+      title: 'לידה מחדש', text: 'הכדורים, הבניינים והשדרוגים נמחקים (חוץ ממה ששמרת במגירות). נשארים: ההישגים, הרמות שקנית בפלאפל זהב, המטבעות שלא הוצאת, מה שקנית בפיצוציה והמתנות. תקבל ' + gain + ' דרגות חדשות. אי אפשר לבטל.',
+      buttons: [{ label: 'כן, נולד מחדש', danger: true, onClick: function () { performRebirth(); } }, { label: 'ביטול' }],
+    });
+  }
+  function openSlotPicker(i, done) {                                           // בחירת שדרוג שיישאר בין לידות
+    const list = mk('div', 'heaven');
+    const ids = Object.keys(S.bought).filter(function (id) { return UP_BY_ID[id]; }).sort(function (a, b) { return UP_BY_ID[b].cost - UP_BY_ID[a].cost; }).slice(0, 80);
+    list.innerHTML = ids.length ? ids.map(function (id) {
+      return '<div class="shop-item"><div class="shop-txt"><b>' + UP_BY_ID[id].name + '</b><span>' + fmt(UP_BY_ID[id].cost) + '</span></div><button type="button" class="shop-buy can" data-pick="' + id + '">שמור</button></div>';
+    }).join('') : '<p class="dim">עוד לא קנית שדרוגים.</p>';
+    modal({ title: 'איזה שדרוג יישאר?', body: list, buttons: [{ label: 'ביטול' }] });
+    list.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-pick]'); if (!b) return;
+      S.perm = S.perm || []; S.perm = S.perm.filter(function (id, k) { return k !== i && id !== b.dataset.pick; });
+      S.perm.splice(i, 0, b.dataset.pick);
+      save(true); done();
+      list.closest('.modal').querySelector('.actions .btn').click();
+    });
+  }
+  function openHeaven() {
+    const body = mk('div', 'heaven');
+    function state(n) { if (S.tree[n.id]) return 'own'; if (n.needs && !S.tree[n.needs]) return 'locked'; return chipsFree() >= n.cost ? 'can' : 'poor'; }
+    function render() {
+      let h = '<div class="section-title">דרגה ' + S.heavenLevel + ', דרגות פנויות: ' + chipsFree() + '</div>' +
+        '<p class="dim shop-note">כל דרגה מזרזת את כל הייצור, תמיד. את הדרגות הפנויות קונים בהן מתנות שנשארות לתמיד.</p>';
+      let branch = '';
+      G.HEAVEN.forEach(function (n) {
+        if (n.branch !== branch) { branch = n.branch; h += '<div class="section-title">' + branch + '</div>'; }
+        const st = state(n);
+        h += '<div class="shop-item' + (st === 'own' ? ' own-it' : st === 'locked' ? ' locked' : '') + '"><div class="shop-txt"><b>' + n.name + '</b><span>' + n.desc + '</span></div>' +
+          (st === 'own' ? '<div class="shop-done">✔</div>' : st === 'locked' ? '' : '<button type="button" class="shop-buy' + (st === 'can' ? ' can' : '') + '" data-hv="' + n.id + '">' + n.cost + '</button>') + '</div>';
+      });
+      if (FX.slots > 0) {
+        h += '<div class="section-title">שדרוגים ששמורים</div>';
+        for (let i = 0; i < FX.slots; i++) {
+          const id = (S.perm || [])[i], u = id && UP_BY_ID[id];
+          h += '<div class="shop-item"><div class="shop-txt"><b>' + (u ? u.name : 'מגירה ריקה') + '</b></div><button type="button" class="shop-buy can" data-slot="' + i + '">' + (u ? 'החלף' : 'בחר') + '</button></div>';
+        }
+      }
+      body.innerHTML = h;
+    }
+    body.addEventListener('click', function (e) {
+      const b = e.target.closest('[data-hv]'), sl = e.target.closest('[data-slot]');
+      if (b) {
+        const n = G.HEAVEN.filter(function (x) { return x.id === b.dataset.hv; })[0];
+        if (!n || state(n) !== 'can') { nudge(b); return; }
+        S.tree[n.id] = true; S.heavenSpent = (S.heavenSpent || 0) + n.cost;
+        recalc(); updateStore(); save(true); render();
+      } else if (sl) openSlotPicker(+sl.dataset.slot, render);
+    });
+    render();
+    const gain = rebirthGain();
+    modal({
+      title: 'לידה מחדש', text: rebirthReady() ? 'אפשר להיוולד מחדש: תקבל ' + gain + ' דרגות חדשות.' : 'עוד לא כדאי להיוולד מחדש. כשיהיה כדאי, תראה כאן כמה דרגות תקבל.', body: body,
+      buttons: [
+        { label: 'לידה מחדש', onClick: function () { if (!rebirthReady()) return false; confirmRebirth(gain); return false; } },
+        { label: 'סגור' },
+      ],
+    });
+  }
+  btnRebirth.addEventListener('click', openHeaven);
+
   /* ================= שעון ================= */
   const clockEl = $('#clock');
   function tickClock() {
@@ -2443,9 +2535,9 @@
     if (uiAcc >= 0.25) {
       uiAcc = 0;
       if (buffs.length) renderBuffs();
-      updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick();
+      updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick(); syncRebirthBtn();
       document.title = fmt(S.falafel) + ' כדורים · ' + G.TITLE;
-      if (tab === 'stats') updateStats(); else if (tab === 'shop') renderShop();      // המחירים והנעילות בפיצוציה משתנים עם הזמן
+      if (tab === 'stats') updateStats();
     }
     saveAcc += dt;
     if (saveAcc >= 20) { saveAcc = 0; save(true); }
@@ -2472,7 +2564,10 @@
   placeFrame();
   window.addEventListener('resize', function () { resizeBg(); sizeVendor(); sizeFalafel(); hideTip(); });
   window.addEventListener('beforeunload', function () { save(true); });
-  document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); else claimAway(); });
+  claimAway();                                     // אחרי לידה מחדש: מה שהבסטה הרוויחה בזמן שהמשחק היה סגור
+  syncRebirthBtn();
+  if (S.reborn) { showInfoPopup('נולדת מחדש', 'קיבלת ' + S.reborn + ' דרגות חדשות. את המתנות קונים בכפתור "לידה מחדש" למעלה.', '✨'); S.reborn = 0; save(true); }
   probeArt();
   setTimeout(revealApp, 2500);                     // רשת איטית: מציגים בכל מקרה
   tickClock();

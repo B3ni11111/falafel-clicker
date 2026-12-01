@@ -1053,6 +1053,8 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .wall-spot[hidden] { display: none; }
 
 /* ---------- חלון ההגדרות ---------- */
+.heaven { max-height: 50vh; overflow-y: auto; text-align: start; margin: 6px 0; }
+.btn.can { box-shadow: 0 0 0 2px var(--mustard), 0 0 10px rgba(224, 168, 46, .6); }
 .set-list { display: grid; gap: 10px; margin: 8px 0 4px; text-align: start; }
 .set-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 15px; line-height: 1.3; }
 .set-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--mustard); flex: none; }
