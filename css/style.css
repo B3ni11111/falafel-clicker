@@ -255,6 +255,22 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .radio-spot:hover { transform: scale(1.1) rotate(-4deg); }
 .radio-spot.on { animation: radioBob .5s ease-in-out infinite alternate; }
 @keyframes radioBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+/* צנצנת הטחינה: מד הטחינה (--fill נקבע מ-game.js לפי כמה הישגים יש). צנצנת זכוכית עם מדבקה לבנה ריקה */
+.tahini-jar {
+  position: absolute; bottom: 27%; left: calc(50% + 105px); width: 44px; z-index: 3;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45));
+}
+.tj-lid { display: block; box-sizing: border-box; width: 26px; height: 8px; margin: 0 auto; background: linear-gradient(#e8c34a, #b88a1e); border: 2px solid #1b1208; border-radius: 3px 3px 1px 1px; }
+.tj-neck { display: block; box-sizing: border-box; width: 28px; height: 6px; margin: -1px auto 0; background: rgba(215, 240, 250, .35); border: 2px solid #1b1208; border-top: 0; border-bottom: 0; }
+.tj-glass {
+  position: relative; box-sizing: border-box; width: 44px; height: 58px; margin-top: -1px; overflow: hidden;
+  border: 2px solid #1b1208; border-radius: 12px 12px 8px 8px;
+  background: linear-gradient(90deg, rgba(220, 245, 255, .30), rgba(220, 245, 255, .10) 40%, rgba(220, 245, 255, .22));
+  box-shadow: inset 0 0 0 2px rgba(200, 235, 248, .55);
+}
+.tj-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fill, 0) * 100%); background: linear-gradient(#f3e6bf, #e0c98c); border-top: 2px solid #f9f0d2; transition: height .6s; }
+.tj-label { position: absolute; left: 7px; right: 7px; top: 18px; height: 22px; background: #fbfbf6; border: 1px solid #b9b9ad; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
+.tj-shine { position: absolute; left: 5px; top: 8px; width: 4px; height: 36px; background: rgba(255, 255, 255, .55); border-radius: 3px; }
 .vendor-wrap canvas {
   display: block; image-rendering: pixelated; image-rendering: crisp-edges;
   animation: bob 1.6s steps(2, jump-none) infinite;
@@ -459,11 +475,17 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .upg[data-tier="3"], .own[data-tier="3"] { border-color: #e0b030; }
 .upg[data-tier="4"], .own[data-tier="4"] { border-color: #55d8e8; }
 .upg[data-tier="5"], .own[data-tier="5"] { border-color: #b070ff; }
-/* דרגות 6 עד 15 (הסולם העמוק): זמנית אותו צבע כמו דרגה 5, עד שתאושר סקיצה לצבעים נוספים */
-.upg[data-tier="6"], .own[data-tier="6"], .upg[data-tier="7"], .own[data-tier="7"], .upg[data-tier="8"], .own[data-tier="8"],
-.upg[data-tier="9"], .own[data-tier="9"], .upg[data-tier="10"], .own[data-tier="10"], .upg[data-tier="11"], .own[data-tier="11"],
-.upg[data-tier="12"], .own[data-tier="12"], .upg[data-tier="13"], .own[data-tier="13"], .upg[data-tier="14"], .own[data-tier="14"],
-.upg[data-tier="15"], .own[data-tier="15"], .upg[data-tier="16"], .own[data-tier="16"] { border-color: #b070ff; }
+/* דרגות 6 עד 15 (הסולם העמוק): סולם צבעים זמני (ורוד, אדום, כתום, ירוק, טורקיז ואז לבן שזוהר יותר). בני יחליף את התמונות עצמן, אז לא משקיעים בזה */
+.upg[data-tier="6"], .own[data-tier="6"] { border-color: #ff7ab8; }
+.upg[data-tier="7"], .own[data-tier="7"] { border-color: #e8442c; }
+.upg[data-tier="8"], .own[data-tier="8"] { border-color: #ff9a2a; }
+.upg[data-tier="9"], .own[data-tier="9"] { border-color: #9be03c; }
+.upg[data-tier="10"], .own[data-tier="10"] { border-color: #2fd8a0; }
+.upg[data-tier="11"], .own[data-tier="11"] { border-color: #d8d8d8; box-shadow: 0 0 4px 1px rgba(255, 255, 255, .6); }
+.upg[data-tier="12"], .own[data-tier="12"] { border-color: #e8e8e8; box-shadow: 0 0 7px 1px rgba(255, 255, 255, .7); }
+.upg[data-tier="13"], .own[data-tier="13"] { border-color: #f4f4f4; box-shadow: 0 0 10px 2px rgba(255, 255, 255, .8); }
+.upg[data-tier="14"], .own[data-tier="14"] { border-color: #fbfbfb; box-shadow: 0 0 13px 2px rgba(255, 255, 255, .85); }
+.upg[data-tier="15"], .own[data-tier="15"] { border-color: #fff; box-shadow: 0 0 16px 3px rgba(255, 255, 255, .9); }
 
 /* ---------- עמודה 3: החנות ---------- */
 #store {
@@ -540,8 +562,6 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
   transition: transform .06s;
 }
 .bld:hover { border-color: #8a6a3a; }
-/* בניין קשור לבניין שמצביעים עליו (קו האצבעות של הכף, תחפושות של מאור): הדלקה עדינה. זמני עד שתאשר איך זה נראה */
-.bld.linked, .row.linked { box-shadow: inset 0 0 0 2px rgba(224, 168, 46, .85), 0 0 12px rgba(224, 168, 46, .35); }
 .bld:active { transform: translateY(1px); }
 /* אייקון הבניין בחנות: בלי ריבוע ובלי מסגרת, גדול, צמוד לצד ימין ולרצפת המלבן (כמו הסבתא ב-Cookie Clicker) */
 .bld .ico {

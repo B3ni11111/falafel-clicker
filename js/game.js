@@ -392,10 +392,6 @@
     if (mini) showTip('m', mini.dataset.id, mini); else if (tipKind === 'm') hideTip();
   });
   $('#view-stand').addEventListener('mouseleave', hideTip);
-  $('#view-stand').addEventListener('mouseover', function (e) {              // גם מעבר על שורת בניין בבסטה מדליק את הבניינים הקשורים אליו
-    const row = e.target.closest('.row');
-    if (row && row.dataset.id) setLinks(row.dataset.id); else clearLinks();
-  });
   $('#view-stand').addEventListener('mouseover', function (e) {
     const gb = e.target.closest('.row-gold');
     if (gb) showTip('g', gb.dataset.goldRow, gb); else if (tipKind === 'g') hideTip();
@@ -502,7 +498,19 @@
       '<ul class="tip-stats"><li>כל אחד מייצר <b>' + fmt(each, 1) + '</b> כדורים בשנייה</li>';
     if (owned > 0) html += '<li>' + owned + ' יחידות מייצרות <b>' + fmt(tot, 1) + '</b> בשנייה' + (cps > 0 ? ' (' + parseFloat((tot / cps * 100).toFixed(1)) + '% מהסך)' : '') + '</li>';
     if (sellMode) html += '<li>' + (sn ? 'מכירה של ' + sn + ' ' + (sn === 1 ? 'יחידה' : 'יחידות') + ' מחזירה <b>' + parseFloat((SELL_RATIO * 100).toFixed(0)) + '%</b> ממחיר הקנייה' : 'אין מה למכור') + '</li>';
+    buildingLinks(b).forEach(function (t) { html += '<li>' + t + '</li>'; });
     return html + '</ul>';
+  }
+  /* קשרים בין בניינים: נכתבים רק בטולטיפ של הבניין (בלי הדלקה על המסך): הכף עם כל שאר הבניינים (קו האצבעות), ומאור עם הבניינים שיש לו תחפושת שלהם */
+  function buildingLinks(b) {
+    const out = [];
+    if (b.id === 'scoop') out.push(fingAdd > 0 ? 'מקבלת תוספת על כל בניין אחר שיש לך, וגם הקליקים.' : 'בהמשך, אם תשלים את הקו של הכף, כל בניין אחר יחזק אותה.');
+    else if (fingAdd > 0) out.push('מחזק את הכפות ואת הקליקים.');
+    if (b.id === G.MAOR) {
+      const mine = G.SKINS.filter(function (sk) { return S.skins[sk.id]; }).map(function (sk) { return BY_ID[sk.building].name; });
+      if (mine.length) out.push('יש לו תחפושות של: ' + mine.join(', ') + '.');
+    } else if (G.SKINS.some(function (sk) { return S.skins[sk.id] && sk.building === b.id; })) out.push('מאור בתחפושת שלו מחזק אותו.');
+    return out;
   }
   function tipUpgrade(u) {
     const owned = !!S.bought[u.id];                                  // שדרוג שכבר נקנה (מעבר עכבר בסטטיסטיקות): בלי מחיר ובלי "לחץ כדי לקנות"
@@ -537,47 +545,34 @@
       '<div class="tip-desc">מטבע מיוחד. מקבלים אחד כשלוחצים על פלאפל זהוב שמופיע על המסך והתוצאה טובה. גורל מר לא נותן מטבע, ופלאפל זהוב שכישוף זימן גם לא.</div>' +
       '<ul class="tip-stats"><li>משתמשים בו לשדרוג בניינים: כל רמה מוסיפה 10% לתפוקה של הבניין</li><li>נאספו בסך הכול ' + Math.floor(S.golden || 0) + ', הוצאת ' + Math.floor(S.goldSpent || 0) + '</li></ul>';
   }
+  function tipTahini() {                                                  // טולטיפ של צנצנת הטחינה (ליד בנימין)
+    const cats = G.UPGRADES.filter(function (u) { return u.cat && S.bought[u.id]; }), milk = achCount() * G.MILK_PER_ACH;
+    let total = 1; cats.forEach(function (u) { total *= 1 + u.cat * milk; });
+    return '<div class="tip-head"><div class="tip-icon"><span>🫙</span></div><div class="tip-title"><div class="tip-name">צנצנת טחינה</div><div class="tip-owned">הטחינה: ' + Math.round(milk * 100) + '%</div></div></div>' +
+      '<div class="tip-desc">כל הישג מעלה את הטחינה. חתולי הרחוב הופכים אותה לייצור: ככל שיש יותר טחינה, הם שווים יותר.</div>' +
+      '<ul class="tip-stats"><li>חתולי רחוב שיש לך: <b>' + cats.length + '</b></li>' + (cats.length ? '<li>הכפלה של כל הייצור בגללם: <b>×' + fmt(total, 2) + '</b></li>' : '') + '</ul>';
+  }
+  const jarEl = $('#tahiniJar');
+  jarEl.addEventListener('mouseover', function () { showTip('tj', 'x', jarEl); });
+  jarEl.addEventListener('mouseleave', function () { if (tipKind === 'tj') hideTip(); });
+  function syncJar() { jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';
-  }
-  /* קשרים בין בניינים: כשמצביעים על בניין, הבניינים שמחוזקים ממנו (או שמחזקים אותו) נדלקים בעדינות, בלי מספרים.
-     קשרים שיש היום: הכף עם כל שאר הבניינים (קו האצבעות), ומאור עם הבניינים שיש לו תחפושת שלהם. */
-  let linkedEls = [];
-  function relatedIds(id) {
-    const out = [];
-    if (fingAdd > 0) {
-      if (id === 'scoop') G.BUILDINGS.forEach(function (b) { if (b.id !== 'scoop' && (S.owned[b.id] || 0) > 0) out.push(b.id); });
-      else out.push('scoop');
-    }
-    G.SKINS.forEach(function (sk) {
-      if (!S.skins[sk.id]) return;
-      if (id === G.MAOR) out.push(sk.building); else if (id === sk.building) out.push(G.MAOR);
-    });
-    return out.filter(function (v, i, a) { return a.indexOf(v) === i && v !== id; });
-  }
-  function clearLinks() { linkedEls.forEach(function (el) { el.classList.remove('linked'); }); linkedEls = []; }
-  function setLinks(id) {
-    clearLinks();
-    if (!id) return;
-    relatedIds(id).forEach(function (rid) {
-      $$('.bld[data-id="' + rid + '"], .row[data-id="' + rid + '"]').forEach(function (el) { el.classList.add('linked'); linkedEls.push(el); });
-    });
   }
   function showTip(kind, id, anchor, force) {                        // force: מציגים גם במסך מגע (למשל לנגיעה בריבוע שדרוג בסטטיסטיקות)
     if (!force && window.matchMedia && matchMedia('(hover: none)').matches) return;
     tipKind = kind; tipId = id; tipAnchor = anchor;
-    if (kind === 'b') setLinks(id); else clearLinks();
     refreshTip();
   }
   function refreshTip() {
     if (!tipKind || !tipAnchor || !document.body.contains(tipAnchor)) { hideTip(); return; }
-    const html = tipKind === 'b' ? tipBuilding(BY_ID[tipId]) : (tipKind === 'u' || tipKind === 's') ? tipUpgrade(UP_BY_ID[tipId]) : tipKind === 'm' ? tipMini(BY_ID[tipId]) : tipKind === 'g' ? tipGold(BY_ID[tipId]) : tipKind === 'gc' ? tipGoldInfo() : tipKind === 'f' ? tipBuff(tipId) : tipKind === 'k' ? tipStock(tipId) : tipKind === 'sp' ? tipSpell(tipId) : tipKind === 'mm' ? tipMeter() : tipAch(ACH_BY_ID[tipId]);
+    const html = tipKind === 'b' ? tipBuilding(BY_ID[tipId]) : (tipKind === 'u' || tipKind === 's') ? tipUpgrade(UP_BY_ID[tipId]) : tipKind === 'm' ? tipMini(BY_ID[tipId]) : tipKind === 'g' ? tipGold(BY_ID[tipId]) : tipKind === 'gc' ? tipGoldInfo() : tipKind === 'f' ? tipBuff(tipId) : tipKind === 'k' ? tipStock(tipId) : tipKind === 'sp' ? tipSpell(tipId) : tipKind === 'mm' ? tipMeter() : tipKind === 'tj' ? tipTahini() : tipAch(ACH_BY_ID[tipId]);
     if (els.tip._h !== html) { els.tip.innerHTML = html; els.tip._h = html; }        // לא בונים מחדש את הטולטיפ (והתמונות שבו) כל רבע שנייה אם לא השתנה כלום
     els.tip.style.display = 'block';
     const r = tipAnchor.getBoundingClientRect(), p = $('#store').getBoundingClientRect();
     const tw = els.tip.offsetWidth, th = els.tip.offsetHeight;
     let x, y;
-    if (tipKind === 'a' || tipKind === 'm' || tipKind === 's' || tipKind === 'g' || tipKind === 'gc' || tipKind === 'f' || tipKind === 'k' || tipKind === 'sp' || tipKind === 'mm') {      // הישגים, רצועת המוקטנים ושדרוגים שנקנו (בסטטיסטיקות): ליד הפריט עצמו
+    if (tipKind === 'a' || tipKind === 'm' || tipKind === 's' || tipKind === 'g' || tipKind === 'gc' || tipKind === 'f' || tipKind === 'k' || tipKind === 'sp' || tipKind === 'mm' || tipKind === 'tj') {      // הישגים, רצועת המוקטנים ושדרוגים שנקנו (בסטטיסטיקות): ליד הפריט עצמו
       x = r.right + 8;
       if (x + tw > innerWidth - 8) x = r.left - tw - 8;
       y = r.top - 4;
@@ -589,7 +584,7 @@
     els.tip.style.left = Math.max(8, Math.min(x, innerWidth - tw - 8)) + 'px';
     els.tip.style.top = y + 'px';
   }
-  function hideTip() { tipKind = tipId = tipAnchor = null; els.tip.style.display = 'none'; clearLinks(); }
+  function hideTip() { tipKind = tipId = tipAnchor = null; els.tip.style.display = 'none'; }
 
   const storeEl = $('#store');
   storeEl.addEventListener('mouseover', function (e) {
@@ -1332,7 +1327,7 @@
 
   /* ================= חלונות קופצים (הישגים, קנייה ראשונה של בניין, מס הכנסה) =================
      אין הודעה כשבניין נפתח בחנות. הקנייה הראשונה של בניין (וכל אבן דרך של כמות) היא הישג רגיל, עם התמונה של הבניין.
-     החלונות נשארים על המסך עד שסוגרים אותם ב-X, בלי טיימר.
+     החלונות נשארים על המסך עד שסוגרים אותם ב-X, חוץ מהישגים: הישג שהגיע לתחתית נעלם אחרי 5 שניות (ראו armBottomPopup).
      הם בתחתית המסך (כדי לא להסתיר את הממשק), עד POPUP_MAX בבת אחת, והשאר מחכים בתור. מעל הערימה מופיע "+N" (כמה מחכים).
      כשסוגרים חלון, החלונות שמעליו יורדים והבא בתור עולה, וה-N קטן. רק כשיש 3 הודעות על המסך מופיעה שורה עם כפתור "נקה הכל" ו-N בצד (בלי רקע, עם קו מתאר). */
   const POPUP_MAX = 3;
@@ -1353,21 +1348,31 @@
     more.hidden = !popupQueue.length;
     more.textContent = '+' + popupQueue.length;
   }
+  /* הישג שמגיע לתחתית הערימה נעלם מעצמו אחרי ACH_POP_MS. הם נערמים, ובכל רגע רק התחתון סופר: כשהוא נעלם, הבא יורד למטה ומתחיל את הטיימר שלו.
+     חלונות אחרים (מס, ביקורת...) נשארים עד שסוגרים אותם ב-X, ואם אחד מהם בתחתית, ההישגים שמעליו מחכים. */
+  const ACH_POP_MS = 5000;
+  let bottomPop = null, bottomTimer = null;
+  function armBottomPopup() {
+    const first = shownPopups()[0] || null;                                 // #popups הוא column-reverse: הראשון ב-DOM הוא התחתון
+    if (first === bottomPop) return;                                         // אותו חלון: הטיימר שלו ממשיך
+    clearTimeout(bottomTimer); bottomPop = first;
+    if (first && first.classList.contains('ach-pop')) bottomTimer = setTimeout(function () { if (first.isConnected) dismissPopup(first); }, ACH_POP_MS);
+  }
   function addPopup(w) {           // מציג חלון קופץ, ואם כבר יש POPUP_MAX על המסך, מכניס אותו לתור
     if (shownPopups().length < POPUP_MAX) popupBox().insertBefore(w, $('.pop-tools', popupBox()));      // לפני השורה העליונה, כדי שהיא תישאר למעלה
     else popupQueue.push(w);
-    updatePopupTools();
+    updatePopupTools(); armBottomPopup();
   }
   function dismissPopup(w) {       // סוגר חלון (מהמסך או מהתור), והבא בתור עולה במקומו
     const qi = popupQueue.indexOf(w);
     if (qi >= 0) popupQueue.splice(qi, 1); else w.remove();
     while (popupQueue.length && shownPopups().length < POPUP_MAX) popupBox().insertBefore(popupQueue.shift(), $('.pop-tools', popupBox()));
-    updatePopupTools();
+    updatePopupTools(); armBottomPopup();
   }
   function closeAllPopups() {      // "נקה הכל": מוחק את כל החלונות שעל המסך ואת התור
     popupQueue.length = 0;
     shownPopups().forEach(function (p) { p.remove(); });
-    updatePopupTools();
+    updatePopupTools(); armBottomPopup();
   }
   /* ================= הישגים =================
      bake: כמה פלאפלים נאפו בסך הכול. cps: כמה כדורים בשנייה (קבוע, בלי בונוס זמני).
@@ -1420,6 +1425,7 @@
       if (el._got !== got) { el._got = got; el.classList.toggle('got', got); el.firstChild.innerHTML = achBody(a, got); }
     });
     $('#achTitle').textContent = 'הישגים (' + n + ' / ' + G.ACHIEVEMENTS.length + ')';
+    syncJar();                                                          // הצנצנת מתמלאת עם כל הישג
   }
   function unlockAch(id) {                                          // הישגים סודיים: נפתחים באירוע (שינוי שם, לחיצות מהירות על בנימין...)
     const a = ACH_BY_ID[id];
