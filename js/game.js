@@ -2674,7 +2674,8 @@
       for (let i = 0; i <= steps; i++) {
         const t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
         px(x, y, col);
-        if (thick > 1) { if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) px(x, y + 1, col); else px(x + 1, y, col); }
+        if (thick > 2) { px(x - 1, y, col); px(x + 1, y, col); px(x, y - 1, col); px(x, y + 1, col); }                                          // מברשת בצורת פלוס: שלושה פיקסלים רוחב
+        else if (thick > 1) { if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) px(x, y + 1, col); else px(x + 1, y, col); }
       }
     };
     g.clearRect(0, 0, N, N);
@@ -2699,8 +2700,8 @@
       const a = turn * Math.PI * 2;
       line(C - Math.sin(a) * (tail || 0), C + Math.cos(a) * (tail || 0), C + Math.sin(a) * len, C - Math.cos(a) * len, col, thick);
     };
-    hand(h / 12, 6.4, '#1c1209', 2, 0);                                                 // שעות: קצר ועבה
-    hand(m / 60, 9.6, '#1c1209', 1, 0);                                                 // דקות: ארוך
+    hand(h / 12, 5.2, '#1c1209', 3, 0);                                                 // שעות: קצר ועבה מאוד (שלושה פיקסלים), כדי שיבדילו אותו מהדקות
+    hand(m / 60, 10.4, '#1c1209', 1, 0);                                                // דקות: ארוך ודק
     hand(s / 60, 10.6, '#c4261c', 1, 2.5);                                              // שניות: אדום, עם זנב קצר
     px(C - 1, C - 1, '#d9a441'); px(C, C - 1, '#d9a441'); px(C - 1, C, '#b9822c'); px(C, C, '#b9822c');   // ההברגה במרכז
     // זכוכית: ברק קטן למעלה משמאל, וסדק שיורד מהקצה השמאלי אל התחתית (בצד שבו המחוגים עוברים פחות), עם שני ענפים קצרים
