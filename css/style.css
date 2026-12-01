@@ -652,13 +652,13 @@ body.no-halo .stage::before { display: none; }
 .modal textarea { height: 120px; resize: vertical; font-size: 12px; direction: ltr; word-break: break-all; }
 .modal .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin-top: 12px; }
 
-/* ---------- שעון ---------- */
-.clock {
-  flex: none; margin: 0;
-  padding: 1px 9px; font-size: 13px; font-weight: 500; letter-spacing: .5px;
-  color: #cdb87a; background: rgba(0, 0, 0, .35);
-  border: 1px solid rgba(255, 220, 150, .15); border-radius: 10px;
-  direction: ltr; font-variant-numeric: tabular-nums;
+/* ---------- שעון קיר (קנבס של 32 על 32 פיקסלים, מוגדל פי 3 בלי טשטוש). המיקום האנכי נקבע ב-game.js (placeFrame), בגובה של המסגרת התלויה ---------- */
+.wall-clock {
+  position: absolute; left: 82%; top: 230px; width: 96px; height: 96px;
+  transform: translateX(-50%) rotate(2deg);
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4));
+  pointer-events: none;
 }
 
 /* ---------- תגית השם של בנימין: מקולפת ומסריחה ---------- */

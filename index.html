@@ -26,7 +26,6 @@
             <span class="ticker-tag">חדשות הבסטה</span>
             <span class="ticker-text" id="tickerText"></span>
           </div>
-      <div class="clock" id="clock" title="השעה עכשיו"></div>
       <nav class="top-actions">
         <label class="switch" title="מצב אדמין: כשהוא דלוק, לחיצה על המונה מאפשרת לקבוע כמה פלאפלים יש לך">
           <input type="checkbox" id="adminSwitch">
@@ -103,6 +102,8 @@
         <!-- קיר אבנים ברקע העמודה, עם כתמי עמבה וטחינה מפוקסלים (קנבס). שלטים מצחיקים יתווספו כאן -->
         <div class="wall" aria-hidden="true">
           <canvas id="wallStains"></canvas>
+          <!-- שעון קיר מפוקסל (במקום השעון הדיגיטלי שהיה למעלה): בגובה של המסגרת, בצד הימני. מצויר ב-game.js (drawClock) -->
+          <canvas id="wallClock" class="wall-clock" width="32" height="32"></canvas>
           <!-- מסגרת תלויה על חוט ומסמר. ריקה בינתיים: יתווסף בה משהו בעתיד -->
           <div class="frame">
             <svg class="frame-wire" viewBox="0 0 100 34"><path d="M14 34 L50 6 L86 34" fill="none" stroke="#cfc7ae" stroke-width="2.4"/><circle cx="50" cy="5" r="3.6" fill="#3a3a3a"/><circle cx="49" cy="4" r="1.2" fill="#9a9a9a"/></svg>

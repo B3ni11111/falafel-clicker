@@ -1067,8 +1067,8 @@
      [פלטה, מיקום אופקי 0..1 על הקיר, מיקום אנכי 0..1, הזזה בתוך הלבנה lx, ly (פיקסלים מפינתה), רדיוס, seed].
      המיקום על הקיר נבחר לפי היחס לרוחב ולגובה, והכתם נצמד ללבנה הקרובה (ראו brickSpot), כך שהכתמים מפוזרים על כל הקיר בכל רוחב. */
   const STAINS = [                       // המקום בתוך הלבנה (lx, ly) נקבע אקראית (לפי ה-seed, קבוע), ולא במרכז: ראו drawWall
-    [STAIN_TAHINI, 0.84, 0.33, 0, 0, 2.5, 2], [STAIN_AMBA, 0.14, 0.60, 0, 0, 2.5, 1], [STAIN_KETCHUP, 0.80, 0.56, 0, 0, 2.5, 3],
-    ['pickle', 0.74, 0.77, 0, 0, 3, 4], [STAIN_TAHINI, 0.46, 0.90, 0, 0, 2.5, 6],         // במרכז העליון נשאר מקום למסגרת התלויה (.frame)
+    [STAIN_TAHINI, 0.58, 0.66, 0, 0, 2.5, 2], [STAIN_AMBA, 0.14, 0.60, 0, 0, 2.5, 1], [STAIN_KETCHUP, 0.80, 0.56, 0, 0, 2.5, 3],
+    ['pickle', 0.74, 0.77, 0, 0, 3, 4], [STAIN_TAHINI, 0.46, 0.90, 0, 0, 2.5, 6],         // במרכז העליון נשאר מקום למסגרת התלויה (.frame), ובצד הימני העליון לשעון הקיר (#wallClock): הכתם שהיה שם עבר למרכז
   ];
   const wallHash = function (x, y) { return Math.abs(((x * 73856093) ^ (y * 19349663)) % 1000) / 1000; };
   function drawStain(g, pal, cx, cy, R, seed) {
@@ -1233,14 +1233,16 @@
   /* ================= המסגרת התלויה על הקיר =================
      המסמר שלה תמיד טיפה בתוך המלבן העליון של הבסטה: רצועת הבניינים הממוזערים אם יש, ואחרת השורה הראשונה של הבניינים.
      המיקום מחושב מחדש בכל שינוי בגובה או ברוחב של הבסטה (ResizeObserver). אם הבסטה ריקה: מתחת להודעה "הבסטה ריקה". */
-  const frameEl = $('.frame'), FRAME_NAIL_INSIDE = 12;
+  const frameEl = $('.frame'), wallClock = $('#wallClock'), FRAME_NAIL_INSIDE = 12;
   function placeFrame() {
     const stand = $('#view-stand');
     if (!stand.offsetParent) return;                                // לשונית אחרת פתוחה: משאירים כמו שהיה
     const center = $('#center').getBoundingClientRect(), tb = $('.tab-body');
     const rect = $('.minbar', stand) || $('.row', stand);
     const nailY = rect ? rect.getBoundingClientRect().bottom - center.top + tb.scrollTop - FRAME_NAIL_INSIDE : 190;
-    frameEl.style.top = Math.round(nailY - frameEl.offsetWidth * 0.05) + 'px';       // המסמר נמצא 5% מרוחב המסגרת מתחת לראשה (ה-SVG של החוט בגובה 34% מהרוחב, והמסמר ב-5/34 ממנו)
+    const frameTop = Math.round(nailY - frameEl.offsetWidth * 0.05);
+    frameEl.style.top = frameTop + 'px';
+    wallClock.style.top = Math.round(frameTop + frameEl.offsetWidth * 0.67 - wallClock.offsetHeight / 2) + 'px';       // שעון הקיר באותו גובה של המסגרת (מרכז הגוף שלה), בצד השני       // המסמר נמצא 5% מרוחב המסגרת מתחת לראשה (ה-SVG של החוט בגובה 34% מהרוחב, והמסמר ב-5/34 ממנו)
   }
 
   /* ================= חדשות הבסטה ================= */
@@ -2659,11 +2661,58 @@
     return h + '</div>';
   }
 
-  /* ================= שעון ================= */
-  const clockEl = $('#clock');
-  function tickClock() {
-    clockEl.textContent = new Date().toLocaleTimeString('he-IL', { hour: '2-digit', minute: '2-digit', hour12: false });
+  /* ================= שעון קיר =================
+     במקום השעון הדיגיטלי שהיה בסרגל העליון: שעון מחוגים מפוקסל על הקיר של העמודה האמצעית, בגובה של המסגרת התלויה ובצד הימני (placeFrame).
+     מצויר על קנבס קטן (CLOCK_PX על CLOCK_PX) שמוגדל ב-CSS בלי טשטוש, ומתעדכן כל שנייה לפי השעה האמיתית במחשב: שעות, דקות ומחוג שניות אדום.
+     בזכוכית יש סדק (ובמרכז נשארת הברגה). */
+  const CLOCK_PX = 32;
+  function drawClock() {
+    const g = wallClock.getContext('2d'), N = CLOCK_PX, C = N / 2;
+    const px = function (x, y, col) { g.fillStyle = col; g.fillRect(Math.round(x), Math.round(y), 1, 1); };
+    const line = function (x0, y0, x1, y1, col, thick) {                               // קו של פיקסלים; thick 2 = רוחב שני פיקסלים
+      const len = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)), steps = Math.max(1, Math.round(len * 2));
+      for (let i = 0; i <= steps; i++) {
+        const t = i / steps, x = x0 + (x1 - x0) * t, y = y0 + (y1 - y0) * t;
+        px(x, y, col);
+        if (thick > 1) { if (Math.abs(x1 - x0) > Math.abs(y1 - y0)) px(x, y + 1, col); else px(x + 1, y, col); }
+      }
+    };
+    g.clearRect(0, 0, N, N);
+    for (let y = 0; y < N; y++) {
+      for (let x = 0; x < N; x++) {
+        const dx = x + 0.5 - C, dy = y + 0.5 - C, d = Math.hypot(dx, dy);
+        if (d > 15.6) continue;
+        let col;
+        if (d > 14.4) col = '#2a1a0c';                                                  // קו מתאר
+        else if (d > 12.4) col = (dx + dy) < -3 ? '#b98a46' : (dx + dy) > 6 ? '#5e3b1c' : '#8a5c2c';     // מסגרת עץ ופליז: בהיר מלמעלה ומשמאל, כהה מלמטה ומימין
+        else if (d > 11.6) col = '#3a2412';                                             // קו פנימי של המסגרת
+        else col = (dx + dy) > 8 ? '#dccfa8' : '#f1e8cc';                               // לוח השעון, קצת צל בפינה הימנית-תחתונה
+        px(x, y, col);
+      }
+    }
+    for (let h = 0; h < 12; h++) {                                                      // שעות: ארבע עבות (12, 3, 6, 9) ושמונה דקות
+      const a = h * Math.PI / 6, major = h % 3 === 0, r0 = major ? 8.6 : 9.8, r1 = 10.9;
+      line(C + Math.sin(a) * r0, C - Math.cos(a) * r0, C + Math.sin(a) * r1, C - Math.cos(a) * r1, '#3a2412', major ? 2 : 1);
+    }
+    const now = new Date(), s = now.getSeconds(), m = now.getMinutes() + s / 60, h = (now.getHours() % 12) + m / 60;
+    const hand = function (turn, len, col, thick, tail) {
+      const a = turn * Math.PI * 2;
+      line(C - Math.sin(a) * (tail || 0), C + Math.cos(a) * (tail || 0), C + Math.sin(a) * len, C - Math.cos(a) * len, col, thick);
+    };
+    hand(h / 12, 6.4, '#1c1209', 2, 0);                                                 // שעות: קצר ועבה
+    hand(m / 60, 9.6, '#1c1209', 1, 0);                                                 // דקות: ארוך
+    hand(s / 60, 10.6, '#c4261c', 1, 2.5);                                              // שניות: אדום, עם זנב קצר
+    px(C - 1, C - 1, '#d9a441'); px(C, C - 1, '#d9a441'); px(C - 1, C, '#b9822c'); px(C, C, '#b9822c');   // ההברגה במרכז
+    // זכוכית: ברק קטן למעלה משמאל, וסדק שיורד מהקצה השמאלי אל התחתית (בצד שבו המחוגים עוברים פחות), עם שני ענפים קצרים
+    [[9, 7], [8, 8], [8, 9], [11, 6], [12, 5]].forEach(function (p) { px(p[0], p[1], 'rgba(255,255,255,.75)'); });
+    const crack = [[5, 13], [8, 14], [10, 17], [13, 17], [15, 20], [14, 23], [16, 26]], branch = [[10, 17], [9, 21]], branch2 = [[13, 17], [15, 14]];
+    [crack, branch, branch2].forEach(function (pts) {
+      for (let i = 0; i < pts.length - 1; i++) { line(pts[i][0] + 1, pts[i][1], pts[i + 1][0] + 1, pts[i + 1][1], 'rgba(255,255,255,.7)', 1); }       // קו בהיר לצד הסדק (ברק על השבר)
+      for (let i = 0; i < pts.length - 1; i++) { line(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1], '#241a14', 1); }
+    });
   }
+  function tickClock() { drawClock(); }
+
 
   /* ================= לולאה ראשית ================= */
   let last = performance.now(), uiAcc = 0, saveAcc = 0, lastLabel = '';
