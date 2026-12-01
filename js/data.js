@@ -69,6 +69,23 @@ window.GAME = (function () {
     { id: 'you',      emoji: '🧍', name: 'אתה',            base: 5.4e26, cps: 5.1e14, desc: `(זמני) עוד אתה, ועוד אתה, ועוד אתה.`, quote: `"(זמני)"` },
   ];
 
+  /* ---------- סוף המשחק ----------
+     MAX_OWNED: התקרה לכל בניין (1000), ובמקום המחיר כתוב MAX. FINAL_BUILDING: "אתה", אפשר לקנות רק אחד, ורק כשכל שאר הבניינים במקסימום.
+     עד אז הוא מופיע נעול (ברגע שיש אופה מוח), ועל העכבר כתוב רמז. הקנייה מסיימת את המשחק: מסך סיום עם סיכום, תודות וקרדיטים.
+     הטקסטים כאן זמניים (הבדיחות והתודות אצל בני): hint = הרמז על "אתה" הנעול, sub = ההודעה, thanks = שורות תודה, credits = תפקיד ושם. */
+  const MAX_OWNED = 1000, FINAL_BUILDING = 'you';
+  const ENDING = {
+    title: 'נגמר המשחק',
+    sub: '(זמני) קנית את "אתה". הכול הגיע לקצה, ואין עוד מה לקנות.',
+    hint: '(זמני) משהו עוד לא שלם. כל מה שבנית צריך להגיע לקצה, ורק אז הדלת הזו תיפתח.',
+    thanks: ['(זמני) תודה ששיחקת עד הסוף.', '(זמני) תודה לכל מי שבדק, צחק וחזר עוד פעם.'],
+    credits: [
+      { role: 'יצירה ועיצוב', who: 'בני' },
+      { role: 'גרפיקה וסאונד של מיני-משחק הדום', who: 'Freedoom (רישיון BSD)' },
+      { role: '(זמני) עוד קרדיטים', who: 'יתווספו' },
+    ],
+  };
+
   /* ---------- שדרוגי בניינים ----------
      לכל בניין חמש דרגות. כל דרגה נפתחת אחרי שקונים מספר מסוים של הבניין עצמו (req), ועולה מכפלה של מחיר הבסיס שלו (mult).
      למשל, אחרי 50 מלקחיים נפתח שדרוג מלקחיים חדש. כל שדרוג מכפיל את התפוקה של הבניין פי 2.
@@ -521,6 +538,8 @@ window.GAME = (function () {
     { id: 'x_ev3',       name: 'אין דרך חזרה',   emoji: '☠️', desc: 'האירוע הגיע לשלב האחרון' },
     { id: 'x_calm',      name: 'שקט לרגע',       emoji: '🕊️', desc: 'הרגעת את האירוע בפעם הראשונה' },
     { id: 'x_cov',       name: 'שלום לתמיד',     emoji: '📜', desc: 'עצרת את האירוע לתמיד' },
+    { id: 'x_you',       name: 'אתה',            emoji: '🧍', desc: 'קנית את "אתה", הבניין האחרון' },          // שמות זמניים. נפתח בקנייה של "אתה" (game.js, finishGame)
+    { id: 'x_end',       name: 'נגמר המשחק',     emoji: '🏁', desc: 'סיימת את המשחק' },                          // נפתח כשמסך הסיום מופיע
   ];
   SECRET_ACH.forEach(function (a) { ACHIEVEMENTS.push({ id: a.id, kind: 'secret', name: a.name, emoji: a.emoji, desc: a.desc }); });
 
@@ -655,5 +674,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { TIPJAR_NOTES: TIPJAR_NOTES, EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES,EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

@@ -60,6 +60,7 @@
     if (!isFinite(n)) return '∞';
     if (n < 1e6) return dec ? n.toLocaleString('en-US', { maximumFractionDigits: dec }) : Math.floor(n).toLocaleString('en-US');
     if (SETTINGS.fullNumbers) return Math.floor(n).toLocaleString('en-US');                      // מספרים מלאים: ספרות במקום מיליון וטריליון
+    if (n >= Math.pow(1000, BIG.length)) { const ex = Math.floor(Math.log10(n)); return parseFloat((n / Math.pow(10, ex)).toFixed(3)) + 'e' + ex; }          // אחרי השם האחרון (כל בניין עד 1000 מגיע למחירים כאלה): כתיב מדעי
     let idx = Math.min(Math.floor(Math.log10(n) / 3), BIG.length - 1);
     let s = (n / Math.pow(1000, idx)).toFixed(3);
     if (parseFloat(s) >= 1000 && idx < BIG.length - 1) { idx++; s = (n / Math.pow(1000, idx)).toFixed(3); }   // עיגול ל-1000.000 → הסדר הבא
@@ -75,6 +76,7 @@
        1. מוסיפים אותו ל-fresh() ול-sanitize() (sanitize מעתיק רק שדות מוכרים, אז שדה שלא נוסף שם נעלם בטעינה).
        2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
      לפני הטעינה הראשונה של שמירה ישנה נשמר גיבוי חד-פעמי (BACKUP_KEY), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
+  const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'zpops', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
   const SAVE_VERSION = 2;
   const BACKUP_KEY = SAVE_KEY + '.backup';
   const MIGRATIONS = {
@@ -86,7 +88,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null };
   }
   function load() {
     try {
@@ -108,7 +110,7 @@
       const mm = d.made && d.made[b.id];
       if (typeof mm === 'number' && isFinite(mm) && mm > 0) s.made[b.id] = mm;                // כמה כדורים ייצר כל בניין בסך הכול (הישגי "ייצור")
       const n = d.owned && d.owned[b.id];
-      if (typeof n === 'number' && n > 0) s.owned[b.id] = Math.floor(n);
+      if (typeof n === 'number' && n > 0) s.owned[b.id] = Math.min(Math.floor(n), b.id === G.FINAL_BUILDING ? 1 : G.MAX_OWNED);          // תקרה לכל בניין
       if (d.seen && d.seen[b.id]) s.seen[b.id] = true;
       if (d.min && d.min[b.id]) s.min[b.id] = true;
     });
@@ -121,6 +123,8 @@
       });
     }
     s.mkMin = !!d.mkMin; s.mkLight = !!d.mkLight; s.mgMin = !!d.mgMin;
+    if (typeof d.ended === 'number' && d.ended > 0) s.ended = d.ended; s.endShown = !!d.endShown;
+    if (d.endStats && typeof d.endStats === 'object') { s.endStats = {}; END_KEYS.forEach(function (k) { if (typeof d.endStats[k] === 'number' && isFinite(d.endStats[k]) && d.endStats[k] >= 0) s.endStats[k] = d.endStats[k]; }); }
     if (d.mg && typeof d.mg.magic === 'number' && isFinite(d.mg.magic) && d.mg.magic >= 0) s.mg = { magic: d.mg.magic, t: typeof d.mg.t === 'number' ? d.mg.t : Date.now(), cast: typeof d.mg.cast === 'number' && d.mg.cast >= 0 ? Math.floor(d.mg.cast) : 0 };
     if (d.mk && typeof d.mk === 'object' && d.mk.st && typeof d.mk.st === 'object') {                       // בורסה: מחירים והיסטוריה
       s.mk = { t: typeof d.mk.t === 'number' ? d.mk.t : Date.now(), st: {}, hi: typeof d.mk.hi === 'number' ? d.mk.hi : 0, pr: typeof d.mk.pr === 'number' ? d.mk.pr : 0 };
@@ -203,6 +207,11 @@
   function costFor(b, owned, n) {
     return Math.ceil(b.base * Math.pow(GROWTH, owned) * (Math.pow(GROWTH, n) - 1) / (GROWTH - 1) * buffCost * FX.discount);
   }
+  /* תקרה לכל בניין (MAX_OWNED, ב-data.js). "אתה" (FINAL) אחד בלבד, והוא נעול עד שכל שאר הבניינים במקסימום */
+  const MAX_OWNED = G.MAX_OWNED, FINAL = G.FINAL_BUILDING;
+  function capOf(b) { return b.id === FINAL ? 1 : MAX_OWNED; }
+  function allMaxed() { return G.BUILDINGS.every(function (b) { return b.id === FINAL || (S.owned[b.id] || 0) >= MAX_OWNED; }); }
+  function finalLocked(b) { return b.id === FINAL && !(S.owned[FINAL] > 0) && !allMaxed(); }
   /* מכירה: מקבלים 25% ממה שהיחידות האחרונות עלו (בלי תוספת "גורל מר"). המשפטים שבעל הבסטה אומר נמצאים ב-data.js (SELL_LINES). */
   const SELL_RATIO = 0.25;
   let sellMode = false;
@@ -305,6 +314,7 @@
     if (typeof refreshAchIcons === 'function' && Object.keys(achEls).length) refreshAchIcons();
   }
   function visState(b, i) {
+    if (b.id === FINAL) return (S.owned[b.id] || 0) > 0 || (S.owned[G.BUILDINGS[i - 1].id] || 0) > 0 ? 'shown' : 'hidden';          // "אתה" מופיע נעול כשיש אופה מוח, ונפתח רק כשהכול במקסימום
     if (i === 0 || (S.owned[b.id] || 0) > 0 || S.total >= b.base * 0.7) return 'shown';
     const prev = G.BUILDINGS[i - 1];
     if ((S.owned[prev.id] || 0) > 0 || S.total >= prev.base * 0.7) return 'teaser';
@@ -315,13 +325,15 @@
       const e = bldEls[b.id], st = visState(b, i);
       e.root.hidden = st === 'hidden';
       if (st === 'hidden') return;
-      const owned = S.owned[b.id] || 0, sn = Math.min(buyAmt, owned);
-      const cost = sellMode ? (sn ? sellValue(b, owned, sn) : 0) : costFor(b, owned, buyAmt);
-      const ok = sellMode ? sn > 0 : S.falafel >= cost;
-      e.root.classList.toggle('locked', st === 'teaser');
+      const owned = S.owned[b.id] || 0, sn = Math.min(buyAmt, owned), left = Math.max(0, capOf(b) - owned), atMax = left <= 0, lockF = finalLocked(b);
+      const cost = sellMode ? (sn ? sellValue(b, owned, sn) : 0) : costFor(b, owned, Math.min(buyAmt, left) || 1);
+      const ok = sellMode ? sn > 0 : !atMax && !lockF && S.falafel >= cost;
+      e.root.classList.toggle('locked', st === 'teaser' || lockF);
+      e.root.classList.toggle('locked-final', lockF);
+      e.root.classList.toggle('maxed', atMax && !sellMode);
       e.root.classList.toggle('can', st === 'shown' && ok);
       e.name.textContent = st === 'teaser' ? '???' : b.name;
-      setHTML(e.cost, sellMode ? (sn ? '+' + curImg() + fmt(cost) : 'אין מה למכור') : curImg() + fmt(cost));
+      setHTML(e.cost, sellMode ? (sn ? '+' + curImg() + fmt(cost) : 'אין מה למכור') : lockF ? '🔒 נעול' : atMax ? '<span class="max-tag">MAX</span>' : curImg() + fmt(cost));
       e.count.textContent = owned || '';
     });
     $$('.upg').forEach(function (u) { u.classList.toggle('can', S.falafel >= UP_BY_ID[u.dataset.id].cost); });
@@ -386,7 +398,7 @@
       const row = mk('div', 'row');
       row.dataset.id = b.id;
       row.innerHTML = '<div class="row-icons">' + icons + '</div><button type="button" class="row-min" title="מזער" aria-label="מזער">–</button>' +
-        '<button type="button" class="row-gold" data-gold-row="' + b.id + '" aria-label="שדרוג בפלאפל זהב"></button>' +
+        '<button type="button" class="row-gold" data-gold-row="' + b.id + '" aria-label="שדרוג בפלאפל זהב"></button>' + (S.owned[b.id] >= capOf(b) ? '<span class="row-max">MAX</span>' : '') +
         (b.id === 'tray' ? '<button type="button" class="row-mk" data-mk-toggle title="מזער או הצג את הבורסה"></button>' : b.id === 'former' ? '<button type="button" class="row-mk" data-mg-toggle title="מזער או הצג את ספר הכישופים"></button>' : '');
       box.appendChild(row);
     });
@@ -435,7 +447,7 @@
       ['שדרוגים', boughtCount() + ' / ' + G.UPGRADES.length],
       ['זמן משחק', fmtTime(S.playMs)],
     ];
-    setHTML($('#statRows'), rows.map(function (r) { return '<div class="stat"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join(''));
+    setHTML($('#statRows'), rows.map(function (r) { return '<div class="stat"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') + (S.ended ? '<button type="button" class="btn end-again" data-end-again>מסך הסיום</button>' : ''));
 
     // למטה: כל השדרוגים שנקנו, כריבועים ברשימה מסודרת: קודם סוגי הפלאפל (מהרגיל למוגזם, לפי מחיר), אחריהם שדרוגי הבניינים מקובצים לפי בניין ודרגה
     // (כל השדרוגים של מאור יחד, וכו'), ובסוף שאר השדרוגים (קליק ומנות). מעבר עכבר (או נגיעה) מציג את המידע
@@ -509,13 +521,14 @@
     if (visState(b, i) === 'teaser') {
       return '<div class="tip-head"><div class="tip-icon silhouette">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">???</div></div></div><div class="tip-desc">עוד קצת פלאפל ותגלה מה זה.</div>';
     }
-    const cost = costFor(b, owned, buyAmt), each = unitBase(b) * bMult[b.id] * gMult, tot = each * owned;
+    if (finalLocked(b)) return '<div class="tip-head"><div class="tip-icon silhouette">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">🔒 נעול</div></div></div><div class="tip-desc">' + G.ENDING.hint + '</div>';          // הרמז על "אתה" הנעול
+    const left = Math.max(0, capOf(b) - owned), atMax = left <= 0, cost = costFor(b, owned, Math.min(buyAmt, left) || 1), each = unitBase(b) * bMult[b.id] * gMult, tot = each * owned;
     const sn = Math.min(buyAmt, owned), sval = sn ? sellValue(b, owned, sn) : 0;
     let html = '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div>' +
-      '<div class="tip-title"><div class="tip-name">' + b.name + '</div>' + (b.aka ? '<div class="tip-aka">שמו: ' + b.aka + '</div>' : '') + '<div class="tip-owned">בבעלותך: ' + owned + '</div></div>' +
+      '<div class="tip-title"><div class="tip-name">' + b.name + '</div>' + (b.aka ? '<div class="tip-aka">שמו: ' + b.aka + '</div>' : '') + '<div class="tip-owned">בבעלותך: ' + owned + (atMax ? ' (MAX)' : '') + '</div></div>' +
       (sellMode
         ? '<div class="tip-cost ' + (sn ? 'ok' : 'no') + '">' + (sn ? '+' : '') + curImg() + fmt(sval) + '</div></div>'
-        : '<div class="tip-cost ' + (S.falafel >= cost ? 'ok' : 'no') + '">' + curImg() + fmt(cost) + '</div></div>') +
+        : atMax ? '<div class="tip-cost ok">MAX</div></div>' : '<div class="tip-cost ' + (S.falafel >= cost ? 'ok' : 'no') + '">' + curImg() + fmt(cost) + '</div></div>') +
       '<div class="tip-desc">' + b.desc + '</div><div class="tip-quote">' + b.quote + '</div>' +
       '<ul class="tip-stats"><li>כל אחד מייצר <b>' + fmt(each, 1) + '</b> כדורים בשנייה</li>';
     if (owned > 0) html += '<li>' + owned + ' יחידות מייצרות <b>' + fmt(tot, 1) + '</b> בשנייה' + (cps > 0 ? ' (' + parseFloat((tot / cps * 100).toFixed(1)) + '% מהסך)' : '') + '</li>';
@@ -678,7 +691,9 @@
   }
   $('#buildings').addEventListener('click', function (e) {
     const btn = e.target.closest('.bld');
-    if (!btn || btn.classList.contains('locked')) return;
+    if (!btn) return;
+    if (btn.classList.contains('locked-final')) { nudge(btn); return; }
+    if (btn.classList.contains('locked')) return;
     if (sellMode) { if (!sell(BY_ID[btn.dataset.id], buyAmt, e)) nudge(btn); return; }
     if (!buy(BY_ID[btn.dataset.id], buyAmt)) nudge(btn);
   });
@@ -699,14 +714,46 @@
   }
   // קונה n יחידות של בניין (אם יש מספיק פלאפלים). משמש גם את כפתור "קנה" בחלון הקופץ.
   function buy(b, n) {
-    const owned = S.owned[b.id] || 0, cost = costFor(b, owned, n);
+    const owned = S.owned[b.id] || 0;
+    if (finalLocked(b)) return false;                                     // "אתה" נעול עד שהכול במקסימום
+    n = Math.min(n, capOf(b) - owned); if (n < 1) return false;           // לא עוברים את התקרה
+    const cost = costFor(b, owned, n);
     if (S.falafel < cost) return false;
     S.falafel -= cost;
     S.owned[b.id] = owned + n;
     afterChange();
+    if (b.id === FINAL && !S.ended) finishGame();
     if (Math.random() < 0.3) say(['תודה, אחי.', 'יפה. עכשיו תקנה עוד.', 'יש לך כסף? לא ידעתי.', 'סבבה, סבבה.'][Math.floor(Math.random() * 4)]);
     return true;
   }
+  /* ================= סוף המשחק: קונים את "אתה" (רק כשכל שאר הבניינים במקסימום) =================
+     קנייה → הישג "אתה" → אחרי רגע מסך הסיום (הישג "נגמר המשחק", ואז סיכום, תודות וקרדיטים). הסיכום נשמר ברגע הסיום ואפשר לראות אותו שוב בסטטיסטיקות.
+     אם סגרו את הדף לפני שמסך הסיום הופיע, הוא יופיע בטעינה הבאה. המשחק ממשיך אחרי הסיום. הטקסטים ב-data.js (ENDING). */
+  function doomBest() { try { return +localStorage.getItem('doom.best.v1') || 0; } catch (e) { return 0; } }
+  function endSnapshot() {
+    return { playMs: S.playMs, rebirths: S.rebirths || 0, ach: achCount(), achTotal: G.ACHIEVEMENTS.length, total: (S.resetTotal || 0) + S.total, clicks: S.clicks || 0, gold: S.goldClicks || 0,
+      buildings: totalBuildings(), upgrades: boughtCount(), inspections: S.inspections || 0, taxes: S.taxes || 0, protections: S.protections || 0, zpops: S.zpops || 0, doomBest: doomBest(),
+      heaven: S.heavenLevel || 0, shop: Object.keys(S.shop || {}).filter(function (k) { return S.shop[k]; }).length };
+  }
+  function finishGame() {
+    S.ended = Date.now(); unlockAch('x_you'); save(true);
+    setTimeout(function () { openEnding(true); }, 1500);
+  }
+  function openEnding(first) {
+    if (first) { unlockAch('x_end'); S.endStats = endSnapshot(); S.endShown = true; save(true); }
+    const st = S.endStats || endSnapshot(), E = G.ENDING;
+    const rows = [['זמן משחק', fmtTime(st.playMs)], ['לידות מחדש', fmt(st.rebirths)], ['הישגים', st.ach + ' / ' + st.achTotal], ['סה"כ שנאפו', fmt(st.total)], ['קליקים', fmt(st.clicks)],
+      ['פלאפלים זהובים', fmt(st.gold)], ['בניינים', fmt(st.buildings)], ['שדרוגים בסוף', fmt(st.upgrades)], ['ביקורות של משרד הבריאות', fmt(st.inspections)], ['ביקורי מס הכנסה', fmt(st.taxes)],
+      ['ביקורי פרוטקשן', fmt(st.protections)], ['זומבים', fmt(st.zpops)], ['השיא שלך בדום', fmt(st.doomBest)], ['דרגות לידה מחדש', fmt(st.heaven)], ['דברים מהפיצוציה', fmt(st.shop)]];
+    const body = mk('div', 'end-body');
+    body.innerHTML = '<p class="end-sub">' + E.sub + '</p><div class="end-h">הסיכום</div>' +
+      rows.map(function (r) { return '<div class="end-row end-num"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') +
+      '<div class="end-h">תודות</div>' + E.thanks.map(function (x) { return '<p>' + x + '</p>'; }).join('') +
+      '<div class="end-h">קרדיטים</div>' + E.credits.map(function (c) { return '<div class="end-row"><span>' + c.role + '</span><span>' + c.who + '</span></div>'; }).join('');
+    modal({ title: E.title, body: body, cls: 'ending', buttons: [{ label: 'המשך לשחק' }] });
+  }
+  $('#statRows').addEventListener('click', function (e) { if (e.target.closest('[data-end-again]')) openEnding(false); });
+  setTimeout(function () { if (S.ended && !S.endShown) openEnding(true); }, 2000);
   $('#upgrades').addEventListener('click', function (e) {
     const btn = e.target.closest('.upg');
     if (!btn) return;
@@ -1299,6 +1346,7 @@
   function modal(opts) {                                       // opts.body: אלמנט מותאם (למשל רשימת הגדרות)
     const root = $('#modal-root');
     const ov = mk('div', 'overlay'), box = mk('div', 'modal');
+    if (opts.cls) box.classList.add(opts.cls);
     const h3 = mk('h3'); h3.textContent = opts.title; box.appendChild(h3);
     if (opts.text) { const p = mk('p'); p.textContent = opts.text; box.appendChild(p); }
     let input = null;
