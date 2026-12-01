@@ -1,9 +1,9 @@
 /* ============================================================
-   doom-art.js: ידיים ונשקים בגוף ראשון לדום, מצוירים בקוד (זמניים, בני יחליף).
-   אותה אסתטיקה כמו הנשקים של Freedoom: הצללה חלקה (גרדיאנט עם ריצוד קל), הבהקים וצללים, כפפות עור חומות, בלי קו מתאר שחור.
-   (ה-M16 הוא לא כאן: הוא ציור פיקסלים מהרנדר של בני, assets/doom/weapons/m16.png, שנוצר בעזרת tools/model2weapon.js)
-   הכדור הקפוא הוא ציור "פלאפל קפוא" שכבר קיים במשחק (ART.tintSprite עם GAME.SKINS), לא ציור חדש.
-   window.DOOM_ART.build({ ball }) מחזיר { KNF0..3, BAL0..2 }: כל אחד {c, x, y}. ball: קנבס של הפלאפל הקפוא האמיתי (assets/falafel.png צבוע).
+   doom-art.js: ידיים וסכין בגוף ראשון לדום, מצוירים בקוד בפיקסלים (זמניים, בני יחליף).
+   הסכין והיד לפי הרפרנס של בני (יד חשופה מימין-למטה, סכין מתקפלת עם להב אפור שמכוון למעלה-שמאלה, אגודל על גב הידית, אצבעות מקיפות).
+   הצללה חלקה עם ריצוד קל וצל קצה, כמו נשקי Freedoom. הכדור הקפוא הוא הציור האמיתי של "פלאפל קפוא" (assets/falafel.png צבוע), לא מסובב ולא משונה.
+   ה-M16 הוא לא כאן: assets/doom/weapons/m16.png (tools/model2weapon.js).
+   window.DOOM_ART.build({ ball }) מחזיר { KNF0..3, BAL0..2 }: כל אחד {c, x, y}. ball: קנבס של הפלאפל הקפוא האמיתי.
    ============================================================ */
 (function () {
   'use strict';
@@ -12,7 +12,6 @@
   const hash = function (x, y, s) { let n = (x | 0) * 374761393 + (y | 0) * 668265263 + (s | 0) * 1442695041; n = (n ^ (n >>> 13)) * 1274126177; return (((n ^ (n >>> 16)) >>> 0) % 100000) / 100000; };
   const BAYER = [0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5];
 
-  /* שכבת פיקסלים: מצולעים מלאים עם פונקציית צבע לכל פיקסל (גרדיאנט) */
   function Layer(w, h) { this.w = w; this.h = h; this.d = new Uint8ClampedArray(w * h * 4); }
   Layer.prototype.set = function (x, y, c) { if (x < 0 || y < 0 || x >= this.w || y >= this.h) return; const i = (y * this.w + x) * 4; this.d[i] = c[0]; this.d[i + 1] = c[1]; this.d[i + 2] = c[2]; this.d[i + 3] = 255; };
   Layer.prototype.poly = function (pts, col) {
@@ -26,24 +25,22 @@
     }
   };
   Layer.prototype.rect = function (x, y, w, h, col) { this.poly([[x, y], [x + w, y], [x + w, y + h], [x, y + h]], col); };
+  Layer.prototype.disc = function (cx, cy, r, col) { const fn = typeof col === 'function' ? col : function () { return col; }; for (let y = -r; y <= r; y++) for (let x = -r; x <= r; x++) if (x * x + y * y <= r * r + r * 0.5) this.set(Math.round(cx + x), Math.round(cy + y), fn(Math.round(cx + x), Math.round(cy + y))); };
   Layer.prototype.canvas = function () { const c = canvasOf(this.w, this.h); c.getContext('2d').putImageData(new ImageData(this.d, this.w, this.h), 0, 0); return c; };
 
-  /* צבע לפי פלטה (בהיר ← כהה) עם ריצוד קל, כמו שיפוע ההצללה בציורי דום */
-  function ramp(stops, t, x, y) {
+  function ramp(stops, t, x, y) {                                                         // צבע לפי פלטה (בהיר ← כהה) עם ריצוד קל, כמו שיפוע ההצללה בציורי דום
     t = clamp(t + (BAYER[((y & 3) << 2) + (x & 3)] / 16 - 0.5) * 0.09, 0, 0.999);
     const f = t * (stops.length - 1), i = Math.floor(f), k = f - i, a = stops[i], b = stops[i + 1];
     return [Math.round(a[0] + (b[0] - a[0]) * k), Math.round(a[1] + (b[1] - a[1]) * k), Math.round(a[2] + (b[2] - a[2]) * k)];
   }
-  const METAL = [[170, 176, 190], [120, 126, 142], [74, 78, 92], [40, 42, 52], [20, 22, 28]];
-  const POLY = [[104, 108, 122], [66, 70, 82], [42, 44, 54], [24, 26, 32], [12, 12, 16]];
-  const GLOVE = [[232, 168, 96], [194, 126, 66], [148, 90, 46], [102, 60, 30], [60, 34, 18]];
-  const SKIN = [[248, 200, 156], [222, 166, 122], [184, 124, 88], [134, 86, 60], [88, 54, 38]];
-  const BLADE = [[255, 255, 255], [226, 234, 246], [178, 190, 208], [124, 136, 156], [76, 86, 104]];
-  const SLEEVE = [[250, 250, 244], [214, 214, 206], [166, 166, 160], [112, 112, 108]];
+  const METAL = [[196, 202, 214], [140, 148, 164], [90, 96, 112], [52, 56, 68], [26, 28, 36]];
+  const POLY = [[118, 122, 136], [74, 78, 90], [46, 48, 58], [28, 30, 36], [14, 14, 18]];
+  const SKIN = [[252, 214, 176], [232, 178, 134], [196, 136, 98], [146, 94, 66], [96, 58, 42]];
+  const BLADE = [[255, 255, 255], [230, 236, 246], [186, 196, 212], [132, 142, 162], [84, 94, 112]];
   const vgrad = function (stops, y0, y1) { return function (x, y) { return ramp(stops, (y - y0) / (y1 - y0), x, y); }; };
   const hgrad = function (stops, x0, x1) { return function (x, y) { return ramp(stops, (x - x0) / (x1 - x0), x, y); }; };
 
-  function rotated(src, deg) {                                                            // סיבוב בפיקסלים חדים (ללא החלקה)
+  function rotated(src, deg) {                                                            // סיבוב בפיקסלים חדים (ללא החלקה). map: איפה נקודה מהציור המקורי נוחתת
     const a = deg * Math.PI / 180, cs = Math.cos(a), sn = Math.sin(a), w = src.width, h = src.height;
     const W2 = Math.ceil(Math.abs(w * cs) + Math.abs(h * sn)) + 2, H2 = Math.ceil(Math.abs(w * sn) + Math.abs(h * cs)) + 2;
     const out = canvasOf(W2, H2), g = out.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -51,7 +48,7 @@
     const im = g.getImageData(0, 0, W2, H2), d = im.data; for (let i = 3; i < d.length; i += 4) d[i] = d[i] > 127 ? 255 : 0; g.putImageData(im, 0, 0);
     return { c: out, map: function (x, y) { const dx = x - w / 2, dy = y - h / 2; return [W2 / 2 + dx * cs - dy * sn, H2 / 2 + dx * sn + dy * cs]; } };
   }
-  function rim(c, k) {                                                                    // מכהה פיקסלים בקצה הציור: במקום קו מתאר שחור, צל קצה כמו בציורי דום
+  function rim(c, k) {                                                                    // מכהה פיקסלים בקצה הציור: צל קצה כמו בציורי דום, במקום קו מתאר שחור
     const g = c.getContext('2d'), w = c.width, h = c.height, im = g.getImageData(0, 0, w, h), d = im.data, src = new Uint8Array(w * h);
     for (let i = 0; i < w * h; i++) src[i] = d[i * 4 + 3] > 8 ? 1 : 0;
     for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
@@ -60,57 +57,73 @@
     }
     g.putImageData(im, 0, 0); return c;
   }
-  function place(res, pivot, tx, ty) { const m = res.map(pivot[0], pivot[1]); return { c: rim(res.c, 0.45), x: Math.round(tx - m[0]), y: Math.round(ty - m[1]) }; }
 
-  /* ---------- סכין חדה: להב מחודד עם שיפוע, קצה בוהק וגב כהה, וכפפה חומה סביב הידית ---------- */
+  /* אצבע מעוגלת עם הצללה, קמט תחתון ופס אור עליון; אמה חשופה בגוון עור */
+  function finger(L, x0, y, w, h) {
+    L.poly([[x0 + 3, y], [x0 + w - 3, y], [x0 + w, y + 3], [x0 + w, y + h - 3], [x0 + w - 3, y + h], [x0 + 3, y + h], [x0, y + h - 3], [x0, y + 3]], vgrad(SKIN, y - 1, y + h + 2));
+    L.rect(x0 + 3, y + 1, w - 8, 1, [255, 232, 200]); L.rect(x0 + 2, y + h - 1, w - 4, 1, [120, 72, 50]);
+  }
+  function forearm(L, x0, y0, x1, y1, w) {                                               // אמה חשופה מהיד לפינה הימנית-תחתונה, עם שיפוע מהצד המואר לצד הכהה
+    const dx = x1 - x0, dy = y1 - y0, len = Math.hypot(dx, dy), nx = -dy / len * w / 2, ny = dx / len * w / 2;
+    const A = [x0 + nx, y0 + ny], B = [x0 - nx, y0 - ny], C = [x1 - nx, y1 - ny], D = [x1 + nx, y1 + ny];
+    L.poly([A, B, C, D], function (x, y) { const t = ((x - B[0]) * (A[0] - B[0]) + (y - B[1]) * (A[1] - B[1])) / (w * w); return ramp(SKIN, 1 - t, x, y); });
+    for (let i = 0; i < 7; i++) L.set(Math.round(x0 + dx * (0.2 + hash(i, 3, 1) * 0.7) + nx * (hash(i, 8, 2) - 0.5) * 1.6), Math.round(y0 + dy * (0.2 + hash(i, 3, 1) * 0.7) + ny * (hash(i, 8, 2) - 0.5) * 1.6), [150, 98, 70]);
+  }
+
+  /* ---------- סכין מתקפלת (רפרנס של בני): להב אפור מחודד עם שיפוע, כוונת עוגן כסופה, ידית שחורה, אצבעות מלפנים ואגודל על הגב ---------- */
   function knifeLayer() {
-    const L = new Layer(180, 230), cx = 86;
-    L.poly([[cx - 12, 168], [cx + 22, 168], [cx + 84, 230], [cx + 22, 230]], hgrad(SKIN, cx - 12, cx + 80));                      // אמה
-    L.poly([[cx + 26, 192], [cx + 58, 184], [cx + 94, 230], [cx + 30, 230]], hgrad(SLEEVE, cx + 26, cx + 94));
-    L.poly([[cx - 1, 3], [cx + 8, 44], [cx + 8, 100], [cx - 8, 100], [cx - 8, 38]], hgrad(BLADE, cx - 8, cx + 8));                 // להב: קצה בוהק משמאל, גב כהה מימין
-    L.poly([[cx - 1, 3], [cx - 8, 38], [cx - 8, 100], [cx - 5, 100], [cx - 4, 44]], [255, 255, 255]);                              // קצה חד: קו בהיר
-    L.rect(cx + 3, 24, 1.4, 74, [86, 96, 116]); L.rect(cx - 3, 40, 1, 56, [236, 242, 252]);                                      // חריץ וברק
-    L.poly([[cx - 16, 100], [cx + 16, 100], [cx + 14, 108], [cx - 14, 108]], vgrad(METAL, 100, 108)); L.rect(cx - 16, 100, 32, 1.4, [200, 206, 222]);   // מגן
-    L.poly([[cx - 8, 108], [cx + 8, 108], [cx + 9, 158], [cx - 9, 158]], hgrad(POLY, cx - 9, cx + 9)); for (let y = 114; y < 156; y += 5) L.rect(cx - 8, y, 16, 1.4, [8, 8, 12]);   // ידית
-    L.poly([[cx - 10, 158], [cx + 10, 158], [cx + 8, 165], [cx - 8, 165]], vgrad(METAL, 158, 165));
-    // אגרוף: גב היד, ארבע אצבעות מעוגלות, אגודל, ושרוול
-    L.poly([[cx - 26, 132], [cx + 24, 130], [cx + 30, 178], [cx - 16, 182]], vgrad(GLOVE, 130, 182));
-    for (let i = 0; i < 4; i++) { const y = 112 + i * 8; L.poly([[cx - 20, y + 1], [cx - 18, y], [cx + 18, y], [cx + 20, y + 1], [cx + 20, y + 7], [cx + 18, y + 8], [cx - 18, y + 8], [cx - 20, y + 7]], vgrad(GLOVE, y - 1, y + 9)); L.rect(cx - 19, y + 7.4, 38, 1.2, [58, 32, 16]); L.rect(cx - 17, y + 0.4, 30, 1, [250, 206, 140]); }
-    L.poly([[cx - 30, 108], [cx - 18, 112], [cx - 15, 140], [cx - 32, 134]], hgrad(GLOVE, cx - 32, cx - 14)); L.rect(cx - 28, 109, 8, 1.4, [252, 210, 146]);
-    L.poly([[cx - 26, 132], [cx - 14, 134], [cx - 12, 150], [cx - 24, 146]], vgrad(GLOVE, 132, 150));
+    const L = new Layer(230, 270), cx = 100;
+    forearm(L, cx + 30, 168, cx + 118, 262, 40);                                                   // אמה
+    L.poly([[cx + 6, 106], [cx + 36, 110], [cx + 50, 142], [cx + 44, 176], [cx + 8, 174]], vgrad(SKIN, 106, 176));    // גב היד
+    // להב "drop point": הגב ישר מימין, הקצה החד משמאל עם בטן מעוגלת
+    L.poly([[cx - 2, 6], [cx + 6, 22], [cx + 10, 56], [cx + 10, 94], [cx - 10, 94], [cx - 11, 58], [cx - 8, 30]], hgrad(BLADE, cx - 11, cx + 10));
+    L.poly([[cx - 2, 6], [cx - 8, 30], [cx - 11, 58], [cx - 10, 94], [cx - 6, 94], [cx - 6, 52], [cx - 3, 24]], [252, 253, 255]);                  // קצה חד: קו בהיר
+    L.rect(cx + 6, 40, 1.4, 52, [96, 106, 126]); L.rect(cx - 4, 36, 1, 50, [238, 244, 252]);                                                 // חריץ וברק
+    L.poly([[cx + 6, 22], [cx + 10, 56], [cx + 10, 94], [cx + 7, 94], [cx + 7, 56]], [104, 114, 134]);                                       // הגב כהה
+    L.poly([[cx - 12, 94], [cx + 12, 94], [cx + 11, 108], [cx - 11, 108]], vgrad(METAL, 94, 108)); L.rect(cx - 12, 94, 24, 1.4, [226, 232, 244]); L.disc(cx, 100, 3, [74, 80, 96]); L.disc(cx - 1, 99, 1, [240, 244, 250]);   // כוונת עוגן ופיר
+    // ידית שחורה עם חריצי אצבעות ומגן קצה כסוף וטבעת
+    L.poly([[cx - 9, 108], [cx + 9, 108], [cx + 11, 166], [cx - 11, 166]], hgrad(POLY, cx - 11, cx + 11)); for (let y = 118; y < 160; y += 10) L.rect(cx - 10, y, 5, 3, [8, 8, 12]);
+    L.poly([[cx - 11, 166], [cx + 11, 166], [cx + 9, 173], [cx - 9, 173]], vgrad(METAL, 166, 173)); L.disc(cx + 14, 174, 4, [110, 118, 134]); L.disc(cx + 14, 174, 2, [20, 22, 28]);
+    // אצבעות מלפנים (ארבע, מעוגלות, מקיפות את הידית) עם פרקים בולטים, ואגודל על גב הידית
+    for (let i = 0; i < 4; i++) { const w = 44 - (i === 3 ? 6 : 0), y = 112 + i * 11, x = cx - 17 + (i === 3 ? 4 : 0); finger(L, x, y, w, 10); L.disc(x + w - 4, y + 5, 5, vgrad(SKIN, y, y + 10)); }
+    L.poly([[cx + 30, 136], [cx + 10, 104], [cx + 5, 94], [cx + 13, 90], [cx + 21, 98], [cx + 40, 128]], vgrad(SKIN, 90, 136)); L.rect(cx + 8, 92, 8, 5, [252, 228, 204]); L.rect(cx + 9, 93, 5, 2, [255, 244, 232]);   // אגודל עם ציפורן
     return L;
   }
 
-  /* ---------- כדור פלאפל קפוא ביד (הציור הקיים של "פלאפל קפוא"): אצבעות מקיפות את החלק התחתון, ושחרור עם כף פתוחה ---------- */
-  function ballLayer(open, ball) {
-    const L = new Layer(180, 210), cx = 90;
-    L.poly([[cx - 14, 110], [cx + 20, 110], [cx + 82, 210], [cx + 18, 210]], hgrad(SKIN, cx - 14, cx + 80));
-    L.poly([[cx + 26, 150], [cx + 58, 142], [cx + 92, 210], [cx + 32, 210]], hgrad(SLEEVE, cx + 26, cx + 92));
-    if (ball && !open) { const bw = ball.width, bh = ball.height; blit(L, ball, cx - Math.round(bw / 2), 54 - Math.round(bh / 2)); }
-    if (open) {
-      L.poly([[cx - 26, 84], [cx + 24, 82], [cx + 22, 118], [cx - 24, 120]], vgrad(GLOVE, 82, 120));
-      [-24, -12, 0, 12].forEach(function (dx, i) { const hh = 36 - Math.abs(i - 1.5) * 5, x = cx + dx; L.poly([[x, 82 - hh + 3], [x + 2, 82 - hh], [x + 9, 82 - hh], [x + 11, 82 - hh + 3], [x + 11, 84], [x, 84]], hgrad(GLOVE, x, x + 11)); L.rect(x + 10, 82 - hh + 3, 1.2, hh, [58, 32, 16]); });
-      L.poly([[cx + 18, 98], [cx + 42, 78], [cx + 48, 86], [cx + 24, 112]], hgrad(GLOVE, cx + 18, cx + 48));
+  /* ---------- כדור קפוא ביד: כף חשופה ואצבעות שמקיפות את החלק התחתון, אגודל מלפנים. הכדור עצמו מצויר מעל בלי סיבוב ---------- */
+  function ballLayers(open) {
+    const back = new Layer(230, 240), front = new Layer(230, 240), cx = 110;
+    forearm(back, cx + 8, 130, cx + 96, 236, 42);
+    back.poly([[cx - 30, 78], [cx + 30, 76], [cx + 36, 124], [cx + 8, 140], [cx - 24, 124]], vgrad(SKIN, 76, 140));
+    if (open) {                                                                                     // כף פתוחה אחרי הזריקה: ארבע אצבעות למעלה ואגודל
+      [-26, -14, -2, 10].forEach(function (dx, i) { const hh = 40 - Math.abs(i - 1.5) * 6, x = cx + dx; back.poly([[x, 80 - hh + 3], [x + 2, 80 - hh], [x + 10, 80 - hh], [x + 12, 80 - hh + 3], [x + 12, 82], [x, 82]], hgrad(SKIN, x, x + 12)); back.rect(x + 11, 80 - hh + 4, 1.2, hh - 2, [120, 72, 50]); });
+      back.poly([[cx + 24, 96], [cx + 48, 72], [cx + 56, 82], [cx + 30, 112]], hgrad(SKIN, cx + 24, cx + 56)); back.rect(cx + 45, 74, 6, 4, [252, 228, 204]);
     } else {
-      L.poly([[cx - 26, 68], [cx + 26, 66], [cx + 24, 112], [cx - 24, 114]], vgrad(GLOVE, 66, 114));
-      for (let i = 0; i < 4; i++) { const y = 62 + i * 8; L.poly([[cx - 22, y + 1], [cx - 20, y], [cx + 20, y], [cx + 22, y + 1], [cx + 22, y + 7], [cx + 20, y + 8], [cx - 20, y + 8], [cx - 22, y + 7]], vgrad(GLOVE, y - 1, y + 9)); L.rect(cx - 21, y + 7.4, 42, 1.2, [58, 32, 16]); L.rect(cx - 19, y + 0.4, 32, 1, [250, 206, 140]); }
-      L.poly([[cx - 32, 56], [cx - 20, 60], [cx - 17, 92], [cx - 34, 86]], hgrad(GLOVE, cx - 34, cx - 16)); L.rect(cx - 30, 57, 8, 1.4, [252, 210, 146]);
+      for (let i = 0; i < 4; i++) { const w = 46 - (i === 3 ? 6 : 0), y = 66 + i * 10, x = cx - 24; finger(front, x, y, w, 9); front.disc(x + w - 4, y + 4, 5, vgrad(SKIN, y, y + 9)); }
+      front.poly([[cx - 38, 62], [cx - 22, 66], [cx - 18, 100], [cx - 40, 94]], hgrad(SKIN, cx - 40, cx - 18)); front.rect(cx - 36, 63, 8, 1.4, [255, 236, 210]); front.rect(cx - 38, 94, 20, 1, [120, 72, 50]);   // אגודל
     }
-    return L;
+    return { back: back, front: front, cx: cx };
   }
-  function blit(L, img, x0, y0) {                                                         // מצייר תמונה (קנבס) על שכבה, עם שקיפות
-    const c = canvasOf(img.width, img.height), g = c.getContext('2d'); g.drawImage(img, 0, 0);
-    const d = g.getImageData(0, 0, c.width, c.height).data;
-    for (let y = 0; y < c.height; y++) for (let x = 0; x < c.width; x++) { const i = (y * c.width + x) * 4; if (d[i + 3] > 127) L.set(x0 + x, y0 + y, [d[i], d[i + 1], d[i + 2]]); }
+
+  function place(c, map, pivot, tx, ty) { const m = map(pivot[0], pivot[1]); return { c: c, x: Math.round(tx - m[0]), y: Math.round(ty - m[1]) }; }
+  function knifeFrame(K, deg, tx, ty, streak) {
+    const R = rotated(K, deg), c = rim(R.c, 0.5), p = place(c, R.map, [100, 140], tx, ty);
+    if (streak) { const g = c.getContext('2d'), tip = R.map(98, 6); g.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 4; i++) g.fillRect(Math.round(tip[0] + 7 + i * 5), Math.round(tip[1] + 20 + i * 9), 2, 22 - i * 3); }
+    return p;
+  }
+  function ballFrame(open, deg, tx, ty, ball) {                                                    // כף אחורית, הכדור האמיתי (בלי סיבוב), ואצבעות קדמיות מעליו
+    const Ly = ballLayers(open), rb = rotated(Ly.back.canvas(), deg), rf = rotated(Ly.front.canvas(), deg), out = canvasOf(rb.c.width, rb.c.height), g = out.getContext('2d');
+    g.drawImage(rim(rb.c, 0.5), 0, 0);
+    if (ball && !open) { const bc = rb.map(Ly.cx, 46); g.drawImage(ball, Math.round(bc[0] - ball.width / 2), Math.round(bc[1] - ball.height / 2)); }
+    if (!open) g.drawImage(rim(rf.c, 0.5), 0, 0);
+    return place(out, rb.map, [Ly.cx, 80], tx, ty);
   }
 
   function build(opts) {
     opts = opts || {};
-    const out = {};
-    const K = knifeLayer().canvas(), pk = [86, 130];
-    out.KNF0 = place(rotated(K, -16), pk, 222, 138); out.KNF1 = place(rotated(K, -4), pk, 256, 166); out.KNF2 = place(rotated(K, -24), pk, 192, 104); out.KNF3 = place(rotated(K, -18), pk, 208, 126);
-    const ball = opts.ball || null;
-    out.BAL0 = place(rotated(ballLayer(false, ball).canvas(), -8), [90, 80], 216, 124); out.BAL1 = place(rotated(ballLayer(false, ball).canvas(), 8), [90, 80], 254, 98); out.BAL2 = place(rotated(ballLayer(true, ball).canvas(), -14), [90, 90], 178, 94);
+    const out = {}, K = knifeLayer().canvas(), ball = opts.ball || null;
+    out.KNF0 = knifeFrame(K, -24, 224, 146, false); out.KNF1 = knifeFrame(K, -6, 258, 172, false); out.KNF2 = knifeFrame(K, -34, 186, 98, true); out.KNF3 = knifeFrame(K, -28, 206, 122, false);
+    out.BAL0 = ballFrame(false, -8, 214, 128, ball); out.BAL1 = ballFrame(false, 10, 254, 100, ball); out.BAL2 = ballFrame(true, -16, 180, 96, ball);
     return out;
   }
   window.DOOM_ART = { build: build };

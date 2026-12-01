@@ -18,8 +18,11 @@
   <script src="js/art.js"></script>
   <script src="js/doom-art.js"></script>
   <script>
-    function frozenBall(N) { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; return ART.tintSprite(ART.pixelFalafel('whole', N), u.falafel); }
-    const F = DOOM_ART.build({ ball: frozenBall(44) }), grid = document.getElementById('grid');
+    const grid = document.getElementById('grid'), faImg = new Image();
+    faImg.onload = function () { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; run(ART.tintSprite(faImg, u.falafel)); };
+    faImg.src = 'assets/falafel.png';
+    function run(ball) {
+    const F = DOOM_ART.build({ ball: ball });
     const names = [['KNF0', 'סכין במנוחה'], ['KNF1', 'סכין: מושכים אחורה'], ['KNF2', 'סכין: דקירה'], ['KNF3', 'סכין: חוזרים'], ['BAL0', 'כדור קפוא ביד'], ['BAL1', 'כדור: מתכוננים'], ['BAL2', 'כדור: אחרי הזריקה']];
     names.forEach(function (n) {
       const fr = F[n[0]], c = document.createElement('canvas'); c.width = 320; c.height = 168; const g = c.getContext('2d'); g.imageSmoothingEnabled = false;
@@ -29,6 +32,7 @@
       g.fillStyle = '#6c1a10'; g.fillRect(0, 168 - 0, 320, 0);
       const f = document.createElement('figure'); f.appendChild(c); const cap = document.createElement('figcaption'); cap.textContent = n[1]; f.appendChild(cap); grid.appendChild(f);
     });
+    }
   </script>
 </body>
 </html>

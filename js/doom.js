@@ -63,8 +63,8 @@
   const WEAPONS = {
     1: { name: 'סכין', ammo: null, per: 0, melee: true, range: 1.1, dmg: 22, delay: 3, snd: 'knife', ready: 'KNF0', seq: [['KNF1', 3], ['KNF2', 3], ['KNF3', 5], ['KNF1', 5], ['KNF0', 3]] },
     6: { name: 'כדורי פלאפל קפואים', ammo: 'ball', per: 1, thrown: true, dmg: 11, delay: 5, snd: 'throw', ready: 'BAL0', seq: [['BAL1', 5], ['BAL2', 4], ['BAL0', 10], ['BAL0', 4]] },
-    2: { name: 'אקדח', ammo: 'bull', per: 1, dmg: 15, pellets: 1, spread: 0.008, auto: false, snd: 'shot', ready: 'PISGA0', seq: [['PISGA0', 4], ['PISGB0', 6], ['PISGC0', 4], ['PISGB0', 5]], flash: [['PISFA0', 7]] },
-    3: { name: 'שוטגן', ammo: 'shel', per: 1, dmg: 9, pellets: 7, spread: 0.1, auto: false, snd: 'shotgun', ready: 'SHTGA0', seq: [['SHTGA0', 3], ['SHTGA0', 7], ['SHTGB0', 5], ['SHTGC0', 5], ['SHTGD0', 4], ['SHTGC0', 5], ['SHTGB0', 5], ['SHTGA0', 3], ['SHTGA0', 7]], flash: [['SHTFA0', 4], ['SHTFB0', 3]] },
+    2: { scale: 0.85, drop: 2, name: 'אקדח', ammo: 'bull', per: 1, dmg: 15, pellets: 1, spread: 0.008, auto: false, snd: 'shot', ready: 'PISGA0', seq: [['PISGA0', 4], ['PISGB0', 6], ['PISGC0', 4], ['PISGB0', 5]], flash: [['PISFA0', 7]] },
+    3: { scale: 0.9, drop: 0, name: 'שוטגן', ammo: 'shel', per: 1, dmg: 9, pellets: 7, spread: 0.1, auto: false, snd: 'shotgun', ready: 'SHTGA0', seq: [['SHTGA0', 3], ['SHTGA0', 7], ['SHTGB0', 5], ['SHTGC0', 5], ['SHTGD0', 4], ['SHTGC0', 5], ['SHTGB0', 5], ['SHTGA0', 3], ['SHTGA0', 7]], flash: [['SHTFA0', 4], ['SHTFB0', 3]] },
     4: { name: 'M16', ammo: 'bull', per: 1, dmg: 14, pellets: 1, spread: 0.03, auto: true, snd: 'shot', ready: 'M16A', seq: [['M16B', 2], ['M16A', 3]], cwFlash: true },
     5: { name: 'שוטגן כפול', ammo: 'shel', per: 2, dmg: 10, pellets: 20, spread: 0.17, auto: false, snd: 'ssg', ready: 'SHT2A0', seq: [['SHT2A0', 7], ['SHT2B0', 7], ['SHT2C0', 7], ['SHT2D0', 7], ['SHT2E0', 7], ['SHT2F0', 7], ['SHT2G0', 6], ['SHT2H0', 6], ['SHT2A0', 5]], flash: [['SHT2I0', 5], ['SHT2J0', 4]] },
   };
@@ -78,7 +78,7 @@
 
   /* ---------- המפה: עיר בלילה 64×48. GRID: 0 פנוי, 1 לבנים, 2 חלון, 3 אריחים, 4 נירוסטה, 5 לוח מחשב, 9 עצם נמוך (שולחן, עץ, מכונית...) שחוסם תנועה אבל לא ראייה.
      FT = סוג הרצפה: 0 כביש, 1 מדרכה, 2 דשא, 3 חניון, 4 חדר אוכל, 5 מטבח ---------- */
-  const MW = 64, MH = 48, GRID = new Uint8Array(MW * MH), FT = new Uint8Array(MW * MH).fill(1), PROPS = [], LAMPS = [], CIRCLES = [];
+  const MW = 64, MH = 48, GRID = new Uint8Array(MW * MH), FT = new Uint8Array(MW * MH).fill(1), PROPS = [], LAMPS = [], CIRCLES = [], ZBLOCK = new Uint8Array(MW * MH);
   const gi = function (x, y) { return y * MW + x; };
   const REST = { x0: 38, y0: 30, x1: 50, y1: 39 };                                       // המסעדה: קטנה, פנים של 11×8 תאים
   function buildWorld() {
@@ -86,7 +86,7 @@
     const fillW = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[gi(x, y)] = v; };
     const free = function (x, y) { return x > 0 && y > 0 && x < MW - 1 && y < MH - 1 && GRID[gi(x, y)] === 0; };
     const prop = function (kind, x, y, extra) { if (!free(x, y)) return; PROPS.push(Object.assign({ kind: kind, x: x + 0.5, y: y + 0.5 }, extra || {})); GRID[gi(x, y)] = 9; };
-    const smallProp = function (kind, x, y, dx, dy, r, extra) { if (!free(x, y)) return; PROPS.push(Object.assign({ kind: kind, x: x + 0.5 + dx, y: y + 0.5 + dy }, extra || {})); CIRCLES.push({ x: x + 0.5 + dx, y: y + 0.5 + dy, r: r }); };       // עצם קטן (שולחן, כיסא): חוסם רק עיגול קטן ולא תא שלם, כך אפשר ללכת ביניהם
+    const smallProp = function (kind, x, y, dx, dy, r, extra) { if (!free(x, y)) return; PROPS.push(Object.assign({ kind: kind, x: x + 0.5 + dx, y: y + 0.5 + dy }, extra || {})); CIRCLES.push({ x: x + 0.5 + dx, y: y + 0.5 + dy, r: r }); ZBLOCK[gi(x, y)] = 1; };       // עצם קטן (שולחן, כיסא): חוסם רק עיגול קטן ולא תא שלם, כך אפשר ללכת ביניהם
     const rnd = function (x, y) { let n = (x | 0) * 374761393 + (y | 0) * 668265263 + 77 * 1442695041; n = (n ^ (n >>> 13)) * 1274126177; return (((n ^ (n >>> 16)) >>> 0) % 100000) / 100000; };      // אקראי קבוע (לפי המיקום), כדי שהמפה זהה בכל פעם
     fillW(0, 0, MW - 1, 0, 1); fillW(0, MH - 1, MW - 1, MH - 1, 1); fillW(0, 0, 0, MH - 1, 1); fillW(MW - 1, 0, MW - 1, MH - 1, 1);       // גבול העיר
     fillF(1, 20, MW - 2, 25, 0); fillF(28, 1, 33, MH - 2, 0);                              // כבישים
@@ -541,7 +541,7 @@
   FAL_IMG.src = 'assets/falafel.png';
   Object.assign(CW, DOOM_ART.build({}));                                                   // עד שהתמונה נטענת: ידיים בלי כדור
   const M16_IMG = new Image();                                                             // ה-M16: ציור פיקסלים מהרנדר של בני (assets/reference/m16-rear.png) בעזרת tools/model2weapon.js, במרכז כמו נשקי דום
-  M16_IMG.onload = function () { const c = canvasOf(M16_IMG.naturalWidth, M16_IMG.naturalHeight); c.getContext('2d').drawImage(M16_IMG, 0, 0); const x = Math.round(W / 2 - c.width / 2) + 6, y = VH - c.height + 16; CW.M16A = { c: c, x: x, y: y, cx: x + c.width / 2, top: y }; CW.M16B = { c: c, x: x, y: y + 5, cx: x + c.width / 2, top: y + 5 }; };
+  M16_IMG.onload = function () { const c = canvasOf(M16_IMG.naturalWidth, M16_IMG.naturalHeight); c.getContext('2d').drawImage(M16_IMG, 0, 0); const x = Math.round(W / 2 - c.width / 2) + 6, y = VH - c.height + 30; CW.M16A = { c: c, x: x, y: y, cx: x + c.width / 2, top: y }; CW.M16B = { c: c, x: x, y: y + 5, cx: x + c.width / 2, top: y + 5 }; };
   M16_IMG.src = 'assets/doom/weapons/m16.png';
   /* מיני-מפה: כל העיר ב-64×48 פיקסלים בפינה השמאלית העליונה */
   const MM = canvasOf(MW, MH), MMG = MM.getContext('2d'), MMIMG = MMG.createImageData(MW, MH), MMB = new Uint32Array(MMIMG.data.buffer), MM_BASE = new Uint32Array(MW * MH);
@@ -676,17 +676,17 @@
     return maxD;
   }
   const lineClear = function (x0, y0, x1, y1) { const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); return d < 0.001 || castDist(x0, y0, dx / d, dy / d, d) >= d - 0.01; };
-  function blockedAt(x, y, r, hop) {                                                            // האם עיגול ברדיוס r בנקודה חוסם בקיר או בעצם
+  function blockedAt(x, y, r) {                                                            // האם עיגול ברדיוס r בנקודה חוסם בקיר או בעצם
     const x0 = Math.floor(x - r), x1 = Math.floor(x + r), y0 = Math.floor(y - r), y1 = Math.floor(y + r);
     for (let cy = y0; cy <= y1; cy++) for (let cx = x0; cx <= x1; cx++) {
-      if (!isSolid(cx, cy) || (hop && GRID[cy * MW + cx] === 9)) continue;
+      if (!isSolid(cx, cy)) continue;
       const nx = clamp(x, cx, cx + 1), ny = clamp(y, cy, cy + 1);
       if ((x - nx) * (x - nx) + (y - ny) * (y - ny) < r * r) return true;
     }
-    for (let i = 0; !hop && i < CIRCLES.length; i++) { const c = CIRCLES[i]; if ((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y) < (r + c.r) * (r + c.r)) return true; }
+    for (let i = 0; i < CIRCLES.length; i++) { const c = CIRCLES[i]; if ((x - c.x) * (x - c.x) + (y - c.y) * (y - c.y) < (r + c.r) * (r + c.r)) return true; }
     return false;
   }
-  function moveBody(b, dx, dy, r, hop) { if (!blockedAt(b.x + dx, b.y, r, hop)) b.x += dx; if (!blockedAt(b.x, b.y + dy, r, hop)) b.y += dy; }
+  function moveBody(b, dx, dy, r) { if (!blockedAt(b.x + dx, b.y, r)) b.x += dx; if (!blockedAt(b.x, b.y + dy, r)) b.y += dy; }
 
   const hasAmmoFor = function (n) { const w = WEAPONS[n]; return !w.ammo || P.ammo[w.ammo] >= w.per; };
   function autoSwitch() { const order = [3, 4, 2, 5, 6]; for (let i = 0; i < order.length; i++) { const n = order[i]; if (P.owned[n] && hasAmmoFor(n)) { setWeapon(n); return; } } setWeapon(1); }
@@ -811,11 +811,18 @@
       if (!isSolid(Math.floor(x), Math.floor(y)) && !insideBuilding(Math.floor(x), Math.floor(y))) { const r = Math.random(); pickups.push({ x: x, y: y, k: r < 0.5 ? 'bull' : r < 0.8 ? 'shel' : 'health', taken: false, life: 120 }); return; }
     }
   }
+  const zsolid = function (x, y) { return isSolid(x, y) || (x >= 0 && y >= 0 && x < MW && y < MH && ZBLOCK[y * MW + x] === 1); };       // לזומבים גם שולחנות וכיסאות הם מכשול (השחקן יכול ללכת ביניהם)
+  const lineFree = function (x0, y0, x1, y1) {                                             // האם אפשר ללכת ישר (בלי קיר, שולחן, ספסל וכו' בדרך, עם מרווח לצדדים)
+    const dx = x1 - x0, dy = y1 - y0, d = Math.hypot(dx, dy); if (d > 12) return false;
+    const n = Math.ceil(d / 0.3), nx = -dy / (d || 1) * 0.28, ny = dx / (d || 1) * 0.28;
+    for (let i = 1; i < n; i++) { const k = i / n, x = x0 + dx * k, y = y0 + dy * k; if (zsolid(Math.floor(x), Math.floor(y)) || zsolid(Math.floor(x + nx), Math.floor(y + ny)) || zsolid(Math.floor(x - nx), Math.floor(y - ny))) return false; }
+    return true;
+  };
   function computeFlow() {                                                                 // מרחק (בתאים) מהשחקן לכל תא פנוי: כך הזומבים מוצאים דרך סביב קירות ועצמים
     flow.fill(-1); const q = [], px = Math.floor(P.x), py = Math.floor(P.y); flow[py * MW + px] = 0; q.push(px, py);
     for (let i = 0; i < q.length; i += 2) {
       const x = q[i], y = q[i + 1], d = flow[y * MW + x];
-      for (let k = 0; k < 4; k++) { const nx = x + (k === 0) - (k === 1), ny = y + (k === 2) - (k === 3); if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || isSolid(nx, ny) || flow[ny * MW + nx] >= 0) continue; flow[ny * MW + nx] = d + 1; q.push(nx, ny); }
+      for (let k = 0; k < 4; k++) { const nx = x + (k === 0) - (k === 1), ny = y + (k === 2) - (k === 3); if (nx < 0 || ny < 0 || nx >= MW || ny >= MH || zsolid(nx, ny) || flow[ny * MW + nx] >= 0) continue; flow[ny * MW + nx] = d + 1; q.push(nx, ny); }
     }
   }
   function updateEnemy(e, dt) {
@@ -835,26 +842,21 @@
     if (e.type.noclip) { e.stepT = (e.stepT || 0) - dt; if (e.stepT <= 0) { e.stepT = 0.11; sfx('thump', clamp(1.15 - d / 22, 0.15, 1)); } e.groan -= dt; if (e.groan <= 0) { sfx('sight', clamp(1.1 - d / 30, 0.25, 1), 0.5); e.groan = 1.3; } }                // בנימין: צעדים כבדים ושאגה עמוקה, חזקים ככל שהוא קרוב
     else { e.groan -= dt; if (e.groan <= 0 && d < 12) { sfx(Math.random() < 0.5 ? 'groan' : 'sight', 0.35); e.groan = rand(4, 9); } }
     let tx = P.x, ty = P.y;
-    if (!e.type.noclip && !lineClear(e.x, e.y, P.x, P.y)) {
+    if (!e.type.noclip && !lineFree(e.x, e.y, P.x, P.y)) {
       const cx = Math.floor(e.x), cy = Math.floor(e.y); let bd = flow[cy * MW + cx] < 0 ? 9999 : flow[cy * MW + cx], bx = cx, by = cy;
       for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) {
-        if (!ox && !oy) continue; const nx = cx + ox, ny = cy + oy; if (isSolid(nx, ny)) continue;
-        if (ox && oy && (isSolid(cx + ox, cy) || isSolid(cx, cy + oy))) continue;
+        if (!ox && !oy) continue; const nx = cx + ox, ny = cy + oy; if (zsolid(nx, ny)) continue;
+        if (ox && oy && (zsolid(cx + ox, cy) || zsolid(cx, cy + oy))) continue;
         const v = flow[ny * MW + nx]; if (v >= 0 && v < bd) { bd = v; bx = nx; by = ny; }
       }
       tx = bx + 0.5; ty = by + 0.5;
     }
     const mx = tx - e.x, my = ty - e.y, md = Math.hypot(mx, my) || 1, sp = e.type.speed * e.spd * dt;
     if (e.type.noclip) { e.x += mx / md * sp; e.y += my / md * sp; return; }                // בנימין עובר דרך הכול, בקו ישר, כמו טיל
-    if (e.hopT > 0) {                                                                       // קפיצה מעל מכשול נמוך (ספסל, מכונית, עץ...): מתקדם בלי להיחסם בעצמים, עם קשת באוויר
-      e.hopT -= dt; e.lift = Math.sin(Math.PI * clamp(1 - e.hopT / 0.5, 0, 1)) * 0.34; moveBody(e, e.hdx * sp * 1.3, e.hdy * sp * 1.3, 0.24, true);
-      if (e.hopT <= 0) { if (blockedAt(e.x, e.y, 0.24, false)) e.hopT = 0.15; else e.lift = 0; }
-    } else {
+    if (e.sideT > 0) { e.sideT -= dt; moveBody(e, -my / md * e.side * sp, mx / md * e.side * sp, 0.24); }                // אם נתקע: צעד קצר הצידה ואז ממשיך (לא קופץ)
+    else {
       const bx0 = e.x, by0 = e.y; moveBody(e, mx / md * sp, my / md * sp, 0.24);
-      if (Math.hypot(e.x - bx0, e.y - by0) < sp * 0.35) {                                    // תקוע: אם מה שחוסם הוא רק עצם נמוך, קופצים מעליו
-        e.stuckT = (e.stuckT || 0) + dt;
-        if (e.stuckT > 0.2 && !blockedAt(e.x + mx / md * 0.5, e.y + my / md * 0.5, 0.24, true)) { e.stuckT = 0; e.hopT = 0.5; e.hdx = mx / md; e.hdy = my / md; }
-      } else e.stuckT = 0;
+      if (Math.hypot(e.x - bx0, e.y - by0) < sp * 0.3) { e.stuckT = (e.stuckT || 0) + dt; if (e.stuckT > 0.35) { e.stuckT = 0; e.sideT = 0.45; e.side = Math.random() < 0.5 ? 1 : -1; } } else e.stuckT = 0;
     }
     enemies.forEach(function (o) { if (o === e || o.state === 'die' || o.state === 'dead') return; const ox = e.x - o.x, oy = e.y - o.y, od = Math.hypot(ox, oy); if (od < 0.4 && od > 0.001) moveBody(e, ox / od * dt * 0.8, oy / od * dt * 0.8, 0.24); });
   }
@@ -923,7 +925,7 @@
     else say('empty', true);
   }
   /* המטבח נשרף אם לא מטפלים בו: t=0 טרי, t=1 נשרף. השווארמה צריכה סיבוב והפלאפל בשמן צריך החלפה. כהה יותר ויותר, עשן, הודעות, ואז כאב */
-  const KIT_SECS = { shaw: 62, fry: 84 }, KIT_POS = { shaw: [49.5, 34.5], fry: [49.5, 32.5] };
+  const KIT_SECS = { shaw: 100, fry: 130 }, KIT_POS = { shaw: [49.5, 34.5], fry: [49.5, 32.5] };
   const mkKit = function () { return { t: 0, said: 0, burnt: false, smokeT: 0, puff: 0 }; };
   const kitBurn = function (k) { const st = S.kit[k]; return st.burnt ? 1 : clamp((st.t - 0.25) / 0.75, 0, 1); };
   function updateKitchen(dt) {
@@ -1053,7 +1055,7 @@
       const sp = e.type.spr; let s;
       if (e.state === 'die') s = sp.die[Math.min(3, Math.floor(e.t / 0.2))]; else if (e.state === 'dead') s = sp.die[3];
       else if (e.state === 'pain') s = sp.pain; else if (e.state === 'attack') s = sp.attack[Math.floor(e.anim) & 1]; else s = sp.walk[Math.floor(e.anim) & 3];
-      items.push({ x: e.x, y: e.y, spr: s, lift: e.lift || 0, h: e.type.h * (e.hm || 1), dim: e.state === 'dead' || (e.state === 'die' && e.t > 0.6) ? 0.8 : 1 });
+      items.push({ x: e.x, y: e.y, spr: s, h: e.type.h * (e.hm || 1), dim: e.state === 'dead' || (e.state === 'die' && e.t > 0.6) ? 0.8 : 1 });
     });
     particles.forEach(function (p) { items.push({ x: p.x, y: p.y, dot: p.c, h: p.sz || 0.03, lift: p.z }); });
     S.balls.forEach(function (b) { items.push({ x: b.x, y: b.y, spr: SPR.ball, h: 0.1, lift: Math.max(0, b.z - 0.05) }); });
@@ -1166,13 +1168,15 @@
     const bx = Math.cos(P.bob * 0.5) * 7 * P.moving, by = Math.abs(Math.sin(P.bob * 0.5)) * 7 * P.moving, raise = P.swap > 0 ? (P.swap / 0.25) * 110 : 0;
     ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, VH); ctx.clip();
     ctx.filter = 'brightness(' + (0.55 + 0.45 * Math.min(1, cellLight(Math.floor(P.x), Math.floor(P.y)) + lightFlash * 2)).toFixed(2) + ')';     // הנשק מוחשך באזורים חשוכים
-    if (cw) ctx.drawImage(cw.c, Math.round(cw.x + bx), Math.round(cw.y + by + raise)); else ctx.drawImage(im, Math.round(1 - m.left + bx), Math.round(15.5 - m.top + by + raise));
+    const sc = w.scale || 1, dr = w.drop || 0, bm = SPRM[w.ready], ax = bm ? 1 - bm.left + bm.w / 2 : 0, ay = bm ? 15.5 - bm.top + bm.h : 0;     // קטן ונמוך יותר: מכווצים סביב אמצע-תחתית הנשק ומורידים
+    const tf = function (x, y, wd, ht) { return [Math.round(ax + (x - ax) * sc), Math.round(ay + (y - ay) * sc + dr), Math.round(wd * sc), Math.round(ht * sc)]; };
+    if (cw) ctx.drawImage(cw.c, Math.round(cw.x + bx), Math.round(cw.y + by + raise)); else { const q = tf(1 - m.left + bx, 15.5 - m.top + by + raise, m.w, m.h); ctx.drawImage(im, q[0], q[1], q[2], q[3]); }
     ctx.filter = 'none';
     if (cw && cw.cx !== undefined && w.cwFlash && P.seq >= 0 && P.flashT < 3 * TIC && SPRM.CHGFA0 && IMG.CHGFA0) { const fm = SPRM.CHGFA0; ctx.drawImage(IMG.CHGFA0, Math.round(cw.cx - fm.w / 2 + bx), Math.round(cw.top - fm.h * 0.55 + by + raise)); }
     if (P.seq >= 0 && w.flash) {                                                           // הבזק: ציור נפרד, תמיד בהיר
       let t = P.flashT / TIC, fn = null;
       if (w.altFlash) { if (t < 5) fn = w.altFlash[P.alt]; } else for (let i = 0; i < w.flash.length; i++) { if (t < w.flash[i][1]) { fn = w.flash[i][0]; break; } t -= w.flash[i][1]; }
-      const fm = fn && SPRM[fn], fi = fn && IMG[fn]; if (fm && fi) ctx.drawImage(fi, Math.round(1 - fm.left + bx), Math.round(15.5 - fm.top + by));
+      const fm = fn && SPRM[fn], fi = fn && IMG[fn]; if (fm && fi) { const q = tf(1 - fm.left + bx, 15.5 - fm.top + by, fm.w, fm.h); ctx.drawImage(fi, q[0], q[1], q[2], q[3]); }
     }
     ctx.restore();
   }
