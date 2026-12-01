@@ -84,7 +84,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0 };
   }
   function load() {
     try {
@@ -100,9 +100,11 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'clickMade', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
     if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
+      const mm = d.made && d.made[b.id];
+      if (typeof mm === 'number' && isFinite(mm) && mm > 0) s.made[b.id] = mm;                // כמה כדורים ייצר כל בניין בסך הכול (הישגי "ייצור")
       const n = d.owned && d.owned[b.id];
       if (typeof n === 'number' && n > 0) s.owned[b.id] = Math.floor(n);
       if (d.seen && d.seen[b.id]) s.seen[b.id] = true;
@@ -140,7 +142,8 @@
   }
 
   let S = load();
-  let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1, fingAdd = 0;
+  let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1, fingAdd = 0, bShare = {};
+  function achCount() { return Object.keys(S.ach).length; }                       // כל ההישגים שנפתחו (גם הסודיים) מעלים את הטחינה
   let buyAmt = 1;
 
   /* כמה כדורים נותן קליק עכשיו: הבסיס (1 כפול כל ההכפלות) ועוד אחוז מהייצור בשנייה (שדרוגי האגודל, כמו העכברים ב-Cookie Clicker), כפול בונוס קליקים זמני */
@@ -152,12 +155,14 @@
 
   function recalc() {
     let click = 1, pct = 0, fing = 0;
+    const milk = achCount() * G.MILK_PER_ACH;                                // טחינה: כל הישג מוסיף קצת, וחתולי הרחוב הופכים אותה לייצור
     bMult = {};
     gMult = 1;
     G.BUILDINGS.forEach(function (b) { bMult[b.id] = 1; });
     G.UPGRADES.forEach(function (u) {
       if (!S.bought[u.id]) return;
-      if (u.fingers) fing = fing ? fing * u.fingers : 0.1;                  // השדרוג הראשון בקו נותן 0.1 לכל בניין אחר, וכל הבאים מכפילים את התוספת
+      if (u.cat) gMult *= 1 + u.cat * milk;
+      else if (u.fingers) fing = fing ? fing * u.fingers : 0.1;                  // השדרוג הראשון בקו נותן 0.1 לכל בניין אחר, וכל הבאים מכפילים את התוספת
       else if (u.building) { bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) click *= 2; }
       else if (u.click) click *= u.click;
       else if (u.clickPct) pct += u.clickPct;
@@ -165,10 +170,12 @@
     });
     clickPct = pct;
     fingAdd = fing;
-    cps = 0;
-    G.BUILDINGS.forEach(function (b) { cps += (S.owned[b.id] || 0) * unitBase(b) * bMult[b.id] * (1 + 0.1 * ((S.gl && S.gl[b.id]) || 0)); });
-    cps *= gMult;
-    if (S.shop && S.shop.radio) cps *= 1.05;                                // רדיו בפיצוציה: מושך לקוחות (+5% ייצור)
+    const radio = S.shop && S.shop.radio ? 1.05 : 1;                         // רדיו בפיצוציה: מושך לקוחות (+5% ייצור)
+    cps = 0; bShare = {};
+    G.BUILDINGS.forEach(function (b) {
+      const c = (S.owned[b.id] || 0) * unitBase(b) * bMult[b.id] * (1 + 0.1 * ((S.gl && S.gl[b.id]) || 0)) * gMult * radio;
+      bShare[b.id] = c; cps += c;                                            // bShare: כמה כל בניין תורם לשנייה (לספירת "ייצור" בהישגים)
+    });
     clickValue = (1 + fingAdd * (totalBuildings() - (S.owned.scoop || 0))) * click;         // גם הקליק מקבל את תוספת האצבעות
     rebuildRain();
   }
@@ -200,7 +207,7 @@
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
   // התגית הקטנה על השדרוג: ×2 לבניין, "קליק", או כמה אחוזים הוא מוסיף לכל הייצור
   function upgBadge(u) {
-    return u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
+    return u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
   }
 
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
@@ -398,6 +405,7 @@
       ['כדורים לקליק', fmt(clickGain(), 1)],
       ['כדורים לשנייה', fmt(effCps(), 1)],
       ['פלאפלים זהובים', fmt(S.goldClicks || 0)],
+      ['טחינה (מההישגים)', Math.round(achCount() * G.MILK_PER_ACH * 100) + '%'],
       ['ביקורות שעברת', fmt(S.inspections || 0)],
       ['ביקורי מס הכנסה', fmt(S.taxes || 0)],
       ['ביקורי פרוטקשן', fmt(S.protections || 0)],
@@ -492,6 +500,7 @@
       (owned ? '<div class="tip-cost ok">נקנה ✔</div></div>' : '<div class="tip-cost ' + (S.falafel >= u.cost ? 'ok' : 'no') + '">' + curImg() + fmt(u.cost) + '</div></div>') +
       '<div class="tip-desc">' + u.desc + '</div>' + (u.quote ? '<div class="tip-quote">' + u.quote + '</div>' : '') +
       (u.clickPct ? '<ul class="tip-stats"><li>בקליק אחד, עם הייצור הנוכחי: <b>+' + fmt(u.clickPct * effCps(), 1) + '</b> כדורים</li></ul>' : '') +
+      (u.cat ? '<ul class="tip-stats"><li>הכפלה של כל הייצור, עם הטחינה שיש לך עכשיו: <b>×' + parseFloat((1 + u.cat * achCount() * G.MILK_PER_ACH).toFixed(2)) + '</b></li></ul>' : '') +
       (owned ? '' : '<div class="tip-hint">לחץ כדי לקנות</div>');
   }
   function tipAch(a) {
@@ -660,7 +669,7 @@
   }
   function clickFalafel(x, y) {
     const cv = clickGain();
-    S.falafel += cv; S.total += cv; S.clicks++;
+    S.falafel += cv; S.total += cv; S.clicks++; S.clickMade = (S.clickMade || 0) + cv;
     floatText(fmt(cv, 1), x + (Math.random() - 0.5) * 60, y - 24);              // המספר שצף בכל לחיצה: בלי פלוס
     els.falafel.animate([{ transform: 'scale(1)' }, { transform: 'scale(.93) rotate(-2deg)' }, { transform: 'scale(1)' }], { duration: 130, easing: 'ease-out' });
     els.vendorWrap.animate([{ transform: 'translateX(-50%) translateY(0)' }, { transform: 'translateX(-50%) translateY(3px)' }, { transform: 'translateX(-50%) translateY(0)' }], { duration: 120 });
@@ -1333,13 +1342,16 @@
     if (a.kind === 'secret') return a.desc;
     if (a.kind === 'bake') return a.value === 1 ? 'אפית כדור פלאפל אחד' : 'אפית ' + fmt(a.value) + ' כדורי פלאפל בסך הכול';
     if (a.kind === 'bld') return a.count === 1 ? 'קנית את הראשון' : 'יש לך ' + a.count + ' ' + BY_ID[a.building].name;
+    if (a.kind === 'made') return 'ייצרת ' + fmt(a.value) + ' כדורים רק מ' + BY_ID[a.building].name;
+    if (a.kind === 'blds') return 'יש לך ' + a.count + ' בניינים בסך הכול';
+    if (a.kind === 'ups') return 'קנית ' + a.count + ' שדרוגים';
+    if (a.kind === 'all') return a.count === 1 ? 'יש לך לפחות אחד מכל בניין' : 'יש לך לפחות ' + a.count + ' מכל בניין';
+    if (a.kind === 'gold') return a.count === 1 ? 'לחצת על פלאפל זהוב' : 'לחצת על ' + a.count + ' פלאפלים זהובים';
+    if (a.kind === 'click') return 'הרווחת ' + fmt(a.value) + ' כדורים מקליקים';
     return 'ייצרת ' + fmt(a.value) + (a.value === 1 ? ' כדור' : ' כדורים') + ' בשנייה';
   }
-  function achMet(a) {
-    if (a.kind === 'secret') return false;                                    // נפתח באירוע (unlockAch), לא לפי מספר
-    if (a.kind === 'bld') return (S.owned[a.building] || 0) >= a.count;
-    return a.kind === 'bake' ? S.total >= a.value : cps >= a.value;
-  }
+  const achState = {};                                                        // המצב שנבדק מול כל הישג (נבנה פעם אחת לכל בדיקה, לא לכל הישג)
+  function achMet(a) { return G.achMet(a, achState); }
   function achIconHTML(a) { return a.building ? iconHTML(BY_ID[a.building]) : '<span>' + a.emoji + '</span>'; }       // הישג בניין: התמונה של הבניין
   const achEls = {};
   // ההישגים בעמוד הסטטיסטיקות: כותרת עם הספירה, ומתחתיה רשת אחת של ריבועים, בלי הפרדה לקבוצות. הסדר: כדורים שנאפו, קצב ייצור, בניינים (לפי סדר הבניינים), וסודיים בסוף
@@ -1378,6 +1390,7 @@
     const a = ACH_BY_ID[id];
     if (!a || S.ach[id]) return;
     S.ach[id] = true;
+    recalc(); renderUpgrades();
     updateAch();
     showAchPopup(a.name, achDesc(a), achIconHTML(a));
     save(true);
@@ -1393,10 +1406,12 @@
   }
   function checkAch(silent) {
     const got = [];
+    achState.owned = S.owned; achState.total = S.total; achState.cps = cps; achState.made = S.made; achState.bought = S.bought; achState.goldClicks = S.goldClicks; achState.clickMade = S.clickMade;
     G.ACHIEVEMENTS.forEach(function (a) {
       if (!S.ach[a.id] && achMet(a)) { S.ach[a.id] = true; got.push(a); }
     });
     if (!got.length) return;
+    recalc(); renderUpgrades();                                              // הטחינה עלתה: המכפיל של חתולי הרחוב משתנה, ואולי נפתח חתול חדש
     updateAch();
     if (silent) return;
     if (got.length <= 3) got.forEach(function (a) { showAchPopup(a.name, achDesc(a), achIconHTML(a)); });
@@ -1779,6 +1794,7 @@
     if (!insp || insp.phase === 'result') return;
     insp.phase = 'result';
     if (insp.cleanup) { insp.cleanup(); insp.cleanup = null; }
+    unlockAch(won ? 'x_insp_win' : 'x_insp_lose');
     let title, extra;
     if (won) {
       S.inspections = (S.inspections || 0) + 1;
@@ -1839,6 +1855,7 @@
       '<div class="pop-desc">' + Math.round(pct * 100) + '% ממה שהיה בבסטה. ' + pick(L.popup) + '</div></div></div>';
     $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
     addPopup(w);
+    unlockAch('x_tax');
     save(true);
     return { take: take, pct: pct };
   }
@@ -1860,6 +1877,7 @@
     $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
     addPopup(w);
     if (take) floatText('-' + fmt(take), innerWidth / 2, 140, 'bad');
+    unlockAch(armed ? 'x_prot_safe' : 'x_prot_paid');
     save(true);
     return { take: take, armed: armed };
   }
@@ -1918,6 +1936,7 @@
     if (S.falafel < it.cost) { nudge(b); return; }
     S.falafel -= it.cost; S.shop = S.shop || {}; S.shop[it.id] = true;
     setCountText(fmt(S.falafel)); recalc(); updateStore(); renderShop(); syncRadioSpot(); save(true);
+    unlockAch({ radio: 'x_radio', gloves: 'x_gloves', shotgun: 'x_shotgun' }[it.id]);
   });
   syncRadioSpot(); updateRowGold();
 
@@ -2285,6 +2304,7 @@
     const sp = SPELL_BY_ID[b.dataset.sp], c = mgCost(sp);
     if (S.mg.magic < c || c > mgMax()) { nudge(b); return; }
     S.mg.magic -= c; S.mg.cast = (S.mg.cast || 0) + 1;
+    unlockAch('x_spell');
     const bf = Math.random() < spellBackfire(sp), note = SPELL_RUN[sp.id](bf);
     setCountText(fmt(S.falafel)); updateStore(); grimUpdate(); save(true);
     const r = b.getBoundingClientRect(); floatText(sp.name + ': ' + note, r.left + r.width / 2, r.top - 8, bf ? 'bad slow' : 'slow');
@@ -2350,6 +2370,7 @@
     const prod = effCps();
     const gain = prod * dt;
     S.falafel += gain; S.total += gain; S.playMs += dt * 1000;
+    if (gain > 0) G.BUILDINGS.forEach(function (b) { if (bShare[b.id]) S.made[b.id] = (S.made[b.id] || 0) + bShare[b.id] * buffProd * dt; });       // כמה ייצר כל בניין (הישגי "ייצור")
 
     const whole = Math.floor(S.falafel);
     setCountText(fmt(S.falafel));

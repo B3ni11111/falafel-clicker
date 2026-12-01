@@ -35,7 +35,7 @@ function rngFor(seed) {                       // mulberry32: same seed, same run
 }
 
 function newState() {
-  const S = { falafel: 0, total: 0, clicks: 0, golden: 0, goldSpent: 0, owned: {}, bought: {}, gl: {}, bMult: {}, gMult: 1, click: 1, pct: 0, fing: 0,
+  const S = { falafel: 0, total: 0, clicks: 0, golden: 0, goldSpent: 0, owned: {}, bought: {}, gl: {}, bMult: {}, gMult: 1, click: 1, pct: 0, fing: 0, cats: [], made: {}, clickMade: 0, goldClicks: 0,
               buffs: { frenzy: 0, click: 0, half: 0, power: 0, oil: 0, price: 0 }, playSec: 0, ach: {}, firstOwned: {}, achCount: 0 };
   G.BUILDINGS.forEach(function (b) { S.bMult[b.id] = 1; S.owned[b.id] = 0; S.gl[b.id] = 0; });
   return S;
@@ -44,9 +44,11 @@ function totalOwned(S) { let t = 0; G.BUILDINGS.forEach(function (b) { t += S.ow
 function unitBase(S, b) { return b.id === 'scoop' ? b.cps + S.fing * (totalOwned(S) - S.owned.scoop) : b.cps; }      // the scoop "fingers line" (game.js unitBase)
 function clickBase(S) { return (1 + S.fing * (totalOwned(S) - S.owned.scoop)) * S.click; }
 function bldCps(S, b) { return S.owned[b.id] * unitBase(S, b) * S.bMult[b.id] * (1 + 0.1 * S.gl[b.id]); }
-function rawCps(S) { let c = 0; G.BUILDINGS.forEach(function (b) { c += bldCps(S, b); }); return c * S.gMult; }
+function catMult(S) { let m = 1; const milk = S.achCount * G.MILK_PER_ACH; S.cats.forEach(function (f) { m *= 1 + f * milk; }); return m; }      // tahini and street cats (game.js recalc)
+function rawCps(S) { let c = 0; G.BUILDINGS.forEach(function (b) { c += bldCps(S, b); }); return c * S.gMult * catMult(S); }
 function applyEffect(S, u) {                 // same rules as game.js recalc()
-  if (u.fingers) S.fing = S.fing ? S.fing * u.fingers : 0.1;
+  if (u.cat) S.cats.push(u.cat);
+  else if (u.fingers) S.fing = S.fing ? S.fing * u.fingers : 0.1;
   else if (u.building) { S.bMult[u.building] *= 2; if (BY_ID[u.building].clickToo) S.click *= 2; }
   else if (u.click) S.click *= u.click;
   else if (u.clickPct) S.pct += u.clickPct;
@@ -67,8 +69,8 @@ function candidates(S, prof, pending) {
   });
   pending.forEach(function (u) {
     if (S.bought[u.id] || !u.unlocked(S)) return;
-    const saved = { fing: S.fing, gMult: S.gMult, click: S.click, pct: S.pct, bm: u.building ? S.bMult[u.building] : 0 };
-    const d = tryDelta(S, prof, function () { applyEffect(S, u); }, function () { S.fing = saved.fing; S.gMult = saved.gMult; S.click = saved.click; S.pct = saved.pct; if (u.building) S.bMult[u.building] = saved.bm; });
+    const saved = { fing: S.fing, gMult: S.gMult, click: S.click, pct: S.pct, catsLen: S.cats.length, bm: u.building ? S.bMult[u.building] : 0 };
+    const d = tryDelta(S, prof, function () { applyEffect(S, u); }, function () { S.fing = saved.fing; S.gMult = saved.gMult; S.click = saved.click; S.pct = saved.pct; S.cats.length = saved.catsLen; if (u.building) S.bMult[u.building] = saved.bm; });
     if (d > 0) out.push({ kind: 'u', u: u, cost: u.cost, delta: d });
   });
   out.forEach(function (c) { c.pp = Math.max(c.cost - S.falafel, 0) / Math.max(inc, 1e-9) + c.cost / c.delta; });   // wait time + payback time
@@ -94,17 +96,18 @@ function simulate(prof, days, seed) {
       for (let k = 0; k < 6; k++) {
         const B = S.buffs, mult = (B.frenzy > 0 ? 7 : 1) * (B.half > 0 ? 0.5 : 1) * (B.power > 0 ? 0 : 1);
         made += cps * mult * 10;
+        if (cps > 0) G.BUILDINGS.forEach(function (b) { S.made[b.id] = (S.made[b.id] || 0) + bldCps(S, b) * S.gMult * catMult(S) * mult * 10; });
         if (active) clickMade += prof.clicksPerSec * 10 * (clickBase(S) + S.pct * cps * mult) * (B.click > 0 ? 777 : 1) * (B.oil > 0 ? 0.1 : 1) * (B.power > 0 ? 1 : 1);
         Object.keys(B).forEach(function (n) { if (B[n] > 0) B[n] = Math.max(0, B[n] - 10); });
       }
-      S.falafel += made + clickMade; S.total += made + clickMade; S.playSec += 60;
+      S.falafel += made + clickMade; S.total += made + clickMade; S.clickMade += clickMade; S.playSec += 60;
       if (active) S.clicks += prof.clicksPerSec * 60;
       // golden falafel: one every ~178 seconds on average while the tab is open
       if (R() < 60 / 178) {
         const caught = R() < (active ? Math.max(prof.catchP, 0.9) : prof.catchP);
         if (caught) {
 
-          S.goldClicks = (S.goldClicks || 0) + 1;
+          S.goldClicks++;
           const bad = S.playSec >= 300 && R() < 0.3, eCps = cps * (S.buffs.frenzy > 0 ? 7 : 1);
           if (!bad) S.golden++;                                  // a coin only for a good result
           if (!bad) {
@@ -147,13 +150,12 @@ function simulate(prof, days, seed) {
         }
       }
       if (TRACE && m <= 90 && m % 5 === 0) console.log('t=' + m + 'min  baked ' + big(S.total) + '  cps ' + big(rawCps(S)) + '  clickValue ' + big(S.click) + '  pct ' + S.pct.toFixed(2) + '  gMult ' + S.gMult.toFixed(2) + '  owned ' + G.BUILDINGS.map(function (b) { return S.owned[b.id]; }).join(',') + '  upgrades ' + Object.keys(S.bought).length + '  coins ' + S.golden + '/' + S.goldSpent + '  levels ' + G.BUILDINGS.map(function (b) { return S.gl[b.id]; }).join(','));
-      // achievements (counted as in game.js achMet)
+      // achievements: same function as the game (data.js achMet)
       if (m % 15 === 0) {
-        const cpsNow = rawCps(S);
+        const st = { owned: S.owned, total: S.total, cps: rawCps(S), made: S.made, bought: S.bought, goldClicks: S.goldClicks, clickMade: S.clickMade };
         G.ACHIEVEMENTS.forEach(function (a) {
           if (S.ach[a.id] || a.kind === 'secret') return;
-          const ok = a.kind === 'bld' ? S.owned[a.building] >= a.count : a.kind === 'bake' ? S.total >= a.value : cpsNow >= a.value;
-          if (ok) { S.ach[a.id] = m; S.achCount++; }
+          if (G.achMet(a, st)) { S.ach[a.id] = m; S.achCount++; }
         });
       }
     }
@@ -169,6 +171,13 @@ function dur(min) {
 }
 function big(n) { if (!isFinite(n)) return 'inf'; if (n < 1000) return n.toFixed(0); const e = Math.floor(Math.log10(n)); return (n / Math.pow(10, e)).toFixed(1) + 'e' + e; }
 
+// WALL=1 node tools/sim.js relaxed 150: after the run, list what the bot would buy next and how many days of production each costs
+function wall(prof, res) {
+  const S = res.S, pending = G.UPGRADES.filter(function (u) { return !S.bought[u.id]; }), inc = income(S, prof);
+  const list = candidates(S, prof, pending).sort(function (a, b) { return a.pp - b.pp; }).slice(0, 12);
+  console.log('what the bot waits for next, best first (income ' + big(inc) + ' per second of open time):');
+  list.forEach(function (c) { console.log('  ' + (c.kind === 'b' ? 'building ' + c.b.id + ' #' + (S.owned[c.b.id] + 1) : 'upgrade ' + c.u.id).padEnd(30) + ' cost ' + big(c.cost).padEnd(8) + ' = ' + (c.cost / inc / 3600).toFixed(1) + ' open hours of production, +' + (c.delta / inc * 100).toFixed(1) + '% income'); });
+}
 function report(prof, res) {
   const S = res.S, nAch = G.ACHIEVEMENTS.filter(function (a) { return a.kind !== 'secret'; }).length;
   console.log('\n===== profile: ' + prof.name + ' (' + prof.openHours + 'h/day open, ' + Math.round(prof.activeFrac * 100) + '% of that actively playing) over ' + res.days + ' days =====');
@@ -189,5 +198,5 @@ const TRACE = process.argv[4] === 'trace';              // prints the first 90 m
 const which = process.argv[2] || 'all', days = +process.argv[3] || 120;
 (which === 'all' ? Object.keys(PROFILES) : [which]).forEach(function (k) {
   const prof = PROFILES[k]; if (!prof) { console.log('unknown profile ' + k); return; }
-  report(prof, simulate(prof, days, 12345));
+  const res = simulate(prof, days, 12345); report(prof, res); if (process.env.WALL) wall(prof, res);
 });

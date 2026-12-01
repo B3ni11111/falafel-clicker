@@ -312,7 +312,7 @@ window.GAME = (function () {
      לכל בניין יש הישג בכל פעם שמגיעים לכמות מסוימת ממנו: 1 (הקנייה הראשונה, כלומר פתיחת הבניין), 10, 25, 50, 100, 150, 200, 300, 400.
      בלשונית ההישגים הם מוצגים עם התמונה של הבניין עצמו. בלי כמות מסוימת הם נשארים צללית.
      השמות כרגע זמניים (שם הבניין, וכמות). כדי לתת שם והבדיחה משלך: ACH_BUILDING_NAMES[id של הבניין] = רשימה של 9 שמות, בסדר של BUILDING_COUNTS. */
-  const BUILDING_COUNTS = [1, 10, 25, 50, 100, 150, 200, 300, 400];
+  const BUILDING_COUNTS = [1, 10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];       // כמו סולם השדרוגים: הישג על כל דרגה
   const ACH_BUILDING_NAMES = {
     // למשל: tongs: ['מלקחיים ראשונים', ...],
   };
@@ -325,12 +325,72 @@ window.GAME = (function () {
     });
   });
 
+  /* ---------- עוד סוגי הישגים (כמו ב-Cookie Clicker). כל השמות כאן זמניים: הבדיחות אצל בני ----------
+     made:  כמה כדורים ייצר בניין מסוים בסך הכול (עם התמונה של הבניין)
+     blds:  כמה בניינים יש בסך הכול.   ups: כמה שדרוגים נקנו.   all: כמה יש לפחות מכל בניין.
+     gold:  על כמה פלאפלים זהובים לחצת.   click: כמה כדורים הרווחת מקליקים. */
+  BUILDINGS.forEach(function (b, i) {
+    [9, 15, 21].forEach(function (e, k) {
+      ACHIEVEMENTS.push({ id: 'made_' + b.id + '_' + (k + 1), kind: 'made', building: b.id, value: Number('1e' + (e + i)), name: b.name + ': ייצור ' + (k + 1) });
+    });
+  });
+  [50, 100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].forEach(function (n) { ACHIEVEMENTS.push({ id: 'blds_' + n, kind: 'blds', count: n, name: 'בניינים: ' + n, emoji: '🏗️' }); });
+  [10, 25, 50, 100, 150, 200, 250, 300].forEach(function (n) { ACHIEVEMENTS.push({ id: 'ups_' + n, kind: 'ups', count: n, name: 'שדרוגים: ' + n, emoji: '⬆️' }); });
+  [1, 10, 25, 50, 100, 150, 200, 250, 300, 400].forEach(function (n) { ACHIEVEMENTS.push({ id: 'all_' + n, kind: 'all', count: n, name: 'מכל בניין: ' + n, emoji: '🧱' }); });
+  [1, 7, 27, 77, 777, 7777].forEach(function (n) { ACHIEVEMENTS.push({ id: 'gold_' + n, kind: 'gold', count: n, name: 'פלאפל זהוב: ' + n, emoji: '🌟' }); });
+  [3, 5, 7, 9, 11, 13, 15, 17].forEach(function (e) { ACHIEVEMENTS.push({ id: 'click_' + e, kind: 'click', value: Number('1e' + e), name: 'קליקים: 1e' + e, emoji: '👆' }); });
+
+  /* האם הישג מתקיים. st = { owned, total, cps, made, bought, goldClicks, clickMade } (המשחק והסימולטור משתמשים באותה פונקציה). */
+  function achMet(a, st) {
+    switch (a.kind) {
+      case 'bld':   return (st.owned[a.building] || 0) >= a.count;
+      case 'bake':  return st.total >= a.value;
+      case 'cps':   return st.cps >= a.value;
+      case 'made':  return ((st.made && st.made[a.building]) || 0) >= a.value;
+      case 'blds':  { let t = 0; BUILDINGS.forEach(function (b) { t += st.owned[b.id] || 0; }); return t >= a.count; }
+      case 'ups':   return Object.keys(st.bought).length >= a.count;
+      case 'all':   return BUILDINGS.every(function (b) { return (st.owned[b.id] || 0) >= a.count; });
+      case 'gold':  return (st.goldClicks || 0) >= a.count;
+      case 'click': return (st.clickMade || 0) >= a.value;
+    }
+    return false;                                                                    // secret: נפתח באירוע (unlockAch)
+  }
+
+  /* ---------- טחינה וחתולי רחוב (במקום החלב והחתלתולים של Cookie Clicker) ----------
+     כל הישג מעלה את הטחינה. הטחינה לבדה לא עושה כלום. חתולי רחוב (שדרוגים שקונים) הופכים אותה לייצור: כל אחד מכפיל את כל הייצור
+     לפי רמת הטחינה, וכל הישג נוסף שווה עוד קצת. נפתחים אחרי מספר הישגים, והמחירים והמקדמים הם אלה של הקיטנים ב-Cookie Clicker.
+     השמות זמניים. */
+  const MILK_PER_ACH = 0.04;
+  const CATS = [
+    { n: 13, f: 0.1, cost: 9e6 }, { n: 25, f: 0.125, cost: 9e9 }, { n: 50, f: 0.15, cost: 9e13 }, { n: 75, f: 0.175, cost: 9e16 },
+    { n: 100, f: 0.2, cost: 9e20 }, { n: 125, f: 0.2, cost: 9e23 }, { n: 150, f: 0.2, cost: 9e26 }, { n: 175, f: 0.2, cost: 9e29 },
+    { n: 200, f: 0.2, cost: 9e32 }, { n: 225, f: 0.175, cost: 9e35 }, { n: 250, f: 0.15, cost: 9e38 }, { n: 275, f: 0.125, cost: 9e41 },
+    { n: 300, f: 0.115, cost: 9e44 }, { n: 325, f: 0.11, cost: 9e47 }, { n: 350, f: 0.105, cost: 9e50 },
+  ];
+  CATS.forEach(function (c, i) {
+    UPGRADES.push({
+      id: 'cat_' + (i + 1), cat: c.f, emoji: '🐈', name: 'חתולי רחוב ' + (i + 1), cost: c.cost,
+      desc: 'חתולי הרחוב מכפילים את כל הייצור לפי רמת הטחינה. הטחינה עולה עם כל הישג.',
+      unlocked: function (s) { return Object.keys(s.ach || {}).length >= c.n; },
+    });
+  });
+
   /* ---------- הישגים סודיים ("מיסטר X") ----------
      נפתחים באירוע ולא לפי מספר (game.js, unlockAch(id)). כל הישג שלא נפתח (גם הרגילים) מסומן בסימן שאלה, ובטולטיפ השם והתנאי מוסתרים.
      להוסיף עוד: שורה כאן, וקריאה ל-unlockAch('המזהה') ברגע הנכון. השמות זמניים: הבדיחות אצל בני. */
   const SECRET_ACH = [
     { id: 'x_rename', name: 'שם חדש', emoji: '✏️', desc: 'שינית את שם הבסטה בפעם הראשונה' },
     { id: 'x_benny',  name: 'תן לו לנשום', emoji: '👆', desc: 'לחצת על בנימין הרבה פעמים בשנייה' },
+    // השמות והתיאורים הבאים זמניים (הבדיחות אצל בני). כל אחד נפתח באירוע, ראו unlockAch ב-game.js
+    { id: 'x_insp_win',  name: 'עבר את הביקורת', emoji: '📋', desc: 'עברת ביקורת של משרד הבריאות' },
+    { id: 'x_insp_lose', name: 'נכשל בביקורת',   emoji: '🚫', desc: 'נכשלת בביקורת של משרד הבריאות' },
+    { id: 'x_tax',       name: 'הפקיד הגיע',     emoji: '🧾', desc: 'שילמת מס הכנסה בפעם הראשונה' },
+    { id: 'x_prot_safe', name: 'השוטגאן עבד',    emoji: '🔫', desc: 'סילקת פרוטקשן עם שוטגאן' },
+    { id: 'x_prot_paid', name: 'שילמת פרוטקשן',  emoji: '💸', desc: 'שילמת פרוטקשן' },
+    { id: 'x_radio',     name: 'מוזיקה בבסטה',   emoji: '📻', desc: 'קנית רדיו' },
+    { id: 'x_gloves',    name: 'כפפות סטריליות', emoji: '🧤', desc: 'קנית כפפות לטקס' },
+    { id: 'x_shotgun',   name: 'מצוידים',        emoji: '🔫', desc: 'קנית שוטגאן' },
+    { id: 'x_spell',     name: 'הכישוף הראשון',  emoji: '✨', desc: 'הטלת כישוף בפעם הראשונה' },
   ];
   SECRET_ACH.forEach(function (a) { ACHIEVEMENTS.push({ id: a.id, kind: 'secret', name: a.name, emoji: a.emoji, desc: a.desc }); });
 
@@ -457,5 +517,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();
