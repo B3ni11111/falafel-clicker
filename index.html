@@ -82,18 +82,17 @@
           <!-- רדיו מהפיצוציה: יושב משמאל לבנימין, והשחקן יכול ללחוץ עליו (אימוג'י זמני, עד שתאושר גרפיקה) -->
           <button type="button" class="radio-spot" id="radioSpot" title="רדיו: לחץ להפעלה או הפסקה" hidden><img src="assets/shop/radio.png" alt="" draggable="false" onerror="this.parentNode.textContent = '📻'"></button>
           <span class="wall-spot" id="shotgunSpot" title="שוטגאן: ההגנה מפני הפרוטקשן" hidden><img src="assets/shop/shotgun.png" alt="" draggable="false" onerror="this.parentNode.textContent = '🔫'"></span>
-          <!-- צנצנת הטחינה, ליד בנימין: המד של הטחינה (מתמלאת עם כל הישג). על המדבקה הלבנה יהיה כתוב משהו, בני יחליט מה -->
-          <div class="tahini-jar" id="tahiniJar" aria-label="צנצנת טחינה">
-            <i class="tj-lid"></i><i class="tj-neck"></i>
-            <div class="tj-glass"><b class="tj-fill"></b><span class="tj-label"></span><i class="tj-shine"></i></div>
-          </div>
+          <!-- כאן, במקום צנצנת הטחינה שהוסרה, יבוא הקונטיינר התעשייתי (מחכים לסקיצה של בני). הצנצנת של הטיפים יושבת עכשיו במקום שלה -->
           <!-- צנצנת הטיפים (פיצוציה): שטרות ומטבעות, ומקל עם פתק שהטקסט שלו נבחר פעם בכל רענון (G.TIPJAR_NOTES). מופיעה רק אחרי הקנייה -->
           <div class="tip-jar" id="tipJar" hidden aria-label="צנצנת טיפים">
             <div class="tp-stick"><span class="tp-note"><span id="tipNote"></span></span></div>
-            <div class="tp-glass">
-              <i class="tp-bill b1"></i><i class="tp-bill b2"></i><i class="tp-bill b3"></i><i class="tp-bill b4"></i>
-              <span class="tp-coins"><b></b><b></b><b></b><b></b><b></b><b></b><b></b><b></b></span>
-              <i class="tp-shine"></i>
+            <i class="tj-lid"></i><i class="tj-neck"></i>
+            <div class="tj-glass">
+              <i class="tp-bill"></i>
+              <span class="tp-coins"><b class="c1"></b><b class="c2"></b><b class="c3"></b><b class="c4"></b></span>
+              <i class="tj-tint"></i>
+              <span class="tj-label">TIP</span>
+              <i class="tj-shine"></i>
             </div>
           </div>
           <div class="bubble" id="bubble"></div>

@@ -579,10 +579,12 @@
       '<div class="tip-desc">כל הישג מעלה את הטחינה. חתולי הרחוב הופכים אותה לייצור: ככל שיש יותר טחינה, הם שווים יותר.</div>' +
       '<ul class="tip-stats"><li>חתולי רחוב שיש לך: <b>' + cats.length + '</b></li>' + (cats.length ? '<li>הכפלה של כל הייצור בגללם: <b>×' + fmt(total, 2) + '</b></li>' : '') + '</ul>';
   }
-  const jarEl = $('#tahiniJar');
-  jarEl.addEventListener('mouseover', function () { showTip('tj', 'x', jarEl); });
-  jarEl.addEventListener('mouseleave', function () { if (tipKind === 'tj') hideTip(); });
-  function syncJar() { jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
+  const jarEl = $('#tahiniJar');                                          // צנצנת הטחינה הוסרה מהמסך (הקונטיינר התעשייתי יחליף אותה). הקוד והטולטיפ (tipTahini) נשארים בינתיים
+  if (jarEl) {
+    jarEl.addEventListener('mouseover', function () { showTip('tj', 'x', jarEl); });
+    jarEl.addEventListener('mouseleave', function () { if (tipKind === 'tj') hideTip(); });
+  }
+  function syncJar() { if (jarEl) jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';
   }
@@ -2068,9 +2070,9 @@
   /* ================= צנצנת הטיפים (פיצוציה) =================
      צנצנת על הדלפק עם שטרות ומטבעות, ומקל שמבצבץ ממנה עם פתק. הטקסט בפתק נבחר פעם אחת בכל רענון מהרשימה G.TIPJAR_NOTES (data.js).
      אחרי הקנייה, מדי פעם לקוח משאיר טיפ: ערך של TIP_SECONDS שניות ייצור, כל כ-TIP_EVERY שניות. */
-  const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12;
+  const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12, tipParam = location.search.match(/[?&]tipnote=(d+)/), tipPreview = /[?&]tipjar/.test(location.search) || !!tipParam;       // לתצוגה מקדימה: ?tipjar מציג את הצנצנת בלי לקנות, ו-?tipnote=2 מציג את הפתק מספר 2 מהרשימה (מתחילים מ-0)
   let tipIn = TIP_EVERY * (0.5 + Math.random() * 0.5);
-  (function () { const list = G.TIPJAR_NOTES || [], txt = list.length ? list[Math.floor(Math.random() * list.length)] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; tipJarEl.title = txt; })();
+  (function () { const list = G.TIPJAR_NOTES || [], i = tipParam ? (+tipParam[1]) % Math.max(1, list.length) : Math.floor(Math.random() * list.length), txt = list.length ? list[i] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; tipJarEl.title = txt; })();
   function tipTick(dt) {
     if (!(S.shop && S.shop.tipjar)) return;
     tipIn -= dt; if (tipIn > 0) return;
@@ -2080,7 +2082,7 @@
     tipJarEl.classList.remove('jig'); void tipJarEl.offsetWidth; tipJarEl.classList.add('jig');
   }
   function syncRadioSpot() {                                                // הרדיו שליד בנימין: מופיע רק אחרי הקנייה
-    tipJarEl.hidden = !(S.shop && S.shop.tipjar);
+    tipJarEl.hidden = !((S.shop && S.shop.tipjar) || tipPreview);
     radioSpot.hidden = !(S.shop && S.shop.radio);
     $('#shotgunSpot').hidden = !(S.shop && S.shop.shotgun);                  // שוטגאן שנקנה נתלה על הקיר מאחורי בנימין
     radioSpot.classList.toggle('on', radioOn);
