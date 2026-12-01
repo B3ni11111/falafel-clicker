@@ -131,17 +131,17 @@ function simulate(prof, days, seed) {
       }
       S.falafel += made + clickMade; S.total += made + clickMade; S.clickMade += clickMade; S.playSec += 60;
       if (active) S.clicks += prof.clicksPerSec * 60;
-      // golden falafel: one every ~178 seconds on average while the tab is open
-      if (R() < 60 / 178) {
+      // golden falafel: as in Cookie Clicker, about one every 7.5 minutes on average while the tab is open (no luck upgrades modelled)
+      if (R() < 60 / 452) {
         const caught = R() < (active ? Math.max(prof.catchP, 0.9) : prof.catchP);
         if (caught) {
 
           S.goldClicks++;
-          const bad = S.playSec >= 300 && R() < 0.3, eCps = cps * (S.buffs.frenzy > 0 ? 7 : 1);
+          const bad = S.playSec >= 300 && R() < 0.1, eCps = cps * (S.buffs.frenzy > 0 ? 7 : 1);
           if (!bad) S.golden++;                                  // a coin only for a good result
           if (!bad) {
             const r = R() * 100;
-            if (r < 45) S.buffs.frenzy = 30;
+            if (r < 45) S.buffs.frenzy = 77;
             else if (r < 90) { const g = Math.min(S.falafel * 0.15, eCps * 900) + 13; S.falafel += g; S.total += g; }
             else S.buffs.click = 13;
           } else {

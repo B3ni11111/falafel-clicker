@@ -147,19 +147,20 @@
   let S = load();
   let cps = 0, clickValue = 1, clickPct = 0, bMult = {}, gMult = 1, fingAdd = 0, bShare = {};
   let FX = G.heavenFx(S.tree);                                                    // מה המתנות של הלידה מחדש עושות עכשיו (מתעדכן ב-recalc)
+  let GF = 1, GL = 1, GE = 1;                                                     // פלאפל זהוב: מכפיל להמתנה בין הופעות (קטן = תכוף), למשך ההישארות על המסך, ולמשך ההשפעות (מתעדכן ב-recalc, משדרוגי המזל)
   function achCount() { return Object.keys(S.ach).length; }                       // כל ההישגים שנפתחו (גם הסודיים) מעלים את הטחינה
   function catMilk() { return achCount() * G.MILK_PER_ACH * FX.catPower; }         // הטחינה כפי שחתולי הרחוב רואים אותה
   let buyAmt = 1;
 
   /* כמה כדורים נותן קליק עכשיו: הבסיס (1 כפול כל ההכפלות) ועוד אחוז מהייצור בשנייה (שדרוגי האגודל, כמו העכברים ב-Cookie Clicker), כפול בונוס קליקים זמני */
-  function clickGain() { return (clickValue + clickPct * effCps()) * buffClick; }
+  function clickGain() { return (clickValue + clickPct * effCps()) * buffClick + buffClickFlat; }
 
   /* כמה כדורים מייצרת יחידה אחת של הבניין לפני כל ההכפלות. בכף יש "קו האצבעות" (כמו הסמן ב-Cookie Clicker): תוספת על כל בניין אחר שיש לך,
      והיא גדלה ככל שמשלימים את השדרוגים של הקו (fingAdd, ראו data.js SCOOP_LADDER). כך הכף החלשה נשארת רלוונטית עד סוף המשחק. */
   function unitBase(b) { return b.id === 'scoop' ? b.cps + fingAdd * (totalBuildings() - (S.owned.scoop || 0)) : b.cps; }
 
   function recalc() {
-    let click = 1, pct = 0, fing = 0;
+    let click = 1, pct = 0, fing = 0, gf = 1, gl = 1, ge = 1;
     FX = G.heavenFx(S.tree);
     const milk = catMilk(), tf = 2 + FX.tier;                                // טחינה: כל הישג מוסיף קצת, וחתולי הרחוב הופכים אותה לייצור. tf: כמה מכפיל שדרוג בניין (2, ובמתנות יותר)
     bMult = {};
@@ -168,6 +169,7 @@
     G.UPGRADES.forEach(function (u) {
       if (!S.bought[u.id]) return;
       if (u.cat) gMult *= 1 + u.cat * milk;
+      else if (u.gold) { gf *= u.gold.freq || 1; gl *= u.gold.life || 1; ge *= u.gold.len || 1; }          // שדרוגי מזל
       else if (u.fingers) fing = fing ? fing * u.fingers : 0.1;                  // השדרוג הראשון בקו נותן 0.1 לכל בניין אחר, וכל הבאים מכפילים את התוספת
       else if (u.building) { bMult[u.building] *= tf; if (BY_ID[u.building].clickToo) click *= tf; }
       else if (u.click) click *= u.click;
@@ -182,6 +184,7 @@
     });
     clickPct = pct;
     fingAdd = fing;
+    GF = gf * FX.goldFreq; GL = gl; GE = ge * FX.goldLen;
     const radio = S.shop && S.shop.radio ? 1.05 : 1;                         // רדיו בפיצוציה: מושך לקוחות (+5% ייצור)
     cps = 0; bShare = {};
     G.BUILDINGS.forEach(function (b) {
@@ -219,7 +222,7 @@
   function upFrame(u) { return u.mat !== undefined ? u.mat : u.tier; }       // 0/undefined = בלי צבע מסגרת
   // התגית הקטנה על השדרוג: ×2 לבניין, "קליק", או כמה אחוזים הוא מוסיף לכל הייצור
   function upgBadge(u) {
-    return u.skin ? 'מאור+' : u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
+    return u.skin ? 'מאור+' : u.gold ? 'מזל' : u.cat ? 'חתולים' : u.fingers ? 'כף+' : u.building ? '×2' : u.click ? 'קליק' : u.clickPct ? 'קליק +' + Math.round(u.clickPct * 100) + '%' : '+' + Math.round((u.global - 1) * 100) + '%';
   }
 
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
@@ -1518,14 +1521,20 @@
   /* ================= פלאפל זהוב (כמו "העוגייה הזהובה") =================
      מופיע במקום אקראי על המסך כל כמה דקות, נשאר 13 שניות. לחיצה עליו נותנת בונוס.
      לתצוגה מקדימה: פותחים את הדף עם ?golden בסוף הכתובת – הוא יופיע כל כמה שניות. */
-  let GOLDEN_MIN = 90, GOLDEN_MAX = 240;              // שניות בין הופעות
+  /* תדירות כמו ב-Cookie Clicker: ההמתנה בין שתי הופעות היא בין GOLDEN_TMIN ל-GOLDEN_TMAX שניות, וההסתברות להופיע בכל רגע עולה בחזקה חמישית ככל שהזמן עובר.
+     (בממוצע בערך שבע דקות וחצי.) שדרוגי המזל מכפילים את שני הגבולות ב-GF (מתחת ל-1 = יותר תכוף) ואת משך ההישארות על המסך ב-GL. */
+  const GOLDEN_TMIN = 300, GOLDEN_TMAX = 900;
+  const GOLDEN_PREVIEW = /[?&]golden/.test(location.search);
   const GOLDEN_LIFE = 13;                              // כמה זמן הוא נשאר על המסך
-  if (/[?&]golden/.test(location.search)) { GOLDEN_MIN = 5; GOLDEN_MAX = 9; }
-  const goldenGap = function () { return (GOLDEN_MIN + Math.random() * (GOLDEN_MAX - GOLDEN_MIN)) * FX.goldFreq; };         // מתנות מזל של הלידה מחדש מקצרות את ההמתנה
+  const goldenGap = function () {
+    if (GOLDEN_PREVIEW) return 5 + Math.random() * 4;
+    const tmin = GOLDEN_TMIN * GF, T = (GOLDEN_TMAX - GOLDEN_TMIN) * GF;
+    const t = Math.pow(-Math.pow(T, 5) * Math.log(1 - Math.random()) / 5, 1 / 6);                // דגימה מההתפלגות (1 - exp(-5 t^6 / T^5))
+    return tmin + Math.min(t, T);
+  };
   const goldens = [];                                  // כל הפלאפלים הזהובים שעל המסך עכשיו: { el, bad, left }. יכולים להיות כמה בבת אחת (כישופים בעתיד)
   let goldenIn = goldenGap();
-  let buffs = [], buffProd = 1, buffClick = 1, buffCost = 1;
-  const GOLDEN_CURSE_CHANCE = 0.3;                     // סיכוי ל"גורל מר" בלחיצה על פלאפל זהוב. זה הימור: לפעמים בונוס, ובערך אחת לשלוש וחצי פעמים גורל מר
+  let buffs = [], buffProd = 1, buffClick = 1, buffCost = 1, buffClickFlat = 0;
   const FORCE_CURSE = /[?&]golden=bad/.test(location.search);
   const GOLDEN_SAFE_MS = 5 * 60 * 1000;                // כמה זמן משחק בתחילת המשחק בלי גורלות מרים בכלל
   const GOLDEN_MAX_ON_SCREEN = 20;
@@ -1533,8 +1542,9 @@
   function effCps() { return cps * buffProd; }
   // בונוס/קללה: prod = מכפיל ייצור, click = מכפיל קליקים, cost = מכפיל מחירי בניינים (bad = גורל מר)
   function recalcBuffs() {
-    buffProd = 1; buffClick = 1; buffCost = 1;
+    buffProd = 1; buffClick = 1; buffCost = 1; buffClickFlat = 0;
     buffs.forEach(function (b) {
+      if (b.clickFlat) buffClickFlat += b.clickFlat;                                  // אצבע מקוללת: כל קליק שווה סכום קבוע
       if (b.prod != null) buffProd *= b.prod;
       if (b.click != null) buffClick *= b.click;
       if (b.cost != null) buffCost *= b.cost;
@@ -1543,7 +1553,7 @@
     if (typeof updateStore === 'function' && bldEls.tongs) updateStore();
   }
   function addBuff(b) {
-    if (!b.bad && FX.goldLen !== 1) { b.left *= FX.goldLen; b.total *= FX.goldLen; }                // מתנות מזל: בונוסים טובים נמשכים יותר
+    if (b.gold && GE !== 1) { b.left *= GE; b.total *= GE; }                // שדרוגי מזל ומתנות מזל: כל השפעות הפלאפל הזהוב (גם הרעות) נמשכות יותר
     const ex = buffs.filter(function (x) { return x.id === b.id; })[0];
     if (ex) { ex.left = b.left; ex.total = b.total; } else buffs.push(b);
     recalcBuffs(); renderBuffs();
@@ -1582,68 +1592,113 @@
       '<div class="tip-title"><div class="tip-name">' + title + '</div><div class="tip-owned">נשארו ' + Math.ceil(b.left) + ' שניות</div></div></div>' +
       (desc ? '<div class="tip-desc">' + desc + '</div>' : '');
   }
-  // התגמולים: w = משקל (סיכוי יחסי)
-  const GOLDEN_EFFECTS = [
-    { w: 45, name: 'פלאפל מטורף!', run: function () {
-      addBuff({ id: 'frenzy', name: 'פלאפל מטורף: כל הייצור פי 7', left: 30, total: 30, prod: 7 });
-      return 'הייצור פי 7 למשך 30 שניות';
+  // ===== פלאפל זהוב כמו ב-Cookie Clicker: אותן תוצאות ואותם סיכויים (w = משקל יחסי). מוסיפים את האופי שלנו: ביקורת, מס הכנסה ופרוטקשן. =====
+  const BLAB_LINES = ['תודה שלחצת!', 'זה היה רק ניסוי.', 'הוא הלך. הוא לא יחזור.', 'עוד אחד ויהיה לך מזל.'];       // זמניות (הבדיחות אצל בני)
+  function pickWeighted(list) {
+    const ok = list.filter(function (f) { return !f.ok || f.ok(); });
+    let roll = Math.random() * ok.reduce(function (a, f) { return a + f.w; }, 0);
+    for (let i = 0; i < ok.length; i++) { if (roll < ok[i].w) return ok[i]; roll -= ok[i].w; }
+    return ok[0];
+  }
+  function bigBuildings() { return G.BUILDINGS.filter(function (b) { return (S.owned[b.id] || 0) >= 10; }); }       // אירוע בניין דורש 10 מהבניין לפחות
+  const gLucky = { w: 40, name: 'יום מזל!', good: true, run: function () {                          // הנמוך מבין 15% מהבנק ל-15 דקות ייצור, ועוד 13
+    const g = Math.min(S.falafel * 0.15, effCps() * 900) + 13; S.falafel += g; S.total += g;
+    return 'קיבלת ' + fmt(g) + ' כדורים';
+  } };
+  const gBuilding = { w: 9.4, name: 'ברכה לבניין!', good: true, ok: function () { return bigBuildings().length > 0; }, run: function () {
+    const list = bigBuildings(), b = list[Math.floor(Math.random() * list.length)], n = S.owned[b.id], m = 1 + n / 10;
+    addBuff({ id: 'bsp_' + b.id, name: 'ברכה ל' + b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)), left: 30, total: 30, prod: m, gold: true });
+    return b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)) + ' ל-30 שניות';
+  } };
+  const gDebuff = { w: 1.8, name: 'קללה על בניין', good: false, ok: function () { return bigBuildings().length > 0; }, run: function () {
+    const list = bigBuildings(), b = list[Math.floor(Math.random() * list.length)], m = 1 / (1 + S.owned[b.id] / 10);
+    addBuff({ id: 'bsd_' + b.id, name: 'קללה על ' + b.name + ': כל הייצור יורד', left: 30, total: 30, prod: m, bad: true, gold: true });
+    return b.name + ': הייצור יורד ל-30 שניות';
+  } };
+  const gClick = { w: 3.7, name: 'קליקים מטורפים!', good: true, run: function () {
+    addBuff({ id: 'clicks', name: 'קליקים מטורפים: כל קליק פי 777', left: 13, total: 13, click: 777, gold: true });
+    return 'כל קליק פי 777 למשך 13 שניות';
+  } };
+  const gStorm = { w: 0.8, name: 'סערת פלאפלים זהובים!', good: true, run: function () { storm = { left: 7, acc: 0 }; return 'פלאפלים זהובים בכל המסך, כל אחד שווה כמה דקות ייצור'; } };
+  const gChain = { w: 0.8, name: 'שרשרת!', good: true, ok: function () { return allTime() >= 1e5; }, run: function () {      // כל פלאפל הבא שווה פי 10 ועוד 7 מהקודם, עד שהשרשרת נשברת
+    const v = 7 * Math.pow(10, Math.max(0, Math.floor(Math.log10(Math.max(1, S.falafel)) - 9)));
+    chain = { val: v, n: 0 };
+    return chainStep(v);
+  } };
+  const gBlab = { w: 0.004, name: 'הודעה', good: true, run: function () { return BLAB_LINES[Math.floor(Math.random() * BLAB_LINES.length)]; } };
+  const GOLDEN_GOOD = [
+    gLucky, { w: 40, name: 'פלאפל מטורף!', good: true, run: function () {
+      addBuff({ id: 'frenzy', name: 'פלאפל מטורף: כל הייצור פי 7', left: 77, total: 77, prod: 7, gold: true });
+      return 'הייצור פי 7 למשך 77 שניות';
     } },
-    { w: 45, name: 'יום מזל!', run: function () {
-      const g = Math.min(S.falafel * 0.15, effCps() * 900) + 13;
-      S.falafel += g; S.total += g;
-      return 'קיבלת ' + fmt(g) + ' כדורים';
-    } },
-    { w: 10, name: 'קליקים מטורפים!', run: function () {
-      addBuff({ id: 'clicks', name: 'קליקים מטורפים: כל קליק פי 777', left: 13, total: 13, click: 777 });
-      return 'כל קליק פי 777 למשך 13 שניות';
-    } },
+    gBuilding, gClick, gStorm, gChain, gBlab,
   ];
-
-  // גורל מר: קללות נדירות. נקבע בהופעה של הפלאפל, ונחשף רק בלחיצה עליו.
-  const GOLDEN_CURSES = [
-    { w: 30, name: 'גורל מר: הייצור בחצי', run: function () {
-      addBuff({ id: 'curse_halve', name: 'גורל מר: הייצור בחצי', left: 60, total: 60, prod: 0.5, bad: true });
-      return 'הייצור יורד בחצי למשך דקה';
+  // "גורל מר" (ב-Cookie Clicker: העוגייה האדומה). מופיע לפי שלב האירוע (wrathShare). רוב התוצאות רעות, אבל לא כולן
+  const GOLDEN_WRATH = [
+    { w: 25, name: 'גורל מר: הכול נפל', good: false, run: function () {
+      const g = Math.min(S.falafel * 0.05 + 13, effCps() * 600 + 13), lost = Math.min(S.falafel, g); S.falafel -= lost;
+      return 'מגש שלם נפל על הרצפה. הפסדת ' + fmt(lost) + ' כדורים';
     } },
-    { w: 25, name: 'גורל מר: הכול נפל', run: function () {
-      const g = Math.min(S.falafel, S.falafel * (0.1 + Math.random() * 0.15));
-      S.falafel -= g;
-      return 'מגש שלם נפל על הרצפה. הפסדת ' + fmt(g) + ' כדורים';
+    { w: 25, name: 'גורל מר: הייצור בחצי', good: false, run: function () {
+      addBuff({ id: 'curse_halve', name: 'גורל מר: הייצור בחצי', left: 66, total: 66, prod: 0.5, bad: true, gold: true });
+      return 'הייצור יורד בחצי למשך 66 שניות';
     } },
-    { w: 15, name: 'גורל מר: השמן נשפך', run: function () {
-      addBuff({ id: 'curse_oil', name: 'גורל מר: הקליקים חלשים פי 10', left: 20, total: 20, click: 0.1, bad: true });
-      return 'הידיים חלקלקות. הקליקים חלשים למשך 20 שניות';
+    Object.assign({}, gLucky, { w: 25 }),
+    { w: 6, name: 'גורל מר הפוך!', good: true, run: function () {
+      addBuff({ id: 'elder', name: 'גורל מר הפוך: כל הייצור פי 666', left: 6, total: 6, prod: 666, gold: true });
+      return 'הייצור פי 666 למשך 6 שניות';
     } },
-    { w: 15, name: 'גורל מר: הפסקת חשמל', run: function () {
-      addBuff({ id: 'curse_power', name: 'גורל מר: הפסקת חשמל', left: 15, total: 15, prod: 0, bad: true });
-      return 'כל הייצור נעצר ל-15 שניות';
+    Object.assign({}, gChain, { w: 6.4 }), Object.assign({}, gBuilding, { w: 4.1 }), gDebuff,
+    { w: 2.4, name: 'גורל מר: אצבע מקוללת', good: false, run: function () {
+      const raw = cps, secs = 10;
+      addBuff({ id: 'cursed', name: 'אצבע מקוללת: אין ייצור, אבל כל קליק שווה ' + fmt(raw * secs * GE), left: secs, total: secs, prod: 0, clickFlat: raw * secs * GE, bad: true, gold: true });
+      return 'הייצור נעצר, וכל קליק שווה עכשיו הרבה';
     } },
-    { w: 15, name: 'גורל מר: מחירים מנופחים', run: function () {
-      addBuff({ id: 'curse_prices', name: 'גורל מר: מחירי הבניינים פי 1.5', left: 45, total: 45, cost: 1.5, bad: true });
-      return 'המחירים בחנות פי 1.5 למשך 45 שניות';
-    } },
-    // ביקורת משרד הבריאות (מיני-גיים) ומס הכנסה מגיעים רק מכאן. מס הכנסה נדיר יותר (משקל נמוך יותר)
-    { w: 30, name: 'גורל מר: ביקורת משרד הבריאות', run: function () {
+    Object.assign({}, gClick, { w: 2.4 }), Object.assign({}, gStorm, { w: 0.44 }), Object.assign({}, gBlab, { w: 0.002 }),
+  ];
+  // האופי שלנו (נוסף מעל התוצאות של Cookie Clicker). ביקורת משרד הבריאות (מיני-גיים) ומס הכנסה מגיעים רק מכאן, ופרוטקשן הכי נדיר
+  const GOLDEN_CHAR = [
+    { w: 30, name: 'גורל מר: ביקורת משרד הבריאות', good: false, run: function () {
       if (S.shop && S.shop.gloves) { fireGlovesSkip(); return 'המפקח ראה את הכפפות והלך'; }      // כפפות סטריליות מהפיצוציה: בלי ביקורת ובלי פרס
       startInspection();
       return 'המפקח כבר בדלת. תתכונן';
     } },
-    { w: 10, name: 'גורל מר: מס הכנסה', run: function () {
+    { w: 10, name: 'גורל מר: מס הכנסה', good: false, run: function () {
       const r = fireTax();
       return 'הפקיד לקח ' + fmt(r.take) + ' כדורים';
     } },
-    { w: 2, name: 'גורל מר: פרוטקשן', run: function () {                     // נדיר מאוד: נדיר יותר מ-5 פלאפלים זהובים
+    { w: 2, name: 'גורל מר: פרוטקשן', good: false, run: function () {
       const r = fireProtection();
       return r.armed ? 'באו לגבות פרוטקשן. השוטגאן הבהיר להם' : 'הם לקחו ' + fmt(r.take) + ' כדורים';
     } },
   ];
   const CURSE_LINES =['אמרתי לך לא לגעת בו.', 'זה לא היה זהב. זה היה שמן ישן.', 'הוא ביקש שלא תלחץ.'];
+  let storm = null, chain = null;                                         // סערה (7 שניות של פלאפלים זהובים) ושרשרת (כל פלאפל מזמן את הבא)
+  const CHAR_SHARE = 0.10;                                                // כמה מההופעות הן אירוע של האופי שלנו (ביקורת, מס, פרוטקשן)
+  function wrathShare() { return [0, 1 / 3, 2 / 3, 1][(S.ev && S.ev.stage) || 0]; }          // כמה מהפלאפלים הזהובים הם גורל מר: לפי שלב האירוע (0%, 33%, 66%, 100%, כמו ב-Grandmapocalypse)
+  function rollKind(mode) {                                               // 'good' / 'wrath' / 'char'
+    if (mode === 'bad') return 'wrath';
+    if (mode === 'good') return 'good';
+    if (FORCE_CURSE) return 'wrath';
+    if (S.playMs < GOLDEN_SAFE_MS) return 'good';                         // בדקות הראשונות של המשחק הוא תמיד טוב: לומדים בלי גורל מר
+    if (Math.random() < CHAR_SHARE) return 'char';
+    return Math.random() < wrathShare() ? 'wrath' : 'good';
+  }
+  function chainStep(v) {                                                 // תגמול אחד בשרשרת, ואז מחליטים אם היא נמשכת
+    S.falafel += v; S.total += v;
+    const cap = Math.min(effCps() * 3600 * 6, S.falafel * 0.5), next = v * 10 + 7;
+    chain.n++;
+    if (next > cap || Math.random() < 0.01) { chain = null; return 'השרשרת נגמרה. קיבלת ' + fmt(v) + ' כדורים'; }
+    chain.val = next;
+    setTimeout(function () { if (chain) spawnGolden('good', true, { chain: true, life: 6 * GL }); }, 3000);
+    return 'קיבלת ' + fmt(v) + ' כדורים. הבא בדרך';
+  }
 
-  function spawnGolden(mode, noCoin) {                                   // mode: 'bad' / 'good' / בלי: הגרלה רגילה. noCoin: פלאפל זהוב שהכישוף זימן לא נותן מטבע (אחרת כישוף ישלם על הכישוף הבא)
+  function spawnGolden(mode, noCoin, opts) {                             // mode: 'bad' / 'good' / בלי: הגרלה רגילה. noCoin: פלאפל זהוב שהכישוף זימן לא נותן מטבע (אחרת כישוף ישלם על הכישוף הבא)
     if (goldens.length >= GOLDEN_MAX_ON_SCREEN) return;
-    // בחמש הדקות הראשונות של המשחק (זמן משחק, מתאפס באיפוס) פלאפל זהוב הוא תמיד טוב: השחקן לומד את המשחק בלי גורל מר שעולה לו. 'bad' מפורש (אדמין, כישוף שנכשל) ו-?golden=bad (תצוגה מקדימה) עדיין עובדים
-    const bad = mode === 'bad' || (mode !== 'good' && (FORCE_CURSE || (S.playMs >= GOLDEN_SAFE_MS && Math.random() < GOLDEN_CURSE_CHANCE)));
-    const size = 84, el = mk('button', 'golden'), item = { el: el, bad: bad, left: GOLDEN_LIFE, noCoin: !!noCoin };
+    opts = opts || {};
+    const kind = rollKind(mode);
+    const size = opts.storm ? 56 : 84, el = mk('button', 'golden'), item = { el: el, kind: kind, bad: kind !== 'good', left: opts.life || GOLDEN_LIFE * GL, noCoin: !!noCoin, storm: !!opts.storm, chain: !!opts.chain };
     el.type = 'button';
     el.setAttribute('aria-label', 'פלאפל זהוב');
     el.innerHTML = '<img alt="" draggable="false" src="' + curURL + '">';
@@ -1653,7 +1708,7 @@
     el.addEventListener('pointerdown', function (e) { e.stopPropagation(); clickGolden(item); });
     document.body.appendChild(el);
     goldens.push(item);
-    if (goldens.length === 1) setTicker('פלאפל זהוב על המסך! תלחץ עליו מהר.');
+    if (goldens.length === 1 && !opts.storm) setTicker('פלאפל זהוב על המסך! תלחץ עליו מהר.');
   }
   // זימון כמה פלאפלים זהובים בבת אחת (בשביל הכישופים בעמדת התפילין, ובשביל האדמין). כולם טובים, אלא אם mode = 'bad'
   function summonGolden(n, mode) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good', true); }
@@ -1661,17 +1716,22 @@
     const i = goldens.indexOf(item);
     if (i >= 0) goldens.splice(i, 1);
     item.el.remove();
-    if (!goldens.length) goldenIn = goldenGap();
+    if (!goldens.length && !storm && !chain) goldenIn = goldenGap();
+    if (item.chain && !item.clicked) chain = null;                        // פלאפל בשרשרת שנעלם בלי שלחצו עליו: השרשרת נשברת
   }
   function clickGolden(item) {
     if (goldens.indexOf(item) < 0) return;
-    const r = item.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2, bad = item.bad;
-    const list = bad ? GOLDEN_CURSES : GOLDEN_EFFECTS;
-    let roll = Math.random() * list.reduce(function (a, f) { return a + f.w; }, 0), eff = list[0];
-    for (let i = 0; i < list.length; i++) { if (roll < list[i].w) { eff = list[i]; break; } roll -= list[i].w; }
-    const note = eff.run();
+    item.clicked = true;
+    const r = item.el.getBoundingClientRect(), x = r.left + r.width / 2, y = r.top + r.height / 2;
+    if (item.storm) {                                                      // פלאפל מסערה: שווה בין דקה לשבע דקות ייצור, לא נספר כלחיצה על פלאפל זהוב ולא נותן מטבע
+      const g = effCps() * 60 * (1 + Math.floor(Math.random() * 7)); S.falafel += g; S.total += g;
+      removeGolden(item); floatText('+' + fmt(g), x, y - 14, 'slow'); return;
+    }
+    let eff, note;
+    if (item.chain) { eff = gChain; note = chain ? chainStep(chain.val) : ''; }
+    else { eff = pickWeighted(item.kind === 'char' ? GOLDEN_CHAR : item.kind === 'wrath' ? GOLDEN_WRATH : GOLDEN_GOOD); note = eff.run(); }
     S.goldClicks = (S.goldClicks || 0) + 1;
-    const gotCoin = !bad && !item.noCoin;                                      // מטבע רק על תוצאה טובה: לא על גורל מר (ביקורת, מס, פרוטקשן...) ולא על פלאפל זהוב שכישוף זימן
+    const bad = !eff.good, gotCoin = eff.good && !item.noCoin && !item.chain;                     // מטבע רק על תוצאה טובה: לא על גורל מר (ביקורת, מס, פרוטקשן...) ולא על פלאפל זהוב שכישוף זימן
     if (gotCoin) S.golden = (S.golden || 0) + 1;
     removeGolden(item);
     updateRowGold();
@@ -2492,6 +2552,12 @@
       if (inspectIn <= 0 && !document.hidden) startInspection(inspectParam[1]);
     }
 
+    // סערת פלאפלים זהובים: 7 שניות שבהן מופיעים הרבה פלאפלים קטנים, כל אחד שווה כמה דקות ייצור
+    if (storm && !insp) {
+      storm.left -= dt; storm.acc += dt;
+      while (storm.acc >= 0.18) { storm.acc -= 0.18; spawnGolden('good', true, { storm: true, life: 4 }); }
+      if (storm.left <= 0) { storm = null; if (!goldens.length) goldenIn = goldenGap(); }
+    }
     // פלאפל זהוב ובונוסים פעילים
     if (insp) { /* מחכים */ }
     else if (goldens.length) {
