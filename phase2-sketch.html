@@ -1,0 +1,81 @@
+<!doctype html><meta charset="utf-8"><title>סקיצות: מסגרות דרגה, טחינה, מאור, וקוד הדגמה</title>
+<body style="margin:0;background:#3a2d20;color:#eee;font:15px/1.5 sans-serif;padding:18px;max-width:900px">
+<style>
+  h2 { margin: 26px 0 6px; color: #e0a82e; font-size: 18px; }
+  p { margin: 4px 0 10px; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; direction: ltr; margin: 8px 0; }
+  .sq { width: 52px; height: 52px; border: 3px solid #1b1208; border-radius: 8px; background: linear-gradient(#5b4328, #402e19); position: relative; display: grid; place-items: center; }
+  .sq img { width: 36px; image-rendering: pixelated; }
+  .sq i { position: absolute; bottom: 1px; left: 0; right: 0; text-align: center; font-size: 10px; color: #fff; font-style: normal; text-shadow: 0 0 2px #000; }
+  .n { width: 52px; text-align: center; font-size: 11px; color: #bbb; }
+  .col { display: flex; flex-direction: column; align-items: center; }
+  .panel { position: relative; width: 250px; height: 170px; border-radius: 10px; overflow: hidden; background: linear-gradient(#4a3826, #2c1f12); border: 2px solid #1b1208; }
+  .panel img.f { position: absolute; left: 107px; top: 40px; width: 36px; image-rendering: pixelated; transform: scale(1.6); transform-origin: center bottom; }
+  .wave { position: absolute; left: -10px; right: -10px; bottom: 0; background: #e9d7a8; border-top: 3px solid #cdb67a; }
+  .wave::before { content: ''; position: absolute; left: 0; right: 0; top: -9px; height: 12px; background: radial-gradient(circle at 10px 12px, #e9d7a8 8px, transparent 9px) repeat-x; background-size: 26px 12px; }
+  .jar { position: absolute; right: 12px; bottom: 12px; width: 44px; height: 62px; border: 3px solid #1b1208; border-radius: 6px 6px 10px 10px; background: rgba(255,255,255,.12); overflow: hidden; }
+  .jar b { position: absolute; left: 0; right: 0; bottom: 0; background: #e9d7a8; }
+  .cap { color: #ccc; font-size: 13px; margin-top: 4px; text-align: center; max-width: 250px; }
+  .badges { position: absolute; bottom: -4px; right: -4px; display: flex; gap: 1px; }
+  .badges img { width: 18px; height: 18px; image-rendering: pixelated; background: #1b1208; border-radius: 4px; border: 1px solid #e0a82e; }
+  textarea { width: 100%; height: 72px; background: #241a10; color: #eee; border: 1px solid #6a5238; direction: ltr; font: 12px monospace; }
+  button { padding: 6px 14px; font: inherit; cursor: pointer; }
+</style>
+
+<h2>1. צבע המסגרת של דרגות 6 עד 15</h2>
+<p>היום יש 5 צבעים (רגיל, כסף, זהב, תכלת, סגול), ויש עכשיו 15 דרגות. שני כיוונים, תבחר אחד (או תגיד שמשהו אחר):</p>
+<p><b>כיוון א׳: סולם צבעים רציף.</b> אחרי הסגול: ורוד, אדום, כתום, ירוק, טורקיז, ואז לבן שזוהר יותר ויותר.</p>
+<div class="row" id="rampA"></div>
+<p><b>כיוון ב׳: אותם צבעים, וכוכבים.</b> בכל חמש דרגות הצבעים חוזרים (כסף, זהב, תכלת, סגול), ומתווסף כוכב אחד (6 עד 10) או שניים (11 עד 15).</p>
+<div class="row" id="rampB"></div>
+
+<h2>2. הטחינה (במקום החלב של קוקי קליקר)</h2>
+<p>כל הישג מעלה את הטחינה, והיא מגיעה לשם. יש שני כיוונים לאיך שזה נראה:</p>
+<div class="row" style="gap:18px">
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="wave" style="height:22px"></div></div><div class="cap">א׳: גל טחינה בתחתית הקליקר (כמו החלב). מעט הישגים</div></div>
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="wave" style="height:60px"></div></div><div class="cap">א׳: בינוני</div></div>
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="wave" style="height:105px"></div></div><div class="cap">א׳: הרבה הישגים</div></div>
+</div>
+<div class="row" style="gap:18px">
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="jar"><b style="height:12px"></b></div></div><div class="cap">ב׳: צנצנת טחינה שמתמלאת בפינה. מעט</div></div>
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="jar"><b style="height:34px"></b></div></div><div class="cap">ב׳: בינוני</div></div>
+  <div class="col"><div class="panel"><img class="f" src="assets/falafel.png"><div class="jar"><b style="height:58px"></b></div></div><div class="cap">ב׳: מלאה</div></div>
+</div>
+<p>חתולי הרחוב שקונים אפשר להוסיף כצלליות קטנות שיושבות על הדלפק, חתול לכל דרגה. זה רעיון נפרד שאפשר להחליט עליו אחר כך.</p>
+
+<h2>3. התחפושות של מאור, בשורה שלו</h2>
+<p>ציור של תחפושת מלאה לכל אחד מ-11 הבניינים הוא עבודת ציור גדולה (אולי דרך ChatGPT, כמו שעשית עד עכשיו). בינתיים הצעה זולה: <b>תגים קטנים</b> ליד מאור, של הבניינים שיש לו תחפושת שלהם. כשיהיו תחפושות מצוירות, הן יחליפו אותם.</p>
+<div class="row" style="gap:30px">
+  <div class="col"><div class="sq" style="width:64px;height:64px"><img src="assets/buildings/kid.png" style="width:48px"><div class="badges"><img src="assets/buildings/chipser.png"><img src="assets/buildings/tray.png"></div></div><div class="cap">מאור עם שתי תחפושות</div></div>
+  <div class="col"><div class="sq" style="width:64px;height:64px"><img src="assets/buildings/kid.png" style="width:48px"></div><div class="cap">מאור בלי תחפושות</div></div>
+</div>
+
+<h2>4. לראות את זה חי, במשחק עצמו</h2>
+<p>הקשרים (כשמצביעים על בניין, הקשורים אליו נדלקים), הארון של מאור בפיצוציה, חתולי הרחוב והסולם העמוק כבר במשחק. כדי לא להתחיל מאפס, <b>פתח את הפורט שלך (5190)</b>, לחץ "ייבוא" והדבק את הקוד הזה. אחר כך עבור על בניין עם העכבר, ופתח את הפיצוציה:</p>
+<textarea id="demo" readonly></textarea>
+<button id="copy">העתק</button>
+
+<script>
+const ico = 'assets/buildings/chipser.png';
+function sq(border, extra, label, tag) {
+  const w = document.createElement('div'); w.className = 'col';
+  const s = document.createElement('div'); s.className = 'sq'; s.style.borderColor = border; if (extra) s.style.boxShadow = extra;
+  s.innerHTML = '<img src="' + ico + '">' + (tag ? '<i>' + tag + '</i>' : '');
+  w.appendChild(s); const n = document.createElement('div'); n.className = 'n'; n.textContent = label; w.appendChild(n); return w;
+}
+const base = ['#1b1208', '#b8bcc8', '#e0b030', '#55d8e8', '#b070ff'];
+const A = base.concat(['#ff7ab8', '#e8442c', '#ff9a2a', '#9be03c', '#2fd8a0', '#d8d8d8', '#e8e8e8', '#f4f4f4', '#fbfbfb', '#ffffff']);
+A.forEach((c, i) => { const glow = i >= 10 ? '0 0 ' + (4 + (i - 10) * 3) + 'px ' + (1 + (i - 10)) + 'px rgba(255,255,255,.85)' : ''; document.getElementById('rampA').appendChild(sq(c, glow, 'דרגה ' + (i + 1))); });
+for (let i = 0; i < 15; i++) {
+  const c = base[i % 5 === 0 ? 4 : i % 5], stars = i < 5 ? '' : i < 10 ? '★' : '★★';
+  const col = i < 5 ? base[i] : base[(i % 5) || 4];
+  document.getElementById('rampB').appendChild(sq(col, i >= 10 ? '0 0 8px 1px ' + col : '', 'דרגה ' + (i + 1), stars));
+}
+// demo save: same encoding as the game's export button
+const demo = { v: 2, name: 'בנימין ובניו', falafel: 3e12, total: 5e14, clicks: 4000, clickMade: 1e9, golden: 24, goldClicks: 90,
+  owned: { scoop: 60, tongs: 45, kid: 32, chipser: 28, fryer: 22, tray: 16, shawarma: 10 },
+  bought: { scoop_1: true, scoop_2: true, scoop_3: true, scoop_4: true, scoop_5: true, tongs_1: true, tongs_2: true, tongs_3: true, kid_1: true, kid_2: true, kid_3: true, chipser_1: true, chipser_2: true, fryer_1: true },
+  skins: { skin_chipser: true, skin_fryer: true }, goldSpent: 8, ach: {}, playMs: 3.6e8, gl: { kid: 2, scoop: 1 } };
+document.getElementById('demo').value = btoa(unescape(encodeURIComponent(JSON.stringify(demo))));
+document.getElementById('copy').onclick = () => { const t = document.getElementById('demo'); t.select(); try { document.execCommand('copy'); } catch (e) {} };
+</script></body>
