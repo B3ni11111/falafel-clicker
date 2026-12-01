@@ -1610,7 +1610,7 @@
     addBuff({ id: 'bsp_' + b.id, name: 'ברכה ל' + b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)), left: 30, total: 30, prod: m, gold: true });
     return b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)) + ' ל-30 שניות';
   } };
-  const gDebuff = { w: 1.8, name: 'קללה על בניין', good: false, ok: function () { return bigBuildings().length > 0; }, run: function () {
+  const gDebuff = { w: 0.3, name: 'קללה על בניין', good: false, ok: function () { return bigBuildings().length > 0; }, run: function () {
     const list = bigBuildings(), b = list[Math.floor(Math.random() * list.length)], m = 1 / (1 + S.owned[b.id] / 10);
     addBuff({ id: 'bsd_' + b.id, name: 'קללה על ' + b.name + ': כל הייצור יורד', left: 30, total: 30, prod: m, bad: true, gold: true });
     return b.name + ': הייצור יורד ל-30 שניות';
