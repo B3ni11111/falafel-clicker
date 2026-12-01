@@ -11,7 +11,7 @@
     /* דום המקורי: 320×200 פיקסלים שמוצגים ביחס 4:3 (הפיקסלים קצת גבוהים), בלי טשטוש */
     #stage { position: relative; aspect-ratio: 4 / 3; width: min(100vw, 133.33vh); }
     #screen { width: 100%; height: 100%; display: block; image-rendering: pixelated; image-rendering: crisp-edges; background: #000; cursor: crosshair; }
-    #msg { position: absolute; left: 0; right: 0; top: 3%; text-align: center; font-weight: 900; font-size: 3.4vmin; color: #fff; direction: rtl;
+    #msg { position: absolute; left: 22%; right: 22%; top: 3%; text-align: center; font-weight: 900; font-size: 3.4vmin; color: #fff; direction: rtl;
            text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
     #msg.on { opacity: 1; }
     /* כרזת הגל: מופיעה כשמתחיל גל חדש או כשגל נוקה */
@@ -22,10 +22,26 @@
     /* רמז אינטראקציה (E) כשעומדים ליד מגירה או הרכב של מאור */
     #hint { position: absolute; left: 0; right: 0; bottom: 23%; text-align: center; font-weight: 900; font-size: 3vmin; color: #ffe040; direction: rtl; opacity: 0; transition: opacity .15s; pointer-events: none; text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000; }
     #hint.on { opacity: 1; }
-    #overlay { position: absolute; inset: 0; display: grid; place-items: center; text-align: center; background: rgba(0, 0, 0, .72); color: #f2e6c0; cursor: pointer; font-size: 2.6vmin; line-height: 1.7; }
-    #overlay b { display: block; font-size: 6vmin; color: #e03020; letter-spacing: 1px; margin-bottom: 1vmin; }
-    #overlay small { color: #b9a97a; display: block; margin-top: 1.5vmin; }
+    /* תפריטים: פתיחה, הפסקה ומסך מוות. פאנל כהה עם כפתורים בסגנון דום */
+    #overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .78); color: #f2e6c0; }
     #overlay.hide { display: none; }
+    #panel { width: 60%; max-height: 94%; overflow: auto; box-sizing: border-box; padding: 3.2vmin 4vmin; text-align: center; background: linear-gradient(#2c261f, #16120e); border: .5vmin solid #090705; box-shadow: inset 0 0 0 .4vmin #6a5e4a, 0 1.5vmin 4vmin #000; scrollbar-color: #6a5e4a #16120e; scrollbar-width: thin; }
+    #panel.wide { width: 76%; }
+    #ovTitle { display: block; font-size: 7vmin; font-weight: 900; line-height: 1.1; color: #e03020; letter-spacing: 1px; text-shadow: .5vmin .5vmin 0 #3a0804, 0 0 2vmin rgba(224, 48, 32, .45); }
+    #ovText { margin: 1vmin 0 2.2vmin; color: #d9c99a; font-size: 2.4vmin; line-height: 1.5; min-height: 1em; }
+    .mbtn { display: block; width: 100%; box-sizing: border-box; margin: 1.1vmin 0; padding: 1.4vmin 2vmin; font: 800 3.1vmin 'Rubik', Arial, sans-serif; color: #f2e6c0; background: linear-gradient(#5e5446, #3a3329); border: .35vmin solid #14100c; border-top-color: #8e8068; border-left-color: #8e8068; cursor: pointer; text-shadow: .2vmin .2vmin 0 #000; }
+    .mbtn:hover, .mbtn:focus { color: #ffe040; background: linear-gradient(#6e6250, #453d30); outline: none; box-shadow: 0 0 0 .35vmin #e03020; }
+    .mbtn.primary { background: linear-gradient(#b82a18, #7a160c); border-top-color: #e8806a; border-left-color: #e8806a; }
+    .mbtn.primary:hover, .mbtn.primary:focus { background: linear-gradient(#d03a24, #8a1c10); }
+    .mbtn.danger { color: #e8a090; }
+    .mbtn.small { width: auto; margin: 0; padding: .8vmin 2.4vmin; font-size: 2.6vmin; min-width: 14vmin; }
+    #ovBody h3 { margin: 2vmin 0 .8vmin; font-size: 3vmin; color: #e8c040; }
+    .hgoal { margin: 0 0 1vmin; font-size: 2.5vmin; line-height: 1.5; color: #f2e6c0; }
+    .htable { text-align: right; font-size: 2.3vmin; line-height: 1.4; }
+    .hrow { display: flex; gap: 2vmin; align-items: baseline; padding: .55vmin 0; border-bottom: .15vmin solid rgba(138, 128, 104, .3); }
+    .hrow kbd { flex: 0 0 22vmin; text-align: center; font: 700 2.1vmin 'Rubik', Arial, sans-serif; color: #fff0a0; background: #3a3329; border: .3vmin solid #14100c; border-bottom-width: .6vmin; border-radius: .6vmin; padding: .3vmin 1vmin; }
+    .srow { display: flex; justify-content: space-between; align-items: center; gap: 3vmin; margin: 1.4vmin 0; font-size: 2.9vmin; font-weight: 700; }
+    .srow input[type=range] { width: 26vmin; accent-color: #e03020; }
   </style>
 </head>
 <body>
@@ -36,10 +52,10 @@
       <div id="hint"></div>
       <div id="wave">גל<small id="waveSub"></small></div>
       <div id="overlay">
-        <div>
-          <b id="ovTitle">המסעדה</b>
-          <span id="ovText">לחץ כדי להתחיל. הזומבים מגיעים בגלים, ואתה צריך להחזיק את המסעדה.</span>
-          <small>WASD או חצים: תנועה · עכבר: מסתובבים (אם הדפדפן לא נועל את העכבר, מזיזים אותו ימינה ושמאלה על המסך) · לחיצה: ירי · גלגל: נשק · 2 עד 5: נשקים · M: מוזיקה · E: לפתוח, לחפש · 2, 3, 4: נשק · Shift: ריצה · Tab: מפה · Esc: הפסקה</small>
+        <div id="panel">
+          <b id="ovTitle"></b>
+          <p id="ovText"></p>
+          <div id="ovBody"></div>
         </div>
       </div>
     </div>
