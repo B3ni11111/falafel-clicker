@@ -19,7 +19,7 @@
   const HAS_SHOTGUN = /[?&]shotgun=0/.test(location.search) ? false : /[?&]shotgun/.test(location.search) ? true : !!(SAVE && SAVE.shop && SAVE.shop.shotgun);
 
   /* ---------- הגדרות (נשמרות בדפדפן): מוזיקה, עוצמת אפקטים, רגישות עכבר, מיני-מפה ---------- */
-  const SET = { music: true, sfx: 0.8, sens: 1, minimap: true };
+  const SET = { music: true, sfx: 0.8, sens: 1, minimap: true, lock: false, station: 0 };
   try { Object.assign(SET, JSON.parse(localStorage.getItem('doom.settings.v1') || '{}')); } catch (e) { /* ignore */ }
   const saveSet = function () { try { localStorage.setItem('doom.settings.v1', JSON.stringify(SET)); } catch (e) { /* ignore */ } };
 
@@ -56,7 +56,7 @@
     noammo: ['נגמרה התחמושת! כדורי פלאפל קפואים במקרר, או הסכין.'],
     balls: ['כדורי פלאפל קפואים. אפשר לזרוק (6).'],
     fridgeFull: ['כבר לקחתי מספיק כדורים.'],
-    radioOn: ['הרדיו דולק.'], radioOff: ['הרדיו כבוי.'], radioMissing: ['אין קובץ של השיר הזה.'],
+    radioLocked: ['המוזיקה קבועה. אפשר לשחרר בהגדרות.'], radioMissing: ['אין קובץ של השיר הזה.'],
     carGren: ['רימון! הוא היה מתחת למושב.'], carLoot: ['מצאתי משהו ברכב.'], grenFull: ['אי אפשר לסחוב עוד רימונים. קודם תשתמש באחד.'], gren: ['רימון.'],
   };
 
@@ -429,21 +429,28 @@
     for (let k = -6; k <= 6; k += 2) rc(g, col, cx + k, cy - 6, 1, 8);
     rc(g, col, cx - 6, cy + 2, 13, 1); rc(g, col, cx - 1, cy + 2, 3, 4); rc(g, col, cx - 4, cy + 6, 9, 2);
   }
-  const CAR_MAOR = (function () {                                                          // האוטו של מאור: שחור, עם מדבקה צהובה: סמל בית"ר וכתוב "יאללה בית"ר". גודל כפול כדי שהכיתוב יהיה קריא מקרוב
-    const c = canvasOf(200, 68), g = c.getContext('2d'), body = [30, 30, 36];
-    g.save(); g.scale(2, 2);
+  function buildMaorCar(img) {                                                             // האוטו של מאור: שחור, עם המדבקה של בני (סמל בית"ר + "יאללה ביתר!"). גודל כפול כדי שהכיתוב יהיה קריא מקרוב
+    const c = canvasOf(400, 136), g = c.getContext('2d'), body = [30, 30, 36];
+    g.save(); g.scale(4, 4);
     rc(g, mulC(body, 0.8), 4, 14, 92, 14); rc(g, body, 4, 12, 92, 8); rc(g, mulC(body, 1.6), 6, 12, 88, 2);
     rc(g, mulC(body, 0.7), 22, 3, 56, 11); rc(g, body, 22, 3, 56, 3);
     rc(g, [150, 190, 220], 26, 5, 22, 8); rc(g, [150, 190, 220], 52, 5, 22, 8); rc(g, [90, 120, 150], 26, 10, 22, 3); rc(g, [90, 120, 150], 52, 10, 22, 3);
     rc(g, [250, 230, 140], 90, 15, 6, 4); rc(g, [200, 40, 40], 4, 15, 5, 4); rc(g, [20, 20, 24], 14, 24, 16, 10); rc(g, [20, 20, 24], 70, 24, 16, 10); rc(g, [110, 110, 116], 19, 28, 6, 4); rc(g, [110, 110, 116], 75, 28, 6, 4);
     g.restore();
-    rc(g, [250, 206, 20], 6, 36, 188, 3);                                                  // פס צהוב לאורך הדלת
-    rc(g, [20, 20, 20], 78, 28, 100, 26); rc(g, [250, 206, 20], 79, 29, 98, 24);           // המדבקה: מסגרת שחורה ורקע צהוב
-    for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x, y); if (d <= 10) rc(g, d > 8.5 ? [20, 20, 20] : [250, 206, 20], 100 + x, 41 + y, 1, 1); }   // עיגול הסמל
-    menorah(g, 100, 41, [20, 20, 20]);
-    pixelText(g, 'יאללה בית"ר', 144, 41, 'bold 14px Arial', [20, 20, 20]);
+    if (img) {                                                                             // המדבקה האמיתית: פס רחב לאורך הדלת, בין שני הגלגלים (מוקטנת בהחלקה, כי היא לא פיקסל ארט)
+      g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(img, 112, 54, 252, 45); g.imageSmoothingEnabled = false;
+      rc(g, [20, 20, 20], 110, 52, 256, 2); rc(g, [20, 20, 20], 110, 99, 256, 2); rc(g, [20, 20, 20], 110, 52, 2, 49); rc(g, [20, 20, 20], 364, 52, 2, 49);
+    } else {                                                                               // עד שהתמונה נטענת: המדבקה הזמנית שציירתי בקוד
+      g.save(); g.scale(2, 2);
+      rc(g, [250, 206, 20], 6, 36, 188, 3); rc(g, [20, 20, 20], 78, 28, 100, 26); rc(g, [250, 206, 20], 79, 29, 98, 24);
+      for (let y = -10; y <= 10; y++) for (let x = -10; x <= 10; x++) { const d = Math.hypot(x, y); if (d <= 10) rc(g, d > 8.5 ? [20, 20, 20] : [250, 206, 20], 100 + x, 41 + y, 1, 1); }
+      menorah(g, 100, 41, [20, 20, 20]); pixelText(g, 'יאללה בית"ר', 144, 41, 'bold 14px Arial', [20, 20, 20]);
+      g.restore();
+    }
     return dataOf(outline(c, [20, 16, 12]));
-  })();
+  }
+  let CAR_MAOR = buildMaorCar(null);
+  const STICKER_IMG = new Image(); STICKER_IMG.onload = function () { CAR_MAOR = buildMaorCar(STICKER_IMG); }; STICKER_IMG.src = 'assets/doom/things/maor-car-sticker.png';
   Object.assign(SPR, {
     salad: boxSprite(56, 30, function (g) {                                                // בר סלטים עם אורות, מכסה זכוכית וסרוכית
       rc(g, [170, 176, 184], 1, 15, 54, 14); rc(g, [110, 116, 124], 1, 27, 54, 2); rc(g, [210, 216, 222], 1, 15, 54, 1);
@@ -672,7 +679,7 @@
       });
       musicGain = actx.createGain(); musicGain.gain.value = 0.16; musicGain.connect(actx.destination); musicNext = actx.currentTime + 0.2;
       fetch('assets/doom/music.ogg').then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return actx.decodeAudioData(b); }).then(function (buf) { musicBuf = buf; }).catch(function () { /* סינתזה */ });
-      setInterval(musicTick, 40);
+      setInterval(musicTick, 40); applyStation(SET.station, false);
     } catch (e) { actx = null; }
   }
   function noiseBuf(dur) { const n = (actx.sampleRate * dur) | 0, b = actx.createBuffer(1, n, actx.sampleRate), d = b.getChannelData(0); for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1; return b; }
@@ -688,14 +695,29 @@
     } catch (e) { /* בלי אודיו */ }
   }
   const RIFF = [82.4, 82.4, 164.8, 82.4, 82.4, 196, 82.4, 185, 82.4, 82.4, 164.8, 82.4, 82.4, 220, 196, 185];
+  const RIFF2 = [110, 110, 220, 110, 165, 110, 247, 110, 110, 110, 220, 110, 196, 110, 247, 165], RIFF3 = [55, 55, 82.4, 55, 55, 98, 55, 92.5, 55, 55, 82.4, 55, 55, 110, 98, 92.5];
+  let ST = { riff: RIFF, bpm: 150, wave: 'sawtooth' };                                    // התחנה שמנגנת עכשיו (מוזיקה מסונתזת)
+  function stations() {                                                                    // תחנות הרדיו: כל שיר ב-GAME.RADIO_SONGS (data.js) הוא תחנה. עד שיש שירים, שלוש תחנות מסונתזות
+    const songs = (window.GAME && GAME.RADIO_SONGS) || [];
+    if (songs.length) return songs.map(function (s) { return { name: s.name, src: s.src }; });
+    return [{ name: 'תחנה 1: ריף כבד', riff: RIFF, bpm: 150, wave: 'sawtooth' }, { name: 'תחנה 2: מהיר ועצבני', riff: RIFF2, bpm: 190, wave: 'sawtooth' }, { name: 'תחנה 3: איטי ומאיים', riff: RIFF3, bpm: 100, wave: 'square' }];
+  }
+  function applyStation(i, announce) {
+    const list = stations(), st = list[((i % list.length) + list.length) % list.length];
+    if (announce) { msgEl.textContent = '♪ ' + st.name; msgEl.classList.add('on'); msgT = 2.6; }
+    if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* ignore */ } musicSrc = null; }
+    if (st.src) {
+      if (actx) fetch(st.src).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return actx.decodeAudioData(b); }).then(function (buf) { musicBuf = buf; }).catch(function () { musicBuf = null; say('radioMissing', true); });
+    } else { musicBuf = null; ST = st; musicStep = 0; }
+  }
   function musicTick() {
     if (!actx || !musicOn || S.paused) { if (musicSrc && (!musicOn || S.paused)) { try { musicSrc.stop(); } catch (e) { /* ignore */ } musicSrc = null; } if (actx) musicNext = Math.max(musicNext, actx.currentTime + 0.1); return; }
     if (musicBuf) { if (!musicSrc) { musicSrc = actx.createBufferSource(); musicSrc.buffer = musicBuf; musicSrc.loop = true; musicSrc.connect(musicGain); musicSrc.start(); } return; }
-    const dur = 60 / 150 / 2;
+    const dur = 60 / ST.bpm / 2;
     while (musicNext < actx.currentTime + 0.25) {
       const t = musicNext, i = musicStep, o = actx.createOscillator(), g = actx.createGain(), ws = actx.createWaveShaper(), lp = actx.createBiquadFilter(), curve = new Float32Array(256);
       for (let k = 0; k < 256; k++) { const x = k / 128 - 1; curve[k] = Math.tanh(x * 6); }
-      ws.curve = curve; lp.type = 'lowpass'; lp.frequency.value = 1500; o.type = 'sawtooth'; o.frequency.value = RIFF[i];
+      ws.curve = curve; lp.type = 'lowpass'; lp.frequency.value = 1500; o.type = ST.wave; o.frequency.value = ST.riff[i];
       g.gain.setValueAtTime(0.7, t); g.gain.exponentialRampToValueAtTime(0.05, t + dur * 0.95); o.connect(g); g.connect(ws); ws.connect(lp); lp.connect(musicGain); o.start(t); o.stop(t + dur);
       if (i % 4 === 0) { const k = actx.createOscillator(), kg = actx.createGain(); k.frequency.setValueAtTime(130, t); k.frequency.exponentialRampToValueAtTime(40, t + 0.13); kg.gain.setValueAtTime(0.9, t); kg.gain.exponentialRampToValueAtTime(0.001, t + 0.14); k.connect(kg); kg.connect(musicGain); k.start(t); k.stop(t + 0.15); }
       if (i === 4 || i === 12 || i % 2 === 1) { const s = actx.createBufferSource(), sg = actx.createGain(), bp = actx.createBiquadFilter(); s.buffer = noiseBuf(0.12); bp.type = i % 2 ? 'highpass' : 'bandpass'; bp.frequency.value = i % 2 ? 6500 : 1900; sg.gain.setValueAtTime(i % 2 ? 0.1 : 0.4, t); sg.gain.exponentialRampToValueAtTime(0.001, t + (i % 2 ? 0.04 : 0.12)); s.connect(bp); bp.connect(sg); sg.connect(musicGain); s.start(t); }
@@ -940,12 +962,9 @@
   }
   /* ---------- אינטראקציה (E): מגירות, מקרר (כדורי פלאפל קפואים), שווארמה, מכונת טיגון והרכב של מאור. בלי מפתחות הרכב נעול ---------- */
   const hintEl = document.getElementById('hint'), TARGETS = { drawer: 1.5, shawarma: 1.5, fryer: 1.5, fridge: 1.5, car: 2, radio: 1.8 };
-  let songIdx = -1;
-  function radioUse() {
-    const songs = (window.GAME && GAME.RADIO_SONGS) || [];
-    if (!songs.length) { musicOn = !musicOn; SET.music = musicOn; saveSet(); say(musicOn ? 'radioOn' : 'radioOff', true); sfx('pick', 0.4); return; }
-    songIdx = (songIdx + 1) % songs.length; const s = songs[songIdx]; musicOn = true; SET.music = true; saveSet(); msgEl.textContent = '♪ ' + s.name; msgEl.classList.add('on'); msgT = 2.6;
-    if (actx) fetch(s.src).then(function (r) { if (!r.ok) throw 0; return r.arrayBuffer(); }).then(function (b) { return actx.decodeAudioData(b); }).then(function (buf) { musicBuf = buf; if (musicSrc) { try { musicSrc.stop(); } catch (e) { /* ignore */ } musicSrc = null; } }).catch(function () { say('radioMissing', true); });
+  function radioUse() {                                                                    // הרדיו מחליף תחנה (המוזיקה לא נכבית). אם השחקן קבע בהגדרות מוזיקה קבועה, הוא לא מחליף
+    if (SET.lock) { say('radioLocked', true); sfx('noway', 0.3); return; }
+    SET.station = (SET.station + 1) % stations().length; saveSet(); musicOn = true; SET.music = true; applyStation(SET.station, true); sfx('pick', 0.4);
   }
   function findTarget() {
     let best = null, bs = 99;
@@ -960,7 +979,7 @@
   function hintFor(p) {
     if (p.maor) return S.carOpened ? '' : (P.hasKeys ? 'E: לפתוח את הרכב של מאור' : 'E: הרכב נעול');
     if (p.kind === 'drawer') return S.drawers[p.id].opened ? '' : 'E: לחפש במגירה';
-    if (p.kind === 'radio') return (window.GAME && GAME.RADIO_SONGS && GAME.RADIO_SONGS.length) ? 'E: להחליף שיר ברדיו' : 'E: רדיו: להדליק או לכבות את המוזיקה';
+    if (p.kind === 'radio') return SET.lock ? 'מוזיקה קבועה (נעול בהגדרות)' : 'E: להחליף תחנה ברדיו';
     if (p.kind === 'car') return S.carDone[p.cid] ? '' : 'E: לחפש ברכב';
     if (p.kind === 'fridge') return 'E: לקחת כדורי פלאפל קפואים';
     const st = S.kit[p.kind === 'shawarma' ? 'shaw' : 'fry'];
@@ -1281,7 +1300,7 @@
   const overlay = document.getElementById('overlay'), ovTitle = document.getElementById('ovTitle'), ovText = document.getElementById('ovText'), ovBody = document.getElementById('ovBody');
   let menuMode = 'start', menuPage = 'main', menuT = 0, menuTitle = '', menuRows = null;
   const HELP_KEYS = [['W A S D / חצים', 'תנועה'], ['Shift', 'ריצה'], ['עכבר', 'הסתובבות (לחיצה על המסך נועלת את העכבר)'], ['לחיצה שמאלית / Ctrl', 'ירי'], ['רווח', 'קפיצה (קפיצות ברצף מאיצות)'], ['1 עד 6 / גלגל העכבר', 'החלפת נשק'],
-    ['E', 'לפתוח מגירה או רכב, לסובב שווארמה, להחליף פלאפל בשמן, לקחת כדורים קפואים מהמקרר, לשנות שיר ברדיו'], ['Tab', 'מפה גדולה'], ['M', 'מוזיקה'], ['Esc', 'הפסקה']];
+    ['E', 'לפתוח מגירה או רכב, לסובב שווארמה, להחליף פלאפל בשמן, לקחת כדורים קפואים מהמקרר, להחליף תחנה ברדיו'], ['Tab', 'מפה גדולה'], ['M', 'מוזיקה'], ['Esc', 'הפסקה']];
   const HELP_GUNS = [['1', 'סכין: תמיד אצלך, אבל רק מקרוב'], ['2', 'אקדח'], ['3', 'שוטגן (אם נקנה בפיצוצייה, ומופיע אחרי כמה זמן)'], ['4', 'M16 בתא המטען של מאור (צריך את מפתחות הרכב)'], ['5', 'רימון: מוגבל לארבעה. מתחילים עם שניים, יש עוד מתחת לדלפק של בנימין, ברכבים ולפעמים מזומבים. קודם משתמשים, ואז חוסכים'], ['6', 'כדורי פלאפל קפואים מהמקרר: זורקים אותם']];
   function mel(tag, cls, text) { const e = document.createElement(tag); if (cls) e.className = cls; if (text !== undefined) e.textContent = text; return e; }
   function helpTable(rows) { const t = mel('div', 'htable'); rows.forEach(function (r) { const row = mel('div', 'hrow'); row.appendChild(mel('kbd', '', r[0])); row.appendChild(mel('span', '', r[1])); t.appendChild(row); }); return t; }
@@ -1303,7 +1322,7 @@
       const row = function (label, ctl) { const r = mel('div', 'srow'); r.appendChild(mel('span', '', label)); r.appendChild(ctl); ovBody.appendChild(r); };
       const tog = function (key, on, off) { const b = mel('button', 'mbtn small', SET[key] ? on : off); b.addEventListener('click', function () { SET[key] = !SET[key]; if (key === 'music') musicOn = SET.music; saveSet(); b.textContent = SET[key] ? on : off; }); return b; };
       const sld = function (key, min, max) { const s = document.createElement('input'); s.type = 'range'; s.min = min; s.max = max; s.step = 0.1; s.value = SET[key]; s.addEventListener('input', function () { SET[key] = +s.value; saveSet(); }); return s; };
-      row('מוזיקה', tog('music', 'פועלת', 'כבויה')); row('עוצמת אפקטים', sld('sfx', 0, 1)); row('רגישות עכבר', sld('sens', 0.4, 2)); row('מיני-מפה', tog('minimap', 'מוצגת', 'מוסתרת'));
+      row('מוזיקה', tog('music', 'פועלת', 'כבויה')); row('הרדיו שעל הדלפק', tog('lock', 'מוזיקה קבועה', 'מחליף תחנות')); row('עוצמת אפקטים', sld('sfx', 0, 1)); row('רגישות עכבר', sld('sens', 0.4, 2)); row('מיני-מפה', tog('minimap', 'מוצגת', 'מוסתרת'));
       add('חזרה', function () { menuPage = 'main'; renderMenu(); }, 'primary');
     }
     const first = ovBody.querySelector('button'); if (first) first.focus({ preventScroll: true });
