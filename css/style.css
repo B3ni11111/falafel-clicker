@@ -249,7 +249,7 @@ body.no-halo .stage::before { display: none; }
   cursor: pointer;
 }
 .radio-spot {
-  position: absolute; bottom: 27%; left: calc(50% - 150px); z-index: 3;
+  position: absolute; bottom: 27%; left: calc(50% - 125px); z-index: 3;
   font-size: 38px; line-height: 1; padding: 4px; background: none; border: 0; cursor: pointer;
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); transition: transform .1s;
 }
@@ -285,8 +285,8 @@ body.no-halo .stage::before { display: none; }
 /* קונטיינר הטחינה: מאחורי בנימין, מאחורי הדלפק ומאחורי הכול (z-index שלילי: מאחורי גשם הפלאפל, שהוא z-index 0). הנוזל עולה בקו ישר (בלי אליפסה), וקווי המדידה שחורים על הזכוכית, בלי מספרים וחץ */
 #main { isolation: isolate; }          /* #main הופך להקשר שכבות משלו: כך z-index שלילי של הקונטיינר נשאר מעל הרקע של #main ומתחת לגשם */
 #main > .wall-spot:not(#rain) { position: absolute; z-index: -1; top: auto; right: auto; left: 60%; bottom: 40%; }          /* השוטגן מאחורי הגשם: המיקום המדויק נקבע מ-game.js לפי אזור בעל הבסטה */
-#main > .tank-wrap:not(#rain) { position: absolute; z-index: -1; left: calc(50% - 74px); bottom: 21%; width: 58px; transform: scale(1.35); transform-origin: bottom center; pointer-events: none; }
-.tk-pipe { position: absolute; left: 29px; top: 0; width: 1px; height: 1px; overflow: visible; }          /* צינור הקונטיינר: ראשית בציר המרכזי של החלק העליון, ממשיך שמאלה עד שקצה הפאנל חותך אותו */
+#main > .tank-wrap:not(#rain) { position: absolute; z-index: -1; left: calc(50% - 74px); bottom: 21%; width: 58px; transform: scale(var(--tk-scale, 1.45)); transform-origin: bottom center; pointer-events: none; }          /* הגודל (--tk-scale) נקבע מ-game.js לפי הגובה של בנימין */
+.tk-pipe { position: absolute; left: 15px; top: 0; width: 1px; height: 1px; overflow: visible; }          /* צינור הקונטיינר: ראשית בציר המרכזי של החלק העליון, ממשיך שמאלה עד שקצה הפאנל חותך אותו */
 .tk-ring { display: block; margin: 0 auto; box-sizing: border-box; border: 1px solid #14100c; background: linear-gradient(90deg, #5a606c, #2c3038 55%, #1c1f26); }
 .tk-ring.r1 { width: 58px; height: 5px; border-radius: 3px 3px 1px 1px; } .tk-ring.r2 { width: 54px; height: 4px; } .tk-ring.r3 { width: 50px; height: 4px; }
 .tk-cyl { position: relative; box-sizing: border-box; width: 50px; height: 88px; margin: 0 auto; overflow: hidden; border-left: 2px solid #14100c; border-right: 2px solid #14100c; background: linear-gradient(90deg, rgba(205, 235, 245, .30), rgba(205, 235, 245, .08) 40%, rgba(205, 235, 245, .22)); }
@@ -1090,7 +1090,7 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 /* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
 .wall-spot { position: absolute; top: 40px; right: 5%; z-index: -1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
 .wall-spot[hidden] { display: none; }
-.wall-spot img { display: block; width: 190px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-70% מהגודל המקורי (112) */
+.wall-spot img { display: block; width: 209px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-87% מהגודל המקורי (112), אחרי עוד 10% (190 ל-209) */
 
 /* ---------- חלון ההגדרות ---------- */
 .tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */

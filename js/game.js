@@ -587,15 +587,25 @@
     });
   }
   function placeWallStuff() {                                             // הקונטיינר והשוטגן עומדים מאחורי הגשם, אז הם ילדים של #main. כאן מצמידים אותם לאזור של בנימין (הדלפק והקיר שמאחוריו), בכל גודל מסך
-    const vz = $('#vendorZone'), main = $('#main'); if (!vz || !main) return; const v = vz.getBoundingClientRect(), m = main.getBoundingClientRect(); if (!v.width) return;
-    if (jarEl) {                                                          // הקונטיינר עומד משמאל לרדיו (קרוב לעמודת המלבנים), מאחורי הרדיו קצת, ולא יוצא מהפאנל
-      const jr = jarEl.getBoundingClientRect(), sc = jr.width / (jarEl.offsetWidth || 1), visW = jarEl.offsetWidth * sc;
-      const radioLeft = v.left - m.left + v.width * 0.5 - 150, vis = Math.max(4, radioLeft - visW + 14);
-      jarEl.style.left = (vis + jarEl.offsetWidth * (sc - 1) / 2) + 'px'; jarEl.style.bottom = (m.bottom - v.bottom + v.height * 0.2) + 'px';
+    const vz = $('#vendorZone'), main = $('#main'), cf = $('.counter-front'), vwrap = $('#vendorWrap'), fb = $('#falafel'); if (!vz || !main || !cf || !vwrap) return;
+    const v = vz.getBoundingClientRect(), m = main.getBoundingClientRect(); if (!v.width) return;
+    if (jarEl) {
+      // הקונטיינר צמוד לקיר השמאלי (לכיוון המלבנים), עם רווח עד הרדיו. הגובה נקבע לפי בנימין: ראש הזכוכית (איפה שהטחינה מגיעה במקסימום) עומד פי 1.75 מהגובה של בנימין מעל הדלפק, כלומר בין הפלאפל לבנימין. אם אין מקום לרוחב משמאל לרדיו, הוא קטן ביחס (אותו יחס גובה לרוחב)
+      const cr = cf.getBoundingClientRect(), br = vwrap.getBoundingClientRect(), fr = fb ? fb.getBoundingClientRect() : { bottom: -1e9 };
+      const benny = cr.top - br.top, wrapBottom = v.bottom - v.height * 0.2, W0 = jarEl.offsetWidth || 58, UNITS = 99, GAP = 12, WALL = 2;
+      const glassTop = Math.max(cr.top - benny * 1.75, fr.bottom + 6), radioLeft = v.left - m.left + v.width * 0.5 - 125;
+      const sc = Math.max(1, Math.min((wrapBottom - glassTop) / UNITS, (radioLeft - GAP - WALL) / W0));
+      jarEl.style.setProperty('--tk-scale', sc.toFixed(3));
+      jarEl.style.left = (WALL + W0 * (sc - 1) / 2) + 'px'; jarEl.style.bottom = (m.bottom - v.bottom + v.height * 0.2) + 'px';
     }
-    const sg = $('#shotgunSpot'); if (sg) { sg.style.left = (v.left - m.left + v.width * 0.54) + 'px'; sg.style.bottom = (m.bottom - v.bottom + v.height * 0.46) + 'px'; }
+    const sg = $('#shotgunSpot'); if (sg) {                               // השוטגן תלוי גבוה, מעל הפתק של צנצנת הטיפים (שלא תסתיר אותו), וכולו בתוך הפאנל, בלי חיתוך
+      const W = parseFloat(getComputedStyle(sg.querySelector('img') || sg).width) || 209;
+      sg.style.left = Math.min(v.left - m.left + v.width * 0.54, m.width - 8 - W * 1.01) + 'px';
+      sg.style.bottom = (m.bottom - v.bottom + v.height * 0.27 + 113) + 'px';
+    }
   }
-  if (window.ResizeObserver) new ResizeObserver(placeWallStuff).observe($('#main')); window.addEventListener('resize', placeWallStuff); setTimeout(placeWallStuff, 0);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(function () { requestAnimationFrame(placeWallStuff); }); ['#main', '#stage', '#vendorZone', '#vendorWrap'].forEach(function (s) { const e = $(s); if (e) ro.observe(e); }); }
+  window.addEventListener('resize', placeWallStuff); setTimeout(placeWallStuff, 0);
   function syncJar() { if (jarEl) jarEl.style.setProperty('--fill', Math.min(1, achCount() / Math.max(1, G.ACHIEVEMENTS.length)).toFixed(3)); }
   function tipMini(b) {
     return '<div class="tip-head"><div class="tip-icon">' + iconHTML(b) + '</div><div class="tip-title"><div class="tip-name">' + b.name + '</div><div class="tip-owned">מוקטן. לחץ כדי להרחיב</div></div></div>';
