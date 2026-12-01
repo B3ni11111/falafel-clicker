@@ -273,6 +273,26 @@ body.no-halo .stage::before { display: none; }
 .tj-fill { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fill, 0) * 100%); background: linear-gradient(#f3e6bf, #e0c98c); border-top: 2px solid #f9f0d2; transition: height .6s; }
 .tj-label { position: absolute; left: 7px; right: 7px; top: 18px; height: 22px; background: #fbfbf6; border: 1px solid #b9b9ad; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .25); }
 .tj-shine { position: absolute; left: 5px; top: 8px; width: 4px; height: 36px; background: rgba(255, 255, 255, .55); border-radius: 3px; }
+/* צנצנת הטיפים: זכוכית פתוחה למעלה עם שטרות שמבצבצים ומטבעות בתחתית, ומקל עץ עם פתק קטן (הטקסט מתגדל במעבר עכבר) */
+.tip-jar { position: absolute; bottom: 27%; left: calc(50% + 165px); width: 48px; z-index: 4; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.tip-jar[hidden] { display: none; }
+.tip-jar.jig { animation: tipJig .55s ease-out; }
+@keyframes tipJig { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-4deg); } 60% { transform: translateY(0) rotate(3deg); } 100% { transform: translateY(0) rotate(0); } }
+.tp-glass { position: relative; box-sizing: border-box; width: 48px; height: 54px; margin-top: 30px; border: 2px solid #1b1208; border-top: 0; border-radius: 3px 3px 12px 12px; background: linear-gradient(90deg, rgba(220, 245, 255, .34), rgba(220, 245, 255, .10) 42%, rgba(220, 245, 255, .24)); box-shadow: inset 0 0 0 2px rgba(200, 235, 248, .5); }
+.tp-glass::before { content: ''; position: absolute; left: -3px; right: -3px; top: -2px; height: 5px; border: 2px solid #1b1208; border-radius: 3px; background: rgba(215, 240, 250, .45); }
+.tp-bill { position: absolute; bottom: 14px; width: 20px; height: 48px; border: 1px solid #1b1208; border-radius: 2px; background: linear-gradient(135deg, #7fb069, #4f8a3f); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .25); }
+.tp-bill.b1 { left: 4px; transform: rotate(-9deg); }
+.tp-bill.b2 { left: 11px; height: 54px; background: linear-gradient(135deg, #e9a15a, #c06a2a); transform: rotate(3deg); }
+.tp-bill.b3 { left: 19px; height: 50px; transform: rotate(10deg); background: linear-gradient(135deg, #8cc27a, #5a9a48); }
+.tp-bill.b4 { left: 13px; height: 44px; background: linear-gradient(135deg, #d9d27a, #b0a43c); transform: rotate(-3deg); }
+.tp-coins { position: absolute; left: 3px; right: 3px; bottom: 2px; display: flex; flex-wrap: wrap; justify-content: center; gap: 0; }
+.tp-coins b { display: block; box-sizing: border-box; width: 11px; height: 11px; margin: 0 -1px -2px; border: 1px solid #5a3e08; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #fff3b0, #e4b93a 60%, #b8860b); }
+.tp-coins b:nth-child(3n) { background: radial-gradient(circle at 35% 30%, #f5f5f5, #c4c9cf 60%, #8e949c); border-color: #4a4f55; }
+.tp-shine { position: absolute; left: 5px; top: 6px; width: 4px; height: 38px; background: rgba(255, 255, 255, .5); border-radius: 3px; }
+.tp-stick { position: absolute; left: 30px; bottom: 54px; width: 4px; height: 80px; background: linear-gradient(90deg, #e2bd7e, #a87c3c); border: 1px solid #1b1208; border-bottom: 0; transform: rotate(7deg); transform-origin: bottom center; }
+.tp-note { position: absolute; left: -52px; top: -4px; width: 72px; padding: 4px 4px 3px; box-sizing: border-box; background: #fbfbf0; border: 1px solid #b9b19a; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); font: 700 9px/1.15 'Rubik', Arial, sans-serif; color: #2a2118; text-align: center; direction: rtl; transform: rotate(-5deg); transform-origin: bottom center; transition: transform .15s; }
+.tp-note::before { content: ''; position: absolute; left: 50%; top: -5px; width: 22px; height: 8px; margin-left: -11px; background: rgba(240, 210, 100, .75); border-radius: 1px; }
+.tip-jar:hover .tp-note { transform: rotate(-3deg) scale(2.3); z-index: 20; }
 .vendor-wrap canvas {
   display: block; image-rendering: pixelated; image-rendering: crisp-edges;
   animation: bob 1.6s steps(2, jump-none) infinite;

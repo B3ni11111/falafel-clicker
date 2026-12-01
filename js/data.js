@@ -608,9 +608,17 @@ window.GAME = (function () {
      קניות חד פעמיות שנשארות לכל המשחק. האימוג'י זמני עד שתאושר גרפיקה.
      שוטגאן: מגן מפני הפרוטקשן (אחרת הפרוטקשן לוקח 50%). רדיו: מושך לקוחות (+5% ייצור) ומנגן שירים. */
   const SHOP = [      // הסדר והמחירים: הרדיו הראשון (הכי זול והכי נחמד), אחריו כפפות, ובסוף השוטגאן (הכי קיצוני)
+    { id: 'tipjar', emoji: '🫙', name: 'צנצנת טיפים', cost: 5e6, desc: 'צנצנת על הדלפק. מדי פעם לקוח משאיר טיפ. על הפתק שבצנצנת כתוב משהו אחר בכל רענון.' },
     { id: 'radio',   emoji: '📻', name: 'רדיו',   cost: 1e7, desc: 'מנגן שירים ומושך לקוחות: +5% לייצור, כל הזמן.' },
-    { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, המפקח רואה אותן והולך: בלי הביקורת ובלי המשחק. אבל גם בלי פרס.' },
+    { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, האירוע עדיין קורה, אבל אפשר להראות למפקח את הכפפות ולוותר על הביקורת בלי קנס. אבל גם בלי פרס.' },
     { id: 'shotgun', emoji: '🔫', name: 'שוטגאן', cost: 5e7, desc: 'ההגנה היחידה מפני הפרוטקשן. כשהם באים, הם הולכים בידיים ריקות.' },
+  ];
+  /* הפתק שמבצבץ מצנצנת הטיפים: נבחר פעם אחת בכל רענון (לא מתחלף תוך כדי משחק). השורות הן זמניות, בני כותב את הבדיחות. כותבים קצר, שייכנס על פתק קטן. */
+  const TIPJAR_NOTES = [
+    'טיפים: כי גם שמן עולה כסף.',
+    'תן טיפ. הפלאפל יזכור.',
+    'אל תשאל לאן הטיפים הולכים.',
+    'טיפ של חמישה שקלים = חיוך של בנימין.',
   ];
   /* שירי הרדיו: רשימת נתיבים לקבצי שמע, למשל { name: 'שם השיר', src: 'assets/songs/shir1.mp3' }. מוסיפים כאן והרדיו מנגן אותם. */
   const RADIO_SONGS = [
@@ -647,5 +655,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { TIPJAR_NOTES: TIPJAR_NOTES, EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

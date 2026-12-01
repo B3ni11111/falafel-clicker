@@ -1725,9 +1725,8 @@
   // האופי שלנו (נוסף מעל התוצאות של Cookie Clicker). ביקורת משרד הבריאות (מיני-גיים) ומס הכנסה מגיעים רק מכאן, ופרוטקשן הכי נדיר
   const GOLDEN_CHAR = [
     { w: 30, name: 'גורל מר: ביקורת משרד הבריאות', good: false, run: function () {
-      if (S.shop && S.shop.gloves) { fireGlovesSkip(); return 'המפקח ראה את הכפפות והלך'; }      // כפפות סטריליות מהפיצוציה: בלי ביקורת ובלי פרס
-      startInspection();
-      return 'המפקח כבר בדלת. תתכונן';
+      startInspection();                                                       // עם כפפות הביקורת עדיין מגיעה (הודעה ואירוע), אבל בחלון שלה יש כפתור ויתור בלי קנס, ובלי פרס
+      return S.shop && S.shop.gloves ? 'המפקח בדלת. יש לך כפפות: אפשר לוותר' : 'המפקח כבר בדלת. תתכונן';
     } },
     { w: 10, name: 'גורל מר: מס הכנסה', good: false, run: function () {
       const r = fireTax();
@@ -1890,23 +1889,12 @@
     'שמעתי שהזבובים פה עובדים בשלוש משמרות.',
   ];
   const INSPECT_WIN = ['הכול נקי. כמעט מחשידים.', 'אין לי מה להוסיף. תודה, אפשר פלאפל?', 'עברת. אל תתרגל.'];
+  const INSPECT_SKIP = ['המפקח ראה כפפות לטקס וחתם. הוא הלך.', 'כפפות סטריליות. אין לי מה להוסיף.'];
   const INSPECT_LOSE = ['זה לא נראה לי נקי. זה בכלל לא נראה לי.', 'אני אחזור בשבוע הבא. תנקה.', 'רשמתי. בכתב. בשלושה עותקים.'];
 
   const INSPECT_ALERT_MS = 2000;                  // כמה זמן ההודעה הגדולה על המסך, לפני שהמשחק קופץ
   const INSPECT_PRIZE_PCT = 0.25;                 // פרס על ביקורת שעברת: 25% מהכדורים שיש באותו רגע
-  // יש כפפות סטריליות (פיצוציה): המפקח מגיע, רואה אותן והולך. בלי משחק, בלי קנס, ובלי פרס
-  function fireGlovesSkip() {
-    const w = mk('div', 'popup tax-pop');
-    w.innerHTML =
-      '<div class="pop-title"><span>ביקורת משרד הבריאות</span><button type="button" class="pop-x" aria-label="סגור">×</button></div>' +
-      '<div class="pop-body"><div class="ico"><span>🧤</span></div>' +
-      '<div class="pop-info"><div class="pop-name">הכפפות עשו את שלהן</div>' +
-      '<div class="pop-desc">המפקח ראה כפפות לטקס סטריליות, חתם והלך. בלי ביקורת, אבל גם בלי פרס.</div></div></div>';
-    $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
-    addPopup(w);
-    setTicker('המפקח ראה כפפות סטריליות והלך. בלי ביקורת.');
-    say('כפפות. תמיד כפפות.');
-  }
+  // כפפות סטריליות (פיצוציה): הביקורת כן מגיעה, אבל בחלון שלה יש כפתור 'יש לי כפפות' שמוותר עליה בלי קנס, בלי פרס ובלי תעודת היגיינה (ראו finishInspection)
   function startInspection(gameId) {
     if (insp || !window.MINIGAMES || !window.MINIGAMES.length) return;
     const list = window.MINIGAMES;
@@ -1934,6 +1922,7 @@
           '<div class="insp-timer"><i></i><span></span></div>' +
           '<div class="insp-game"></div>' +
           '<button type="button" class="btn danger insp-giveup">ויתור (קנס)</button>' +
+          (S.shop && S.shop.gloves ? '<button type="button" class="btn insp-gloves">🧤 יש לי כפפות: לוותר על הביקורת (בלי קנס, אבל גם בלי פרס)</button>' : '') +
         '</div>' +
         '<div class="insp-result" hidden></div>' +
       '</div>';
@@ -1941,6 +1930,7 @@
     insp.ov = ov;
     insp.phase = 'ready';
     $('.insp-giveup', ov).addEventListener('click', function () { finishInspection(false, 'ויתרת באמצע'); });
+    const gb = $('.insp-gloves', ov); if (gb) gb.addEventListener('click', function () { finishInspection(false, '', true); });
     beginInspection();
   }
   function beginInspection() {
@@ -1964,13 +1954,14 @@
     $('span', t).textContent = Math.ceil(Math.max(0, insp.left)) + ' שניות';
     t.classList.toggle('low', insp.left < 10);
   }
-  function finishInspection(won, note) {
+  function finishInspection(won, note, skip) {
     if (!insp || insp.phase === 'result') return;
     insp.phase = 'result';
     if (insp.cleanup) { insp.cleanup(); insp.cleanup = null; }
-    unlockAch(won ? 'x_insp_win' : 'x_insp_lose');
+    if (!skip) unlockAch(won ? 'x_insp_win' : 'x_insp_lose');
     let title, extra;
-    if (won) {
+    if (skip) { title = 'הכפפות עשו את שלהן'; extra = 'המפקח ראה כפפות סטריליות, ולכן ויתרת על הביקורת: בלי קנס, אבל גם בלי פרס ובלי תעודת היגיינה.'; }
+    else if (won) {
       S.inspections = (S.inspections || 0) + 1;
       addBuff({ id: 'clean', name: 'תעודת היגיינה: ייצור ×1.5', left: 90, total: 90, prod: 1.5 });
       const prize = Math.floor(S.falafel * INSPECT_PRIZE_PCT);                 // פרס כספי: 25% מהכדורים שיש באותו רגע (לא מקבלים אותו עם כפפות)
@@ -1988,14 +1979,14 @@
     $('.insp-play', insp.ov).hidden = true;
     const res = $('.insp-result', insp.ov);
     res.hidden = false;
-    res.innerHTML = '<h3 class="insp-result-title ' + (won ? 'ok' : 'bad') + '">' + title + '</h3>' +
-      '<p class="insp-says">"' + pick(won ? INSPECT_WIN : INSPECT_LOSE) + '"</p><p class="insp-extra">' + extra + '</p>' +
+    res.innerHTML = '<h3 class="insp-result-title ' + (won || skip ? 'ok' : 'bad') + '">' + title + '</h3>' +
+      '<p class="insp-says">"' + pick(skip ? INSPECT_SKIP : won ? INSPECT_WIN : INSPECT_LOSE) + '"</p><p class="insp-extra">' + extra + '</p>' +
       '<button type="button" class="btn insp-close">המשך לטגן</button>';
     $('.insp-close', res).addEventListener('click', function () {
       insp.ov.remove();
       insp = null;
       inspectIn = inspectGap();
-      say(won ? 'הוא לא מצא כלום. זה פלא.' : 'שוב הוא רושם לי משהו...');
+      say(skip ? 'כפפות. תמיד כפפות.' : won ? 'הוא לא מצא כלום. זה פלא.' : 'שוב הוא רושם לי משהו...');
     });
   }
 
@@ -2074,7 +2065,22 @@
     syncRadioSpot();
   }
   const radioSpot = $('#radioSpot');
+  /* ================= צנצנת הטיפים (פיצוציה) =================
+     צנצנת על הדלפק עם שטרות ומטבעות, ומקל שמבצבץ ממנה עם פתק. הטקסט בפתק נבחר פעם אחת בכל רענון מהרשימה G.TIPJAR_NOTES (data.js).
+     אחרי הקנייה, מדי פעם לקוח משאיר טיפ: ערך של TIP_SECONDS שניות ייצור, כל כ-TIP_EVERY שניות. */
+  const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12;
+  let tipIn = TIP_EVERY * (0.5 + Math.random() * 0.5);
+  (function () { const list = G.TIPJAR_NOTES || [], txt = list.length ? list[Math.floor(Math.random() * list.length)] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; tipJarEl.title = txt; })();
+  function tipTick(dt) {
+    if (!(S.shop && S.shop.tipjar)) return;
+    tipIn -= dt; if (tipIn > 0) return;
+    tipIn = TIP_EVERY * (0.7 + Math.random() * 0.6);
+    const tip = Math.max(5, effCps() * TIP_SECONDS); S.falafel += tip; S.total += tip; setCountText(fmt(S.falafel));
+    const r = tipJarEl.getBoundingClientRect(); floatText('+' + fmt(tip), r.left + r.width / 2, r.top - 10);
+    tipJarEl.classList.remove('jig'); void tipJarEl.offsetWidth; tipJarEl.classList.add('jig');
+  }
   function syncRadioSpot() {                                                // הרדיו שליד בנימין: מופיע רק אחרי הקנייה
+    tipJarEl.hidden = !(S.shop && S.shop.tipjar);
     radioSpot.hidden = !(S.shop && S.shop.radio);
     $('#shotgunSpot').hidden = !(S.shop && S.shop.shotgun);                  // שוטגאן שנקנה נתלה על הקיר מאחורי בנימין
     radioSpot.classList.toggle('on', radioOn);
@@ -2724,6 +2730,8 @@
     last = now;
     if (dt < 0) dt = 0;
     if (dt > 60) dt = 60;
+
+    tipTick(dt);
 
     // ביקורת משרד הבריאות (בזמן ביקורת הפלאפל הזהוב מחכה)
     if (insp) {
