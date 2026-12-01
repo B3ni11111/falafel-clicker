@@ -253,6 +253,7 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); transition: transform .1s;
 }
 .radio-spot:hover { transform: scale(1.1) rotate(-4deg); }
+.radio-spot img { display: block; height: 72px; width: auto; image-rendering: pixelated; }      /* assets/shop/radio.png כשהקובץ קיים (פיקסל ארט של בני). בלי קובץ מוצג האימוג'י */
 .radio-spot.on { animation: radioBob .5s ease-in-out infinite alternate; }
 @keyframes radioBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
 /* צנצנת הטחינה: מד הטחינה (--fill נקבע מ-game.js לפי כמה הישגים יש). צנצנת זכוכית עם מדבקה לבנה ריקה */
