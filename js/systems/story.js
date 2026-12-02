@@ -119,7 +119,7 @@
     return docs().filter(function (d) { return d.isKey && d.stage === st.stage + 1 && st.docs[d.key] !== undefined && !st.read[d.key]; })[0] || null;
   }
 
-  // למצב אדמין (לראות את הטקסטים בלי לחכות): צעד אחד קדימה. לא פותח מסמכים במקומך
+  // לתפריט האדמין (לראות את הטקסטים בלי לחכות): צעד אחד קדימה. לא פותח מסמכים במקומך
   function skip(st, ctx) {
     if (st.stage === 0) {
       if (!st.avail) { st.avail = true; return { avail: true }; }

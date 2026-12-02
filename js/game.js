@@ -1401,6 +1401,7 @@
     document.addEventListener('keydown', onKey);
     root.appendChild(ov);
     if (input) { input.focus(); input.select(); }
+    return close;
   }
   function encodeSave() { return btoa(unescape(encodeURIComponent(JSON.stringify(S)))); }
   function decodeSave(str) { return JSON.parse(decodeURIComponent(escape(atob(str.trim())))); }
@@ -1608,17 +1609,8 @@
     else showAchPopup('נפתחו ' + got.length + ' הישגים!', 'האחרון: ' + got[got.length - 1].name, '🏆');
   }
 
-  /* ================= מצב אדמין =================
-     סוויץ' בסרגל העליון. כשהוא דלוק, לחיצה על המונה פותחת חלון לקביעת כמות הפלאפלים. */
-  const ADMIN_KEY = 'falafelClicker.admin';
-  let admin = false;
-  try { admin = localStorage.getItem(ADMIN_KEY) === '1'; } catch (e) { /* ignore */ }
-  function setAdmin(on) {
-    admin = !!on;
-    document.body.classList.toggle('admin', admin);
-    $('#adminSwitch').checked = admin;
-    try { localStorage.setItem(ADMIN_KEY, admin ? '1' : '0'); } catch (e) { /* ignore */ }
-  }
+  /* ================= תפריט אדמין =================
+     כפתור בסרגל העליון שפותח חלון אחד: עריכת כמות הפלאפל והפלאפל הזהב, התחלת העלילה והקדמה שלה, והפעלת אירועים לבדיקה. */
   // "1500000", "1,500,000", "1.5e6", "5 מיליון" ...
   function parseCount(str) {
     const m = String(str || '').trim().replace(/,/g, '').match(/^(\d+(?:\.\d+)?(?:e[+-]?\d+)?|\.\d+)\s*([^\d\s]+)?$/i);
@@ -1631,52 +1623,67 @@
     }
     return isFinite(n) && n >= 0 ? n : NaN;
   }
-  function openSetCount() {
-    modal({
-      title: 'מצב אדמין', text: 'כמה כדורי פלאפל יש לך? אפשר לכתוב גם 1e9 או "5 מיליון".',
-      input: 'text', value: String(Math.floor(S.falafel)),
-      buttons: [
-        { label: 'קבע', onClick: function (v) {
-          const n = parseCount(v);
-          if (isNaN(n)) { floatText('מספר לא תקין', innerWidth / 2, 100); return false; }
-          S.falafel = n;
-          if (S.total < n) S.total = n;                 // כדי שבניינים ושדרוגים ייפתחו בהתאם
-          setCountText(fmt(S.falafel));
-          afterChange(); save(true);
-        } },
-        { label: 'כמה פלאפל זהב (מטבע)', onClick: function () { openSetGold(); } },
-        { label: 'פלאפל זהוב', onClick: function () { spawnGolden(false); } },
-        { label: 'גורל מר', onClick: function () { spawnGolden('bad'); } },
-        { label: 'פלאפל זהוב', onClick: function () { spawnGolden('good'); } },
-        { label: '5 פלאפלים זהובים', onClick: function () { summonGolden(5); } },
-        { label: 'מס הכנסה', onClick: function () { fireTax(); } },
-        { label: 'פרוטקשן', onClick: function () { fireProtection(); } },
-        { label: 'ביקורת: מבוך', onClick: function () { startInspection('maze'); } },
-        { label: 'ביקורת: וורדל', onClick: function () { startInspection('wordle'); } },
-        { label: 'עלילה: צעד קדימה', onClick: function () { storySkip(); } },
-        { label: 'ביטול' },
-      ],
-    });
+  function setFalafel(n) {
+    S.falafel = n;
+    if (S.total < n) S.total = n;                 // כדי שבניינים ושדרוגים ייפתחו בהתאם
+    setCountText(fmt(S.falafel));
+    afterChange(); save(true);
   }
-  // כמה פלאפל זהב (המטבע) יש: במצב אדמין לוחצים על מונה המטבע שבחנות, או על הכפתור בחלון של המונה הראשי
-  function openSetGold() {
-    modal({
-      title: 'מצב אדמין', text: 'כמה פלאפל זהב (המטבע) יש לך? אפשר לכתוב גם 1e3.',
-      input: 'text', value: String(goldBalance()),
-      buttons: [
-        { label: 'קבע', onClick: function (v) {
-          const n = parseCount(v);
-          if (isNaN(n)) { floatText('מספר לא תקין', innerWidth / 2, 100); return false; }
-          S.golden = Math.floor(n) + Math.floor(S.goldSpent || 0);            // היתרה = שהרווחת פחות מה שהוצאת
-          updateRowGold(); afterChange(); save(true);
-        } },
-        { label: 'ביטול' },
-      ],
-    });
+  function setGoldBalance(n) {
+    S.golden = Math.floor(n) + Math.floor(S.goldSpent || 0);            // היתרה = שהרווחת פחות מה שהוצאת
+    updateRowGold(); afterChange(); save(true);
   }
-  $('#adminSwitch').addEventListener('change', function (e) { setAdmin(e.target.checked); });
-  $('.counter-box').addEventListener('click', function () { if (admin) openSetCount(); });
-  $('#goldCounter').addEventListener('click', function () { if (admin) openSetGold(); });
+  function startStoryNow() {                                             // בלי לחכות לתגלית: פותחים את העלילה מיד
+    if (S.story.stage !== 0) return;
+    S.story.avail = true;
+    if (STORY.start(S.story, S.playMs)) { renderDisc(); save(true); floatText('העלילה התחילה', innerWidth / 2, 100); }
+  }
+  function openAdmin() {
+    const body = mk('div', 'admin-body');
+    let close = null;
+    const field = function (title, value, apply) {
+      const row = mk('div', 'admin-field'), lab = mk('span'), input = mk('input'), b = mk('button', 'btn');
+      lab.textContent = title; input.type = 'text'; input.value = String(value); input.setAttribute('aria-label', title); b.type = 'button'; b.textContent = 'קבע';
+      const go = function () {
+        const n = parseCount(input.value);
+        input.classList.toggle('bad', isNaN(n));
+        if (isNaN(n)) return;
+        apply(n);
+        b.textContent = 'נקבע'; setTimeout(function () { b.textContent = 'קבע'; }, 900);
+      };
+      b.addEventListener('click', go);
+      input.addEventListener('keydown', function (e) { if (e.key === 'Enter') go(); });
+      row.appendChild(lab); row.appendChild(input); row.appendChild(b); body.appendChild(row);
+    };
+    const group = function (title, list) {                                // כל כפתור כאן סוגר את התפריט, כדי שרואים מה קרה
+      const sec = mk('div', 'admin-group'), h = mk('h4'), box = mk('div');
+      h.textContent = title; sec.appendChild(h);
+      list.forEach(function (x) {
+        const b = mk('button', 'btn'); b.type = 'button'; b.textContent = x[0]; b.disabled = !x[1];
+        b.addEventListener('click', function () { close(); x[1](); });
+        box.appendChild(b);
+      });
+      sec.appendChild(box); body.appendChild(sec);
+    };
+    field('כדורי פלאפל', Math.floor(S.falafel), setFalafel);
+    field('פלאפל זהב', goldBalance(), setGoldBalance);
+    group('עלילה', [
+      S.story.stage === 0 ? ['להתחיל את העלילה', startStoryNow] : ['העלילה כבר התחילה', null],
+      ['צעד קדימה בעלילה', storySkip],
+    ]);
+    group('להפעיל עכשיו', [
+      ['פלאפל זהוב', function () { spawnGolden(false); }],
+      ['פלאפל זהוב טוב', function () { spawnGolden('good'); }],
+      ['גורל מר', function () { spawnGolden('bad'); }],
+      ['5 פלאפלים זהובים', function () { summonGolden(5); }],
+      ['מס הכנסה', function () { fireTax(); }],
+      ['פרוטקשן', function () { fireProtection(); }],
+      ['ביקורת: מבוך', function () { startInspection('maze'); }],
+      ['ביקורת: וורדל', function () { startInspection('wordle'); }],
+    ]);
+    close = modal({ title: 'תפריט אדמין', body: body, cls: 'admin-modal', buttons: [{ label: 'סגור' }] });
+  }
+  $('#btnAdmin').addEventListener('click', openAdmin);
 
   /* ================= פלאפל זהוב (כמו "העוגייה הזהובה") =================
      מופיע במקום אקראי על המסך כל כמה דקות, נשאר 13 שניות. לחיצה עליו נותנת בונוס.
@@ -1966,7 +1973,7 @@
      הביקורת לא קופצת לבד: היא אחד מהגורלות המרים של הפלאפל הזהוב (ראו GOLDEN_CURSES). לוחצים על פלאפל זהוב, וזה הימור.
      כשהיא מגיעה, השחקן צריך לסיים מיני-גיים בזמן (המשחקים נמצאים ב-js/minigames.js).
      הצלחה: "תעודת היגיינה" (בונוס ייצור). כישלון: קנס.
-     לתצוגה מקדימה: ?inspect בסוף הכתובת (או ?inspect=wordle / ?inspect=maze): אז היא כן קופצת לבד כל כמה שניות. אפשר גם ממצב אדמין. */
+     לתצוגה מקדימה: ?inspect בסוף הכתובת (או ?inspect=wordle / ?inspect=maze): אז היא כן קופצת לבד כל כמה שניות. אפשר גם מתפריט האדמין. */
   let INSPECT_MIN = 360, INSPECT_MAX = 720;       // שניות בין ביקורות (בתצוגה המקדימה בלבד)
   const inspectParam = location.search.match(/[?&]inspect(?:=([\w-]+))?/);
   const levelParam = location.search.match(/[?&]level=(\d+)/);        // ?inspect=maze&level=3 מציג את רמת הקושי הרביעית
@@ -2076,7 +2083,7 @@
      פקיד של מס הכנסה לוקח בין 10% ל-50% מהכדורים שיש בבסטה באותו רגע.
      הוא לא קופץ לבד: זה גורל מר נדיר של הפלאפל הזהוב (נדיר יותר מביקורת משרד הבריאות, ראו GOLDEN_CURSES).
      הטקסטים: js/content (news.tax, benny.tax, taxman.popup).
-     לתצוגה מקדימה: ?tax בסוף הכתובת (הפקיד מגיע כל כמה שניות), או הכפתור "מס הכנסה" בחלון של מצב אדמין. */
+     לתצוגה מקדימה: ?tax בסוף הכתובת (הפקיד מגיע כל כמה שניות), או הכפתור "מס הכנסה" בתפריט האדמין. */
   let TAX_MIN = 6, TAX_MAX = 14;                     // שניות בין ביקורים (בתצוגה המקדימה בלבד)
   const TAX_MIN_PCT = 0.25, TAX_MAX_PCT = 0.25;      // מס הכנסה לוקח 25% מהכדורים שבבסטה (כך ביקש בני)
   const taxParam = /[?&]tax/.test(location.search);
@@ -2729,7 +2736,7 @@
      לשונית המסמכים, מאור והכניסה לדום, ומה שקורה אחרי המסמך האחרון (אווירה ושידורי חירום). */
   function storyCtx() { return { playMs: S.playMs, ready: STORY.ready(S), ev: S.ev }; }
   function storyTick() { storyShow(STORY.step(S.story, storyCtx())); renderDisc(); syncApoc(); }
-  function storySkip() {                                                      // מצב אדמין: לראות את הטקסטים בלי לחכות. מסמכים פותחים לבד
+  function storySkip() {                                                      // תפריט האדמין: לראות את הטקסטים בלי לחכות. מסמכים פותחים לבד
     const r = STORY.skip(S.story, storyCtx());
     if (r.wait) { floatText('קודם פותחים את המסמך שמחכה', innerWidth / 2, 100); return; }
     if (r.started) { renderDisc(); save(true); return; }
@@ -3034,7 +3041,6 @@
   $('#logo').textContent = G.TITLE;
   els.standName.textContent = S.name;
   recalc();
-  setAdmin(admin);
   buildAch();
   checkAch(true);          // הישגים שכבר מתקיימים בטעינה נפתחים בשקט, בלי חלון קופץ
   buildStore();
