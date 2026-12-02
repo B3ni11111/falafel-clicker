@@ -365,7 +365,6 @@ window.GAME = (function () {
   [50, 100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].forEach(function (n) { ACHIEVEMENTS.push({ id: 'blds_' + n, kind: 'blds', count: n, name: 'בניינים: ' + n, emoji: '🏗️' }); });
   [10, 25, 50, 100, 150, 200, 250, 300].forEach(function (n) { ACHIEVEMENTS.push({ id: 'ups_' + n, kind: 'ups', count: n, name: 'שדרוגים: ' + n, emoji: '⬆️' }); });
   [1, 10, 25, 50, 100, 150, 200, 250, 300, 400].forEach(function (n) { ACHIEVEMENTS.push({ id: 'all_' + n, kind: 'all', count: n, name: 'מכל בניין: ' + n, emoji: '🧱' }); });
-  [1, 50, 200].forEach(function (n) { ACHIEVEMENTS.push({ id: 'zpop_' + n, kind: 'zpop', count: n, name: 'זומבים: ' + n, emoji: '🧟' }); });
   [1, 7, 27, 77, 777, 7777].forEach(function (n) { ACHIEVEMENTS.push({ id: 'gold_' + n, kind: 'gold', count: n, name: 'פלאפל זהוב: ' + n, emoji: '🌟' }); });
   [3, 5, 7, 9, 11, 13, 15, 17].forEach(function (e) { ACHIEVEMENTS.push({ id: 'click_' + e, kind: 'click', value: Number('1e' + e), name: 'קליקים: 1e' + e, emoji: '👆' }); });
 
@@ -380,7 +379,6 @@ window.GAME = (function () {
       case 'ups':   return Object.keys(st.bought).length >= a.count;
       case 'all':   return BUILDINGS.every(function (b) { return (st.owned[b.id] || 0) >= a.count; });
       case 'gold':  return (st.goldClicks || 0) >= a.count;
-      case 'zpop':  return (st.zpops || 0) >= a.count;
       case 'click': return (st.clickMade || 0) >= a.value;
     }
     return false;                                                                    // secret: נפתח באירוע (unlockAch)
@@ -416,8 +414,7 @@ window.GAME = (function () {
   });
 
   /* ---------- האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker: One mind, Communal brainsweep, Elder Pact) ----------
-     האירוע עצמו מתחיל ומחמיר לבד כשהסיפור מגיע לאפוקליפסה (js/systems/story.js, S.ev.level 1 עד 3). בכל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
-     וזומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם).
+     האירוע עצמו מתחיל ומחמיר לבד כשהסיפור מגיע לאפוקליפסה (js/systems/story.js, S.ev.level 1 עד 3). בכל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%).
      שלושת השדרוגים כאן הם בונוס ייצור גדול (global) שאפשר לקנות אחרי שהאירוע הגיע לאותו שלב ונאפה מספיק (at). לא חייבים לקנות אותם.
      אחרי השלב השלישי אפשר להרגיע את האירוע בכסף (Elder Pledge) או לעצור אותו לתמיד במחיר של קצת ייצור (Elder Covenant), בפיצוציה.
      המחירים הם המחירים של Cookie Clicker. השמות והטקסטים ב-js/content/clicker/story.js (event.ev_1 ...). לידה מחדש מאפסת את האירוע, והוא חוזר לבד. */

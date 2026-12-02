@@ -568,14 +568,14 @@ body.no-halo .stage::before { display: none; }
 }
 .upgrades { display: flex; flex-wrap: wrap; gap: 5px; min-height: 8px; }
 .upgrades:empty::before { content: 'אין שדרוגים כרגע'; font-size: 13px; color: var(--dim); }
-.upg {
+.upg, .disc {
   position: relative; width: 66px; height: 66px; padding: 1px; cursor: pointer;
   background: linear-gradient(#5a4228, #3c2a17);
   border: 2px solid #1b1208; border-radius: 6px;
   display: grid; place-items: center; font-size: 34px; line-height: 1;
 }
 .upg .ico { width: 100%; height: 100%; display: grid; place-items: center; }
-.upg::after {
+.upg::after, .disc::after {
   content: attr(data-badge); position: absolute; bottom: -3px; inset-inline-end: -3px;     /* "×2" / "קליק" / "+5%": נקבע ב-game.js (upgBadge) */
   font-size: 10px; font-weight: 900; padding: 0 3px; line-height: 14px;
   background: var(--chili); color: #fff; border-radius: 4px; border: 1px solid #000;
@@ -584,6 +584,18 @@ body.no-halo .stage::before { display: none; }
 .upg.glob::after { background: var(--pickle); }
 .upg:not(.can) { filter: saturate(.35) brightness(.7); }
 .upg.can:hover { border-color: var(--mustard); }
+
+/* תגליות (העלילה): אותם ריבועים כמו השדרוגים. חדש זוהר, מה שנפתח מעומעם עם סימן ירוק. השורה גבוהה קצת יותר כדי שהזוהר לא ייחתך */
+.disc img { display: block; max-width: 48px; max-height: 48px; image-rendering: pixelated; pointer-events: none; }
+.disc.new { border-color: var(--mustard); box-shadow: 0 0 8px 2px rgba(255, 200, 60, .7); }
+.disc.new::after { direction: rtl; }
+.disc.read { filter: saturate(.35) brightness(.7); }
+.disc.read::after { background: var(--pickle); }
+.disc:hover { border-color: var(--mustard); }
+.disc.read:hover { filter: saturate(.7) brightness(.95); }
+#discWrap.min.has { height: 76px; }
+#discWrap.min:not(:hover) .upgrades { max-height: 76px; padding: 4px 3px 0; }
+#discWrap.min:hover .upgrades { padding: 8px 6px; }
 
 .buildings { display: flex; flex-direction: column; gap: 6px; }
 .bld {
@@ -699,7 +711,9 @@ body.no-halo .stage::before { display: none; }
 .modal.doc { width: min(520px, 100%); max-height: 86vh; overflow-y: auto; }
 .talk p { line-height: 1.55; }
 .talk b { display: block; font-size: 13px; color: var(--mustard); }
-.doc-item.read .shop-txt b { color: #d8c8a8; }
+.doc-item .shop-ico img { width: 48px; height: 48px; max-height: none; image-rendering: pixelated; }
+.pop-body .ico:has(.pop-pix) { width: 54px; height: 54px; }                          /* אייקון פיקסלים בהודעה קופצת: בגודל המקורי */
+.pop-body .ico .pop-pix, .tip-icon img.pop-pix { display: block; width: auto; height: auto; max-width: 48px; max-height: 48px; image-rendering: pixelated; }
 #view-docs .section-title { display: table; margin-bottom: 8px; }
 
 /* ---------- שעון קיר (קנבס של 32 על 32 פיקסלים, מוגדל פי 3 בלי טשטוש). המיקום האנכי נקבע ב-game.js (placeFrame), בגובה של המסגרת התלויה ---------- */
@@ -1080,6 +1094,12 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .row-mk:hover { border-color: var(--mustard); }
 .row-mk[hidden] { display: none; }
 .row[data-id="tray"] { padding-right: 150px; }
+/* כפתור הדום בשורה של מאור: באותו מקום של כפתור הבורסה, פיקסל אחד גדול ממנו בכל צד. הציור (ART.doomButton) כולל את המסגרת הארקיידית. המרחק מימין נקבע ב-game.js לפי רוחב כפתור הרמה */
+.row-doom { position: absolute; right: 57px; bottom: 1px; z-index: 2; width: 75px; height: 24px; padding: 0; background: none; border: 0; cursor: pointer; filter: drop-shadow(0 0 5px rgba(255, 60, 30, .8)); }
+.row-doom img { display: block; width: 75px; height: 24px; image-rendering: pixelated; }
+.row-doom:hover { filter: drop-shadow(0 0 9px rgba(255, 90, 40, 1)) brightness(1.18); }
+.row-doom:active img { transform: translateY(1px); }
+.row.has-doom { padding-right: 150px; }
 
 /* מצב בהיר: משנה רק את הגרף עצמו (רקע לבן). שאר הבורסה נשארת שחורה-אפורה תמיד */
 .market.chart-light .mk-chart { background: #ffffff; border-color: #b9b9b9; }
@@ -1116,12 +1136,20 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .wall-spot[hidden] { display: none; }
 .wall-spot img { display: block; width: 209px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-87% מהגודל המקורי (112), אחרי עוד 10% (190 ל-209) */
 
+/* ---------- אחרי המסמך האחרון בעלילה (body.apoc, נקבע ב-game.js syncApoc): גוון אדום בעמודת הקליקר שמעמיק (--apoc), תגית חירום בפס החדשות, בנימין מזיע, ושידורי חירום מעל הרדיו ---------- */
+body.apoc #main::before { content: ''; position: absolute; inset: 0; z-index: 2; pointer-events: none; opacity: var(--apoc, 1); transition: opacity 1s; background: radial-gradient(ellipse at 50% 42%, rgba(190, 20, 0, .16) 22%, rgba(180, 18, 0, .40) 62%, rgba(150, 6, 0, .68) 100%); }
+.ticker-tag.alarm { background: #7a0d05; box-shadow: inset 0 0 10px rgba(255, 80, 40, .75); }
+.vendor-wrap.panic .sweat { animation: drip 1.5s ease-in infinite; }
+body.apoc .bubble { border-color: #8a130b; box-shadow: 0 0 0 2px rgba(255, 70, 40, .4); }
+body.apoc .bubble::after { border-top-color: #8a130b; }
+#main > .radio-news:not(#rain) { position: absolute; z-index: 5; left: 8px; width: max-content; max-width: 46%; padding: 6px 10px 7px; pointer-events: none; text-align: right; font-size: 13px; font-weight: 500; line-height: 1.3; color: #ffe2cf; background: #1b0b08; border: 2px solid #e8442c; border-radius: 8px; box-shadow: 0 0 14px rgba(255, 50, 20, .45); animation: radioIn .25s ease-out; }
+.radio-news b { display: block; margin-bottom: 2px; font-size: 11px; color: #ff6a4a; }
+.radio-news::after { content: ''; position: absolute; left: var(--tail, 40px); bottom: -9px; border: 7px solid transparent; border-top-color: #e8442c; border-bottom: 0; }
+@keyframes radioIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .vendor-wrap.panic .sweat, #main > .radio-news:not(#rain) { animation: none; } }
+
 /* ---------- חלון ההגדרות ---------- */
 .tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */
-/* זומבי האירוע (אימוג'י זמני, הציור אחרי אישור סקיצה): מופיעים סביב הפלאפל הגדול, לחיצה מפוצצת */
-#main > .zombies:not(#rain) { position: absolute; inset: 0; z-index: 4; pointer-events: none; }       /* בלי ה-:not הכלל של "#main > :not(#rain)" גובר, והשכבה הריקה הייתה יוצרת רווח של 8 פיקסלים מתחת לדלפק */
-.zombie { position: absolute; font-size: 34px; line-height: 1; background: none; border: 0; padding: 2px; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: zShake .5s ease-in-out infinite alternate; }
-@keyframes zShake { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-3px) rotate(6deg); } }
 .heaven { max-height: 50vh; overflow-y: auto; text-align: start; margin: 6px 0; }
 .btn.can { box-shadow: 0 0 0 2px var(--mustard), 0 0 10px rgba(224, 168, 46, .6); }
 .set-list { display: grid; gap: 10px; margin: 8px 0 4px; text-align: start; }

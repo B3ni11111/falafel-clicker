@@ -33,7 +33,8 @@ const NEED = ['news.normal', 'news.golden', 'news.inspection', 'news.tax', 'news
   'benny.event.1', 'benny.event.2', 'benny.event.3', 'inspector.enter', 'inspector.win', 'inspector.lose', 'inspector.skip', 'taxman.popup', 'golden.message', 'tipjar.note',
   'benny.stage.1', 'benny.stage.2', 'benny.stage.3', 'benny.stage.4', 'benny.stage.5',
   'story.trigger.button', 'story.trigger.title', 'story.trigger.text', 'story.trigger.yes', 'story.trigger.no', 'story.notice.avail', 'story.doom.button',
-  'story.maor.title', 'story.maor', 'story.notice.doc', 'story.notice.backlog', 'ending.title', 'ending.sub', 'ending.hint', 'ending.thanks', 'ending.credits',
+  'story.maor.title', 'story.maor', 'story.maor.tile', 'story.maor.level', 'story.notice.maor', 'story.notice.doc', 'story.notice.backlog', 'story.apoc.tag', 'ending.title', 'ending.sub', 'ending.hint', 'ending.thanks', 'ending.credits',
+  'radio.title', 'radio.emergency.0', 'radio.emergency.1', 'radio.emergency.2', 'radio.emergency.3', 'benny.urgent.0', 'benny.urgent.1', 'benny.urgent.2', 'benny.urgent.3',
   'event.ev_1', 'event.ev_2', 'event.ev_3', 'doom.billboard'];
 const doomSrc = fs.readFileSync(path.join(ROOT, 'js', 'doom.js'), 'utf8');
 (doomSrc.match(/\bsay\([^;]*;/g) || []).forEach(function (call) {
@@ -44,7 +45,8 @@ Array.from(new Set(NEED)).forEach(function (n) { if (!C.pool(n).length) bad.push
 // מסמכים: דגלים מוכרים, ולכל שלב 2 עד 5 בדיוק מסמך מפתח אחד (בלעדיו העלילה נתקעת)
 const keys = {};
 C.sections('doc.').forEach(function (s) {
-  Object.keys(s.flags).forEach(function (k) { if (['stage', 'key', 'after'].indexOf(k) < 0) bad.push('== ' + s.name + ': דגל לא מוכר {' + k + '}'); });
+  Object.keys(s.flags).forEach(function (k) { if (['stage', 'key', 'after', 'icon'].indexOf(k) < 0) bad.push('== ' + s.name + ': דגל לא מוכר {' + k + '}'); });
+  if (s.flags.icon && ['letter', 'form', 'gov', 'blood'].indexOf(s.flags.icon) < 0) bad.push('== ' + s.name + ': ציור לא מוכר {icon=' + s.flags.icon + '}. אפשר: letter, form, gov, blood');
   const st = +s.flags.stage;
   if (!(st >= 2 && st <= 5)) bad.push('== ' + s.name + ': חסר {stage=} בין 2 ל-5');
   if (s.flags.key) keys[st] = (keys[st] || 0) + 1;

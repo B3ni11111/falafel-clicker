@@ -2,10 +2,11 @@
    התקדמות הסיפור בקליקר. כאן רק הלוגיקה והקצב, הטקסטים ב-js/content/clicker.
 
    איך זה עובד:
-   • אחרי נקודת התקדמות (TRIGGER) מופיעה בסרגל אפשרות להתחיל. שום דבר לא מתחיל לבד.
+   • אחרי נקודת התקדמות (TRIGGER) מופיעה בתגליות שבחנות אפשרות להתחיל. שום דבר לא מתחיל לבד.
    • כל שלב גדול (2 עד 5) נפתח במסמך "מפתח": המסמך מגיע אחרי זמן משחק, ורק פתיחה שלו מקדמת את הסיפור.
    • ההשלכות באות בהדרגה: בנימין מגיב קצת אחרי, אחר כך הכותרת, והחדשות מתמלאות לאט.
-   • אחרי המסמך של שלב 5 האפוקליפסה מתחילה ומחמירה לבד (ev.level), ובהמשך בנימין שולח את מאור.
+   • אחרי המסמך של שלב 5 האפוקליפסה מתחילה ומחמירה לבד (ev.level).
+   • כשכל המכתבים הגיעו ונפתחו, מאור מופיע בתגליות, ואפשר לשלוח אותו (הדרישה לרמה 1 נבדקת ב-game.js).
    כל הזמנים כאן הם זמן משחק (playMs): הוא עומד כשהמשחק סגור.
    אין כאן שום התייחסות ללידה מחדש: ההחלטה עליה עוד פתוחה.
    ============================================================ */
@@ -19,7 +20,6 @@
   const RAMP = 15;                            // דקות משחק עד שהחדשות מגיעות לחלק המלא של השלב
   const REACT_BENNY = 1, REACT_NEWS = 4;      // דקות משחק אחרי פתיחת מסמך: תגובה של בנימין, ואז כותרת
   const LEVEL_AT = [0, 15, 60, 120];          // דקות משחק מתחילת האפוקליפסה עד כל שלב של האירוע
-  const MAOR_AT = 90;                         // דקות משחק מתחילת האפוקליפסה עד שבנימין שולח את מאור
   const CALM_NEWS = 0.5;                      // בזמן שהאירוע מורגע (בתשלום) החדשות נרגעות קצת
   const BENNY_SHARE = [0, 0.1, 0.2, 0.35, 0.5, 0.65];        // כמה מהלחיצות על בנימין נותנות תגובה של העלילה
 
@@ -40,14 +40,18 @@
     return s;
   }
 
-  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק.
+  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק, {icon=} הציור בתגליות.
      מסמך מפתח: after נספר מתחילת השלב שלפניו. מסמך רגיל: מתחילת השלב שלו. השורה הראשונה היא הכותרת, והשאר הן הפסקאות */
   function docs() {
     return C.sections('doc.').filter(function (s) { return s.items.length; }).map(function (s) {
-      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, isKey: !!s.flags.key, title: s.items[0], body: s.items.slice(1) };
+      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, isKey: !!s.flags.key, icon: s.flags.icon || 'letter', title: s.items[0], body: s.items.slice(1) };
     });
   }
   function byKey(key) { return docs().filter(function (d) { return d.key === key; })[0] || null; }
+  // מה שהגיע ועוד לא נפתח, ומתי נגמרו המכתבים (כולם הגיעו ונפתחו)
+  function unread(st) { return docs().filter(function (d) { return st.docs[d.key] !== undefined && !st.read[d.key]; })[0] || null; }
+  function lettersDone(st) { return st.stage >= APOC && docs().every(function (d) { return !!st.read[d.key]; }); }
+  function maorOpen(st) { return !!st.maorSeen || lettersDone(st); }             // מאור בתגליות: אחרי המכתבים, ונשאר אחרי ששלחו אותו
   function minutes(ctx, from) { return (ctx.playMs - from) / 60000; }
   function due(d, st, age) {
     if (st.stage < 1) return false;
@@ -79,7 +83,10 @@
     if (st.stage >= APOC) {
       const ev = ctx.ev;
       if (ev.level < 3 && minutes(ctx, ev.since) >= LEVEL_AT[ev.level + 1]) { ev.level++; out.level = ev.level; }       // שלב אחד בכל פעם, כדי שכל אחד יוכרז
-      if (!st.maor && age >= MAOR_AT) { st.maor = ctx.playMs || 1; out.maor = true; }
+      if (!st.maorSeen) {                                       // st.maor: מתי הודיעו שמאור הופיע
+        if (!lettersDone(st)) st.maor = 0;
+        else if (!st.maor) { st.maor = ctx.playMs || 1; out.maor = true; }
+      }
     }
     return out;
   }
@@ -111,7 +118,10 @@
     if (next) { st.docs[next.key] = ctx.playMs; return { docs: [next.key] }; }
     if (pending(st)) return { wait: pending(st).key };
     if (st.stage >= APOC && ctx.ev.level < 3) { ctx.ev.level++; return { level: ctx.ev.level }; }
-    if (st.stage >= APOC && !st.maor) { st.maor = ctx.playMs || 1; return { maor: true }; }
+    if (st.stage >= APOC && !st.maor && !st.maorSeen) {
+      if (unread(st)) return { wait: unread(st).key };            // מאור מחכה עד שכל המכתבים נפתחו
+      st.maor = ctx.playMs || 1; return { maor: true };
+    }
     return {};
   }
 
@@ -143,8 +153,9 @@
   function newsPools(st, level, calm) { const p = ['news.story.' + st.news]; if (level && !calm) p.push('news.event.' + level); return p; }
 
   root.STORY = {
-    APOC: APOC, TRIGGER: TRIGGER, LEVEL_AT: LEVEL_AT, MAOR_AT: MAOR_AT,
+    APOC: APOC, TRIGGER: TRIGGER, LEVEL_AT: LEVEL_AT,
     fresh: fresh, sanitize: sanitize, docs: docs, byKey: byKey, ready: ready, start: start, step: step, read: read, pending: pending, skip: skip,
+    unread: unread, lettersDone: lettersDone, maorOpen: maorOpen,
     upgradeV3: upgradeV3, newsShare: newsShare, newsPools: newsPools, bennyShare: function (stage) { return BENNY_SHARE[stage] || 0; },
   };
 })(typeof window !== 'undefined' ? window : globalThis);

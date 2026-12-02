@@ -76,7 +76,7 @@
        1. מוסיפים אותו ל-fresh() ול-sanitize() (sanitize מעתיק רק שדות מוכרים, אז שדה שלא נוסף שם נעלם בטעינה).
        2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
      לפני הטעינה הראשונה של שמירה מגרסה ישנה נשמר גיבוי חד-פעמי לפי הגרסה (BACKUP_KEY + '.v2' וכן הלאה), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
-  const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'zpops', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
+  const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
   const SAVE_VERSION = 4;
   const BACKUP_KEY = SAVE_KEY + '.backup';
   const MIGRATIONS = {
@@ -97,7 +97,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: 0 }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: 0 }, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
   }
   function load() {
     try {
@@ -115,7 +115,7 @@
     if (!d || typeof d !== 'object') return s;
     if (typeof d.name === 'string' && d.name.trim()) s.name = d.name.slice(0, 24);
     if (s.name === 'הדוד') s.name = G.DEFAULT_NAME;                       // שם ברירת המחדל הישן
-    ['falafel', 'total', 'clicks', 'clickMade', 'zpops', 'rebirths', 'heavenLevel', 'heavenSpent', 'resetTotal', 'savedAt', 'reborn', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
+    ['falafel', 'total', 'clicks', 'clickMade', 'rebirths', 'heavenLevel', 'heavenSpent', 'resetTotal', 'savedAt', 'reborn', 'golden', 'goldClicks', 'inspections', 'taxes', 'protections', 'playMs'].forEach(function (k) { if (typeof d[k] === 'number' && isFinite(d[k]) && d[k] >= 0) s[k] = d[k]; });
     if (typeof d.goldClicks !== 'number') s.goldClicks = s.golden;                         // שמירה ישנה: עד עכשיו כל לחיצה נתנה מטבע, אז הספירות זהות
     G.BUILDINGS.forEach(function (b) {
       const mm = d.made && d.made[b.id];
@@ -391,7 +391,7 @@
      כפתור "מזער" בכל שורה מעביר את הבניין לרצועת איקונים בראש הרשימה; לחיצה על איקון מחזירה אותו. */
   const ROW_MAX_ICONS = 60;
   function renderStand(force) {
-    const key = G.BUILDINGS.map(function (b) { return (S.owned[b.id] || 0) + (S.min[b.id] ? 'm' : ''); }).join(',');
+    const key = G.BUILDINGS.map(function (b) { return (S.owned[b.id] || 0) + (S.min[b.id] ? 'm' : ''); }).join(',') + (doomOpen() ? ',doom' : '');
     if (!force && key === standKey) return;
     standKey = key;
     const box = $('#view-stand');
@@ -422,6 +422,12 @@
       row.innerHTML = '<div class="row-icons">' + icons + '</div><button type="button" class="row-min" title="מזער" aria-label="מזער">–</button>' +
         '<button type="button" class="row-gold" data-gold-row="' + b.id + '" aria-label="שדרוג בפלאפל זהב"></button>' + (S.owned[b.id] >= capOf(b) ? '<span class="row-max">MAX</span>' : '') +
         (b.id === 'tray' ? '<button type="button" class="row-mk" data-mk-toggle title="מזער או הצג את הבורסה"></button>' : b.id === 'former' ? '<button type="button" class="row-mk" data-mg-toggle title="מזער או הצג את ספר הכישופים"></button>' : '');
+      if (b.id === 'kid' && doomOpen()) {                                  // כפתור הדום, משמאל לכפתור הרמה של מאור (כמו הבורסה אצל הבנק)
+        const doom = mk('button', 'row-doom'), label = TXT.first('story.doom.button');
+        doom.type = 'button'; doom.title = label; doom.setAttribute('aria-label', label);
+        doom.innerHTML = '<img src="' + ART.doomButton() + '" alt="DOOM" draggable="false">';
+        row.appendChild(doom); row.classList.add('has-doom');
+      }
       box.appendChild(row);
     });
     attachMarket(box);
@@ -486,7 +492,7 @@
     const lv = (S.gl && S.gl[id]) || 0, cost = G.GOLD_LEVEL_COST(lv);
     if (goldBalance() < cost) { if (el) nudge(el); return false; }
     S.goldSpent = (S.goldSpent || 0) + cost; S.gl = S.gl || {}; S.gl[id] = lv + 1;
-    recalc(); updateStats(); updateRowGold(); save(true);
+    recalc(); updateStats(); renderStand(); updateRowGold(); renderDisc(); save(true);          // רמה ראשונה של מאור פותחת מיד את כפתור הדום, אם כבר שלחו אותו
     marketTick(); grimoireTick();                                           // השיפור הראשון של הבנק או של עמדת התפילין פותח את הבורסה או את ספר הכישופים מיד, עם כפתור המזעור
     return true;
   }
@@ -496,6 +502,7 @@
       setHTML(b, '<span class="g-lvl">LVL ' + lv + '</span><svg class="g-arrow" viewBox="0 0 10 12" aria-hidden="true"><path d="M5 0 L10 5 H6.4 V12 H3.6 V5 H0 Z" fill="currentColor"/></svg>');
       b.classList.toggle('can', goldBalance() >= cost);
     });
+    $$('.row-mk, .row-doom').forEach(function (d) { const g = d.parentNode.querySelector('.row-gold'); if (g && g.offsetWidth) d.style.right = (g.offsetWidth + (d.classList.contains('row-doom') ? 3 : 2)) + 'px'; });          // הבורסה, ספר הכישופים והדום צמודים לכפתור הרמה גם כשהמספר מתארך
     setHTML($('#goldCounter'), goldImg() + '<b>' + goldBalance() + '</b>');
   }
   $('#view-stand').addEventListener('click', function (e) {
@@ -655,7 +662,7 @@
   }
   function refreshTip() {
     if (!tipKind || !tipAnchor || !document.body.contains(tipAnchor)) { hideTip(); return; }
-    const html = tipKind === 'b' ? tipBuilding(BY_ID[tipId]) : (tipKind === 'u' || tipKind === 's') ? tipUpgrade(UP_BY_ID[tipId]) : tipKind === 'm' ? tipMini(BY_ID[tipId]) : tipKind === 'g' ? tipGold(BY_ID[tipId]) : tipKind === 'gc' ? tipGoldInfo() : tipKind === 'f' ? tipBuff(tipId) : tipKind === 'k' ? tipStock(tipId) : tipKind === 'sp' ? tipSpell(tipId) : tipKind === 'mm' ? tipMeter() : tipKind === 'tj' ? tipTahini() : tipAch(ACH_BY_ID[tipId]);
+    const html = tipKind === 'd' ? tipDisc(tipId) : tipKind === 'b' ? tipBuilding(BY_ID[tipId]) :(tipKind === 'u' || tipKind === 's') ? tipUpgrade(UP_BY_ID[tipId]) : tipKind === 'm' ? tipMini(BY_ID[tipId]) : tipKind === 'g' ? tipGold(BY_ID[tipId]) : tipKind === 'gc' ? tipGoldInfo() : tipKind === 'f' ? tipBuff(tipId) : tipKind === 'k' ? tipStock(tipId) : tipKind === 'sp' ? tipSpell(tipId) : tipKind === 'mm' ? tipMeter() : tipKind === 'tj' ? tipTahini() : tipAch(ACH_BY_ID[tipId]);
     if (els.tip._h !== html) { els.tip.innerHTML = html; els.tip._h = html; }        // לא בונים מחדש את הטולטיפ (והתמונות שבו) כל רבע שנייה אם לא השתנה כלום
     els.tip.style.display = 'block';
     const r = tipAnchor.getBoundingClientRect(), p = $('#store').getBoundingClientRect();
@@ -677,8 +684,9 @@
 
   const storeEl = $('#store');
   storeEl.addEventListener('mouseover', function (e) {
-    const b = e.target.closest('.bld'), u = e.target.closest('.upg');
-    if (b) showTip('b', b.dataset.id, b);
+    const b = e.target.closest('.bld'), u = e.target.closest('.upg'), d = e.target.closest('.disc');
+    if (d) showTip('d', d.dataset.key, d);
+    else if (b) showTip('b', b.dataset.id, b);
     else if (u) showTip('u', u.dataset.id, u);
     else hideTip();
   });
@@ -753,7 +761,7 @@
   function doomBest() { try { return +localStorage.getItem('doom.best.v1') || 0; } catch (e) { return 0; } }
   function endSnapshot() {
     return { playMs: S.playMs, rebirths: S.rebirths || 0, ach: achCount(), achTotal: G.ACHIEVEMENTS.length, total: (S.resetTotal || 0) + S.total, clicks: S.clicks || 0, gold: S.goldClicks || 0,
-      buildings: totalBuildings(), upgrades: boughtCount(), inspections: S.inspections || 0, taxes: S.taxes || 0, protections: S.protections || 0, zpops: S.zpops || 0, doomBest: doomBest(),
+      buildings: totalBuildings(), upgrades: boughtCount(), inspections: S.inspections || 0, taxes: S.taxes || 0, protections: S.protections || 0, doomBest: doomBest(),
       heaven: S.heavenLevel || 0, shop: Object.keys(S.shop || {}).filter(function (k) { return S.shop[k]; }).length };
   }
   function finishGame() {
@@ -765,7 +773,7 @@
     const st = S.endStats || endSnapshot(), E = G.ENDING;
     const rows = [['זמן משחק', fmtTime(st.playMs)], ['לידות מחדש', fmt(st.rebirths)], ['הישגים', st.ach + ' / ' + st.achTotal], ['סה"כ שנאפו', fmt(st.total)], ['קליקים', fmt(st.clicks)],
       ['פלאפלים זהובים', fmt(st.gold)], ['בניינים', fmt(st.buildings)], ['שדרוגים בסוף', fmt(st.upgrades)], ['ביקורות של משרד הבריאות', fmt(st.inspections)], ['ביקורי מס הכנסה', fmt(st.taxes)],
-      ['ביקורי פרוטקשן', fmt(st.protections)], ['זומבים', fmt(st.zpops)], ['השיא שלך בדום', fmt(st.doomBest)], ['דרגות לידה מחדש', fmt(st.heaven)], ['דברים מהפיצוציה', fmt(st.shop)]];
+      ['ביקורי פרוטקשן', fmt(st.protections)], ['השיא שלך בדום', fmt(st.doomBest)], ['דרגות לידה מחדש', fmt(st.heaven)], ['דברים מהפיצוציה', fmt(st.shop)]];
     const body = mk('div', 'end-body');
     body.innerHTML = '<p class="end-sub">' + E.sub + '</p><div class="end-h">הסיכום</div>' +
       rows.map(function (r) { return '<div class="end-row end-num"><span>' + r[0] + '</span><span>' + r[1] + '</span></div>'; }).join('') +
@@ -1526,7 +1534,6 @@
     if (a.kind === 'blds') return 'יש לך ' + a.count + ' בניינים בסך הכול';
     if (a.kind === 'ups') return 'קנית ' + a.count + ' שדרוגים';
     if (a.kind === 'all') return a.count === 1 ? 'יש לך לפחות אחד מכל בניין' : 'יש לך לפחות ' + a.count + ' מכל בניין';
-    if (a.kind === 'zpop') return 'פוצצת ' + a.count + ' זומבים';
     if (a.kind === 'gold') return a.count === 1 ? 'לחצת על פלאפל זהוב' : 'לחצת על ' + a.count + ' פלאפלים זהובים';
     if (a.kind === 'click') return 'הרווחת ' + fmt(a.value) + ' כדורים מקליקים';
     return 'ייצרת ' + fmt(a.value) + (a.value === 1 ? ' כדור' : ' כדורים') + ' בשנייה';
@@ -1588,7 +1595,7 @@
   }
   function checkAch(silent) {
     const got = [];
-    achState.owned = S.owned; achState.total = S.total; achState.cps = cps; achState.made = S.made; achState.bought = S.bought; achState.goldClicks = S.goldClicks; achState.clickMade = S.clickMade; achState.zpops = S.zpops;
+    achState.owned = S.owned; achState.total = S.total; achState.cps = cps; achState.made = S.made; achState.bought = S.bought; achState.goldClicks = S.goldClicks; achState.clickMade = S.clickMade;
     G.ACHIEVEMENTS.forEach(function (a) {
       if (!S.ach[a.id] && achMet(a)) { S.ach[a.id] = true; got.push(a); }
     });
@@ -1688,12 +1695,11 @@
   const goldens = [];                                  // כל הפלאפלים הזהובים שעל המסך עכשיו: { el, bad, left }. יכולים להיות כמה בבת אחת (כישופים בעתיד)
   let goldenIn = goldenGap();
   let buffs = [], buffProd = 1, buffClick = 1, buffCost = 1, buffClickFlat = 0;
-  const zombies = []; let zAte = 0;                                              // זומבי האירוע (כמו הוורינקלרים), וכמה כדורים כולם אכלו עד עכשיו
   const FORCE_CURSE = /[?&]golden=bad/.test(location.search);
   const GOLDEN_SAFE_MS = 5 * 60 * 1000;                // כמה זמן משחק בתחילת המשחק בלי גורלות מרים בכלל
   const GOLDEN_MAX_ON_SCREEN = 20;
 
-  function effCps() { return cps * buffProd * (1 - 0.05 * zombies.length); }       // כל זומבי אוכל חמישה אחוזים מהייצור (ומחזיר יותר כשמפוצצים אותו)
+  function effCps() { return cps * buffProd; }
   // בונוס/קללה: prod = מכפיל ייצור, click = מכפיל קליקים, cost = מכפיל מחירי בניינים (bad = גורל מר)
   function recalcBuffs() {
     buffProd = 1; buffClick = 1; buffCost = 1; buffClickFlat = 0;
@@ -2155,13 +2161,14 @@
   }
   function syncRadioSpot() {                                                // הרדיו שליד בנימין: מופיע רק אחרי הקנייה
     tipJarEl.hidden = !((S.shop && S.shop.tipjar) || tipPreview);
-    radioSpot.hidden = !(S.shop && S.shop.radio);
+    radioSpot.hidden = !((S.shop && S.shop.radio) || (S.story.stage >= STORY.APOC && !calmed()));          // בזמן האפוקליפסה הרדיו משדר גם למי שלא קנה
     $('#shotgunSpot').hidden = !(S.shop && S.shop.shotgun);                  // שוטגאן שנקנה נתלה על הקיר מאחורי בנימין
-    radioSpot.classList.toggle('on', radioOn);
+    radioSpot.classList.toggle('on', radioOn || !$('#radioNews').hidden);          // הרדיו קופץ כשהוא מנגן או משדר
   }
   radioSpot.addEventListener('click', function () {
-    if (!G.RADIO_SONGS.length) { nudge(radioSpot); return; }               // עוד אין שירים
-    radioToggle();
+    if (S.shop && S.shop.radio && G.RADIO_SONGS.length) { radioToggle(); return; }
+    if (apocOn()) { broadcast(); return; }                                 // בזמן האפוקליפסה לחיצה משמיעה את השידור
+    nudge(radioSpot);                                                      // עוד אין שירים
   });
   function radioNext() { if (!G.RADIO_SONGS.length) return; radioIdx = (radioIdx + 1) % G.RADIO_SONGS.length; radioPlay(); }
   function renderShop() {
@@ -2676,38 +2683,13 @@
   btnRebirth.addEventListener('click', openHeaven);
 
   /* ================= האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker) =================
-     השלב (S.ev.level, 0 עד 3) עולה לבד כשהעלילה באפוקליפסה (js/systems/story.js). כל שלב מעלה את חלק הפלאפלים הזהובים שהם גורל מר (wrathShare), ומגביר את הזומבים.
+     השלב (S.ev.level, 0 עד 3) עולה לבד כשהעלילה באפוקליפסה (js/systems/story.js). כל שלב מעלה את חלק הפלאפלים הזהובים שהם גורל מר (wrathShare).
      השדרוגים ev_1 עד ev_3 (data.js) הם בונוס ייצור שנפתח אחרי שהאירוע הגיע לאותו שלב.
-     זומבי = הוורינקלר: מופיע על המסך, אוכל 5% מהייצור, ומחזיר 110% מכל מה שכל הזומבים אכלו מאז שהוא הופיע, כשמפוצצים אותו (לחיצה).
-     אחרי השלב השלישי אפשר להרגיע (Elder Pledge, זמני, המחיר עולה פי 8 בכל פעם) או לעצור לתמיד (Elder Covenant, עולה 5% מהייצור). הציורים: זמני, אימוג'י. */
-  const PLEDGE_BASE = 64, COVENANT_COST = 6.66667e13, REVOKE_COST = 6.66667e9, CALM_MS = 30 * 60 * 1000, ZMAX = 10;
+     אחרי השלב השלישי אפשר להרגיע (Elder Pledge, זמני, המחיר עולה פי 8 בכל פעם) או לעצור לתמיד (Elder Covenant, עולה 5% מהייצור). */
+  const PLEDGE_BASE = 64, COVENANT_COST = 6.66667e13, REVOKE_COST = 6.66667e9, CALM_MS = 30 * 60 * 1000;
   function evStage() { return S.ev.level || 0; }
   function calmed() { return !!(S.ev.covenant || Date.now() < S.ev.calmUntil); }
   function pledgeCost() { return PLEDGE_BASE * Math.pow(8, Math.min(S.ev.pledges, 12)); }
-  const zLayer = mk('div', 'zombies'); $('#main').appendChild(zLayer);
-  function spawnZombie() {
-    const el = mk('button', 'zombie'), z = { el: el, ate0: zAte };
-    el.type = 'button'; el.setAttribute('aria-label', 'זומבי');
-    el.textContent = '🧟';
-    el.style.left = (8 + Math.random() * 78) + '%'; el.style.top = (24 + Math.random() * 36) + '%';
-    el.addEventListener('pointerdown', function (e) { e.stopPropagation(); popZombie(z); });
-    zLayer.appendChild(el); zombies.push(z);
-  }
-  function popZombie(z) {                                                   // מחזיר 110% מכל מה שכל הזומבים אכלו בזמן שהזומבי הזה היה כאן
-    const i = zombies.indexOf(z); if (i < 0) return;
-    zombies.splice(i, 1); z.el.remove();
-    const reward = Math.max(0, zAte - z.ate0) * 1.1;
-    S.falafel += reward; S.total += reward; S.zpops = (S.zpops || 0) + 1;
-    const r = z.el.getBoundingClientRect(); if (reward >= 1) floatText('+' + fmt(reward), r.left + r.width / 2, r.top);
-    if (!zombies.length) zAte = 0;
-  }
-  function zombieStep(dt) {
-    const st = evStage();
-    if (!st || calmed()) return;
-    if (zombies.length) zAte += cps * buffProd * 0.05 * zombies.length * dt;
-    if (document.hidden || zombies.length >= ZMAX) return;
-    if (Math.random() < dt / [0, 150, 90, 45][st]) spawnZombie();            // ככל שהשלב גבוה יותר הם מגיעים מהר יותר
-  }
   function onEventStage(n) {
     unlockAch('x_ev' + n);
     const first = TXT.first('news.event.' + n); if (first) setTicker(first);
@@ -2717,11 +2699,10 @@
     if (kind === 'calm') {
       const c = pledgeCost(); if (S.falafel < c) return false;
       S.falafel -= c; S.ev.pledges++; S.ev.calmUntil = Date.now() + CALM_MS;
-      zombies.slice().forEach(popZombie);                                   // מרגיעים: כל הזומבים נאספים (עם הפרס שלהם)
       unlockAch('x_calm');
     } else if (kind === 'cov') {
       if (S.falafel < COVENANT_COST || S.ev.pledges < 1 || S.ev.covenant) return false;
-      S.falafel -= COVENANT_COST; S.ev.covenant = true; zombies.slice().forEach(popZombie);
+      S.falafel -= COVENANT_COST; S.ev.covenant = true;
       unlockAch('x_cov');
     } else if (kind === 'revoke') {
       if (S.falafel < REVOKE_COST || !S.ev.covenant) return false;
@@ -2736,85 +2717,179 @@
     let h = '<div class="section-title">האירוע</div><p class="dim shop-note">' + (S.ev.covenant ? 'חוזה קבוע עם האירוע. הוא לא חוזר, והייצור קצת נמוך.' : left > 0 ? 'רגוע עוד ' + Math.ceil(left / 60000) + ' דקות.' : 'האירוע בעיצומו.') + '</p><div class="shop-list">';
     if (S.ev.covenant) h += '<div class="shop-item"><div class="shop-txt"><b>לבטל את החוזה</b><span>האירוע חוזר, והייצור חוזר לרגיל.</span></div>' + btn('revoke', REVOKE_COST, '', S.falafel >= REVOKE_COST) + '</div>';
     else {
-      h += '<div class="shop-item"><div class="shop-txt"><b>להרגיע אותם</b><span>הזומבים נעלמים, ופלאפל זהוב חוזר להיות טוב. לזמן מוגבל, והמחיר עולה בכל פעם.</span></div>' + btn('calm', pledgeCost(), '', S.falafel >= pledgeCost()) + '</div>';
+      h += '<div class="shop-item"><div class="shop-txt"><b>להרגיע אותם</b><span>פלאפל זהוב חוזר להיות טוב. לזמן מוגבל, והמחיר עולה בכל פעם.</span></div>' + btn('calm', pledgeCost(), '', S.falafel >= pledgeCost()) + '</div>';
       if (S.ev.pledges >= 1) h += '<div class="shop-item"><div class="shop-txt"><b>חוזה קבוע</b><span>עוצר את האירוע לתמיד, במחיר של קצת ייצור.</span></div>' + btn('cov', COVENANT_COST, '', S.falafel >= COVENANT_COST) + '</div>';
     }
     return h + '</div>';
   }
 
   /* ================= העלילה: הכדור שנפל לפינה =================
-     הקצב והשלבים ב-js/systems/story.js, והטקסטים ב-js/content/clicker. כאן רק מה שרואים: כפתור ההתחלה, חדשות, תגובות של בנימין, לשונית המסמכים, השיחה עם מאור והכניסה לדום. */
-  const btnStory = $('#btnStory'), btnDoom = $('#btnDoom');
+     הקצב והשלבים ב-js/systems/story.js, והטקסטים ב-js/content/clicker. כאן רק מה שרואים: התגליות בחנות, חדשות, תגובות של בנימין,
+     לשונית המסמכים, מאור והכניסה לדום, ומה שקורה אחרי המסמך האחרון (אווירה ושידורי חירום). */
   function storyCtx() { return { playMs: S.playMs, ready: STORY.ready(S), ev: S.ev }; }
-  function storyTick() { storyShow(STORY.step(S.story, storyCtx())); openMaorIfWaiting(); }
+  function storyTick() { storyShow(STORY.step(S.story, storyCtx())); renderDisc(); syncApoc(); }
   function storySkip() {                                                      // מצב אדמין: לראות את הטקסטים בלי לחכות. מסמכים פותחים לבד
     const r = STORY.skip(S.story, storyCtx());
     if (r.wait) { floatText('קודם פותחים את המסמך שמחכה', innerWidth / 2, 100); return; }
-    if (r.started) { syncStoryBtns(); save(true); return; }
+    if (r.started) { renderDisc(); save(true); return; }
     storyShow(r);
   }
+  function popImg(src) { return '<img class="pop-pix" src="' + src + '" alt="">'; }
   function storyShow(r) {
     if (!Object.keys(r).length) return;
     if (r.avail) showInfoPopup(textOf('story.trigger.title'), textOf('story.notice.avail'), '❓');
     if (r.docs) {
       const list = STORY.docs().filter(function (d) { return r.docs.indexOf(d.key) >= 0; }), one = list.length === 1;
-      showInfoPopup('משרד הבריאות', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), '📄');
+      showInfoPopup('משרד הבריאות', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), popImg(ART.letterIcon(list[0].icon)));
       if (one) sayFrom('benny.doc', 4000, 1);
       renderDocs();
     }
     if (r.benny) sayFrom('benny.stage.' + r.benny, 4500, 2);
     if (r.news) { const n = pickLine('news.story.' + r.news); if (n) setTicker(n.show); }
-    if (r.level) { onEventStage(r.level); updateStore(); renderUpgrades(); renderShop(); }       // האפוקליפסה מחמירה לבד
-    syncStoryBtns();
+    if (r.level) { onEventStage(r.level); updateStore(); renderUpgrades(); renderShop(); radioIn = Math.min(radioIn, RADIO_SOON); }       // האפוקליפסה מחמירה לבד, והרדיו מדווח על כל שלב
+    if (r.maor) showInfoPopup(TXT.first('story.maor.title'), textOf('story.notice.maor'), popImg(MAOR_ICON));
+    renderDisc();
     save(true);
   }
-  // הכפתורים בסרגל: התחלת העלילה (אחרי נקודת ההתקדמות, עד שמתחילים) והדום (אחרי שמאור יצא)
-  function syncStoryBtns() {
-    btnStory.hidden = !(S.story.avail && S.story.stage === 0);
-    btnDoom.hidden = !S.story.maorSeen;
+
+  /* ----- התגליות בחנות: נראות כמו שורת השדרוגים. מסמך חדש זוהר, פתיחה ראשונה של מסמך מפתח היא מה שמקדם את העלילה, ומה שנקרא נשאר מעומעם -----
+     הפריט הראשון פותח את העלילה, ואחרי שנגמרו כל המכתבים מופיע מאור */
+  const START_ICON = 'assets/falafel.png', MAOR_ICON = 'assets/buildings/kid.png';
+  function maorLevel() { return (S.gl && S.gl.kid) || 0; }
+  function doomOpen() { return !!S.story.maorSeen && maorLevel() >= 1; }          // כפתור הדום בשורה של מאור
+  function gotDocs() { return STORY.docs().filter(function (d) { return S.story.docs[d.key] !== undefined; }).reverse().sort(function (a, b) { return S.story.docs[b.key] - S.story.docs[a.key]; }); }       // החדש קודם
+  function discItems() {
+    const st = S.story;
+    if (!st.avail) return [];
+    if (st.stage === 0) return [{ key: 'start', fresh: true }];
+    const got = gotDocs();
+    const open = got.filter(function (d) { return !st.read[d.key]; }).reverse().map(function (d) { return { key: d.key, fresh: true }; });          // מה שמחכה: לפי סדר ההגעה
+    const done = got.filter(function (d) { return st.read[d.key]; }).map(function (d) { return { key: d.key, fresh: false }; });
+    done.push({ key: 'start', fresh: false });
+    if (STORY.maorOpen(st)) { if (doomOpen()) done.unshift({ key: 'maor', fresh: false }); else open.unshift({ key: 'maor', fresh: true }); }
+    return open.concat(done);
   }
-  btnStory.textContent = TXT.first('story.trigger.button');
-  btnDoom.textContent = TXT.first('story.doom.button');
-  btnStory.addEventListener('click', function () {
+  function discName(key) {
+    if (key === 'start') return TXT.first('story.trigger.button');
+    if (key === 'maor') return TXT.first('story.maor.tile');
+    const d = STORY.byKey(key); return d ? d.title.show : '';
+  }
+  function discIcon(key) { if (key === 'start') return START_ICON; if (key === 'maor') return MAOR_ICON; const d = STORY.byKey(key); return ART.letterIcon(d && d.icon); }
+  let discKey = '';
+  function renderDisc() {
+    const list = discItems(), key = list.map(function (x) { return x.key + (x.fresh ? '*' : ''); }).join(',');
+    if (key === discKey) return;
+    discKey = key;
+    const n = list.filter(function (x) { return x.fresh; }).length;
+    $('#discSec').hidden = !list.length;
+    $('#discCount').textContent = n ? '(' + n + ')' : '';
+    const box = $('#discoveries');
+    box.innerHTML = '';
+    list.forEach(function (x) {
+      const b = mk('button', 'disc ' + (x.fresh ? 'new' : 'read'));
+      b.type = 'button';
+      b.dataset.key = x.key;
+      b.dataset.badge = x.fresh ? 'חדש' : '✔';
+      b.setAttribute('aria-label', discName(x.key));
+      b.innerHTML = '<img src="' + discIcon(x.key) + '" alt="" draggable="false">';
+      box.appendChild(b);
+    });
+  }
+  function tipDisc(key) {
+    const waiting = !!$('.disc.new[data-key="' + key + '"]');
+    const sub = key === 'maor' ? BY_ID.kid.name : key === 'start' ? (waiting ? 'לחץ' : 'התחיל') : 'משרד הבריאות · ' + (waiting ? 'חדש, לחץ לפתוח' : 'נקרא');
+    return '<div class="tip-head"><div class="tip-icon"><img class="pop-pix" src="' + discIcon(key) + '" alt=""></div><div class="tip-title"><div class="tip-name">' + discName(key) + '</div><div class="tip-owned">' + sub + '</div></div></div>';
+  }
+  $('#discoveries').addEventListener('click', function (e) {
+    const b = e.target.closest('.disc');
+    if (!b) return;
+    hideTip();
+    const key = b.dataset.key;
+    if (key === 'start') openStart(); else if (key === 'maor') openMaor(); else openDoc(key);
+  });
+  function openStart() {
+    const waiting = S.story.stage === 0;
     modal({
       title: textOf('story.trigger.title'), text: textOf('story.trigger.text'),
-      buttons: [
-        { label: textOf('story.trigger.yes'), onClick: function () { if (STORY.start(S.story, S.playMs)) { syncStoryBtns(); save(true); } } },
+      buttons: waiting ? [
+        { label: textOf('story.trigger.yes'), onClick: function () { if (STORY.start(S.story, S.playMs)) { renderDisc(); save(true); } } },
         { label: textOf('story.trigger.no') },
-      ],
+      ] : [{ label: 'סגור' }],
     });
-  });
-  btnDoom.addEventListener('click', function () { save(true); location.href = 'doom.html'; });          // הדום חוזר לכאן מכפתור היציאה שלו
-  // השיחה שבה בנימין שולח את מאור: מחכה אם יש כרגע חלון פתוח או ביקורת
-  function openMaorIfWaiting() {
-    const st = S.story;
-    if (!st.maor || st.maorSeen || insp || document.hidden || $('#modal-root .overlay')) return;
+  }
+  // השיחה שבה בנימין שולח את מאור. רק כשמאור ברמה 1 לפחות (פלאפל זהוב), ואחריה כפתור הדום בשורה שלו
+  function openMaor() {
+    if (maorLevel() < 1) { modal({ title: TXT.first('story.maor.tile'), text: textOf('story.maor.level'), buttons: [{ label: 'סגור' }] }); return; }
+    if (!S.story.maorSeen) { S.story.maorSeen = true; delete S.min.kid; save(true); renderDisc(); renderStand(true); }        // אם השורה שלו ממוזערת, פותחים אותה כדי שיראו את הכפתור
     const body = mk('div', 'talk');
     body.innerHTML = TXT.conversation('story.maor').map(function (e) { return '<p><b>' + e.speaker + '</b>' + e.show + '</p>'; }).join('');
-    st.maorSeen = true; syncStoryBtns(); save(true);
     modal({ title: TXT.first('story.maor.title'), body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
   }
-  /* לשונית המסמכים: מופיעה עם המסמך הראשון, ומראה כמה עוד לא נקראו. החדש למעלה */
+  $('#view-stand').addEventListener('click', function (e) {
+    if (e.target.closest('.row-doom')) { save(true); location.href = 'doom.html'; }          // הדום חוזר לכאן מכפתור היציאה שלו
+  });
+
+  /* ----- לשונית המסמכים: רק לאחסון, כדי לחזור למה שכבר פתחת. מופיעה אחרי המסמך הראשון שנפתח. החדש למעלה ----- */
   const docsTab = $('.tab[data-tab="docs"]');
-  function gotDocs() { return STORY.docs().filter(function (d) { return S.story.docs[d.key] !== undefined; }).reverse().sort(function (a, b) { return S.story.docs[b.key] - S.story.docs[a.key]; }); }
   function renderDocs() {
-    const list = gotDocs(), unread = list.filter(function (d) { return !S.story.read[d.key]; }).length;
+    const list = gotDocs().filter(function (d) { return S.story.read[d.key]; });
     docsTab.hidden = !list.length;
-    docsTab.textContent = 'מסמכים' + (unread ? ' (' + unread + ')' : '');
     $('#view-docs').innerHTML = '<div class="section-title">מסמכי משרד הבריאות</div><div class="shop-list">' + list.map(function (d) {
-      const read = S.story.read[d.key];
-      return '<div class="shop-item doc-item' + (read ? ' read' : '') + '"><div class="shop-txt"><b>' + d.title.show + '</b><span>' + (read ? 'נקרא' : 'חדש') + '</span></div><button type="button" class="shop-buy can" data-doc="' + d.key + '">פתח</button></div>';
+      return '<div class="shop-item doc-item"><div class="shop-ico"><img src="' + ART.letterIcon(d.icon) + '" alt="" draggable="false"></div><div class="shop-txt"><b>' + d.title.show + '</b></div><button type="button" class="shop-buy can" data-doc="' + d.key + '">פתח</button></div>';
     }).join('') + '</div>';
   }
   function openDoc(key) {
     const d = gotDocs().filter(function (x) { return x.key === key; })[0];
     if (!d) return;
-    STORY.read(S.story, key, storyCtx()); save(true); renderDocs();      // פתיחת מסמך המפתח של השלב הבא היא מה שמקדם את העלילה. ההשלכות באות אחר כך (step)
+    STORY.read(S.story, key, storyCtx()); save(true); renderDocs(); renderDisc(); syncApoc();      // פתיחת מסמך המפתח של השלב הבא היא מה שמקדם את העלילה. ההשלכות באות אחר כך (step)
     const body = mk('div', 'talk');
     body.innerHTML = d.body.map(function (p) { return '<p>' + p.show + '</p>'; }).join('');
     modal({ title: d.title.show, body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
   }
   $('#view-docs').addEventListener('click', function (e) { const b = e.target.closest('[data-doc]'); if (b) openDoc(b.dataset.doc); });
+
+  /* ----- אחרי המסמך האחרון: גוון אדום שמעמיק, בנימין מזיע, תגית חירום בפס החדשות, ושידורי חירום ברדיו (כתוב בלבד) -----
+     כשהאירוע מורגע (בתשלום או בחוזה) הכול נרגע. הרדיו מופיע בזמן הזה גם למי שלא קנה אותו (בלי הבונוס שלו) */
+  const APOC_RAMP = 3;                                    // דקות משחק עד שהגוון מגיע לשיא
+  const RADIO_FIRST = 20, RADIO_EVERY = 55, RADIO_SOON = 6, RADIO_SHOW = 9000;          // שניות עד השידור הראשון, בין שידורים, אחרי שלב חדש, ומילי-שניות על המסך
+  const radioNews = $('#radioNews'), tickerTag = $('.ticker-tag'), tickerTagText = tickerTag.textContent;
+  let radioIn = RADIO_FIRST, radioTimer = 0;
+  function apocOn() { return S.story.stage >= STORY.APOC && !calmed(); }
+  function syncApoc() {
+    const on = apocOn(), alarm = on && S.story.news >= STORY.APOC;                    // התגית מתחלפת רק עם הכותרת הראשונה, קצת אחרי המסמך
+    document.body.classList.toggle('apoc', on);
+    if (on) $('#main').style.setProperty('--apoc', Math.min(1, 0.35 + 0.65 * (S.playMs - S.ev.since) / 60000 / APOC_RAMP).toFixed(2));
+    els.vendorWrap.classList.toggle('panic', on);
+    tickerTag.classList.toggle('alarm', alarm);
+    const tag = alarm ? TXT.first('story.apoc.tag') : tickerTagText;
+    if (tickerTag.textContent !== tag) tickerTag.textContent = tag;
+    if (!on) hideBroadcast();
+    syncRadioSpot();
+  }
+  function hideBroadcast() { clearTimeout(radioTimer); radioNews.hidden = true; radioSpot.classList.toggle('on', radioOn); }
+  function broadcast() {
+    const level = evStage(), e = pickLine('radio.emergency.' + level);
+    if (!e) return;
+    radioNews.innerHTML = '<b></b><span></span>';
+    radioNews.firstChild.textContent = '● ' + TXT.first('radio.title');
+    radioNews.lastChild.textContent = e.show;
+    radioNews.hidden = false;
+    const m = $('#main').getBoundingClientRect(), r = radioSpot.getBoundingClientRect();         // מעל הרדיו, בצד שמאל (הבועה של בנימין בצד ימין)
+    radioNews.style.bottom = Math.round(m.bottom - r.top + 6) + 'px';
+    radioNews.style.setProperty('--tail', Math.max(8, Math.round(r.left + r.width / 2 - radioNews.getBoundingClientRect().left - 7)) + 'px');
+    radioSpot.classList.add('on');
+    DLG.voice(e);
+    clearTimeout(radioTimer);
+    radioTimer = setTimeout(function () { hideBroadcast(); if (apocOn()) sayFrom('benny.urgent.' + level, 4500, 1); }, RADIO_SHOW);          // ובנימין מגיב לשידור
+  }
+  function radioTick(dt) {
+    if (!apocOn()) { radioIn = RADIO_FIRST; return; }
+    if (insp || document.hidden) return;
+    radioIn -= dt;
+    if (radioIn > 0) return;
+    radioIn = RADIO_EVERY * (0.8 + Math.random() * 0.4);
+    broadcast();
+  }
 
   /* ================= שעון קיר =================
      במקום השעון הדיגיטלי שהיה בסרגל העליון: שעון מחוגים מפוקסל על הקיר של העמודה האמצעית, בגובה של המסגרת התלויה ובצד הימני (placeFrame).
@@ -2927,7 +3002,7 @@
     }
 
     heatStep(dt);
-    zombieStep(dt);
+    radioTick(dt);
 
     const prod = effCps();
     const gain = prod * dt;
@@ -2985,7 +3060,6 @@
   nextTicker();
   setInterval(nextTicker, 9000);
   renderDocs();
-  syncStoryBtns();
   storyTick();
   if (TXT.problems.length) console.warn('בעיות בקבצי הטקסט:\n' + TXT.problems.join('\n'));
   requestAnimationFrame(frame);

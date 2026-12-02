@@ -32,9 +32,6 @@
           <span class="track"></span>
           <span class="sw-label">אדמין</span>
         </label>
-        <!-- העלילה: שני הכפתורים מוסתרים עד שמגיע הזמן שלהם (js/game.js), והכיתוב שלהם ב-js/content/clicker/story.js -->
-        <button class="btn can" id="btnStory" hidden></button>
-        <button class="btn can" id="btnDoom" hidden></button>
         <button class="btn" id="btnRebirth" hidden>לידה מחדש</button>
         <button class="btn" id="btnSettings">הגדרות</button>
         <button class="btn" id="btnSave">שמירה</button>
@@ -128,6 +125,9 @@
           </div>
         </div>
 
+        <!-- שידור חירום מהרדיו (רק אחרי המסמך האחרון בעלילה): כתוב בלבד, מעל הרדיו. המיקום נקבע ב-game.js (broadcast) -->
+        <div class="radio-news" id="radioNews" role="status" hidden></div>
+
         <!-- שכבת הפלאפלים שקופצים בלחיצה: מעל הקליקר והכול -->
         <canvas id="popLayer" aria-hidden="true"></canvas>
       </section>
@@ -179,6 +179,11 @@
           </div>
         </div>
         <div class="scroll store-scroll">
+          <!-- תגליות: העלילה. מופיעה כשאפשר להתחיל אותה, ודוחפת את השדרוגים והבניינים למטה. נראית כמו שורת השדרוגים, אבל לוחצים כדי לפתוח ולא קונים (game.js, renderDisc) -->
+          <div id="discSec" hidden>
+            <div class="section-title"><span>תגליות <span class="up-count" id="discCount"></span></span></div>
+            <div class="upg-wrap min hov has" id="discWrap"><div class="upgrades" id="discoveries"></div></div>
+          </div>
           <div class="section-title upg-head">
             <span>שדרוגים <span class="up-count" id="upCount"></span></span>
           </div>
@@ -200,7 +205,7 @@
 
   <script>
     // הסדר חשוב: קודם קורא הטקסטים והטקסטים עצמם, אחר כך data, art, minigames, ובסוף game. כל קובץ עם חותמת זמן (ראו למעלה)
-    ['systems/content', 'content/clicker/news', 'content/clicker/benjamin', 'content/clicker/stand', 'content/clicker/story', 'content/clicker/documents', 'data', 'art', 'rowbg', 'minigames', 'systems/dialogue', 'systems/story', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
+    ['systems/content', 'content/clicker/news', 'content/clicker/benjamin', 'content/clicker/stand', 'content/clicker/story', 'content/clicker/documents', 'content/clicker/radio', 'data', 'art', 'rowbg', 'minigames', 'systems/dialogue', 'systems/story', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
   </script>
 </body>
 </html>
