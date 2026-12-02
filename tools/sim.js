@@ -138,12 +138,12 @@ function simulate(prof, days, seed) {
 
           S.goldClicks++;
           const bad = S.playSec >= 300 && R() < 0.1, eCps = cps * (S.buffs.frenzy > 0 ? 7 : 1);
-          if (!bad) S.golden++;                                  // a coin only for a good result
           if (!bad) {
             const r = R() * 100;
-            if (r < 45) S.buffs.frenzy = 77;
-            else if (r < 90) { const g = Math.min(S.falafel * 0.15, eCps * 900) + 13; S.falafel += g; S.total += g; }
-            else S.buffs.click = 13;
+            // coins as in game.js clickGolden: a lump of falafels always gives one, a multiplier only rarely
+            if (r < 45) { S.buffs.frenzy = 77; if (R() < 0.1) S.golden++; }
+            else if (r < 90) { const g = Math.min(S.falafel * 0.15, eCps * 900) + 13; S.falafel += g; S.total += g; S.golden++; }
+            else { S.buffs.click = 13; if (R() < 0.1) S.golden++; }
           } else {
             const r = R() * 140;                               // weights of the curses that matter for pacing (inspection and protection are ignored)
             if (r < 30) S.buffs.half = 60;

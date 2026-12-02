@@ -72,18 +72,14 @@ window.GAME = (function () {
   /* ---------- סוף המשחק ----------
      MAX_OWNED: התקרה לכל בניין (1000), ובמקום המחיר כתוב MAX. FINAL_BUILDING: "אתה", אפשר לקנות רק אחד, ורק כשכל שאר הבניינים במקסימום.
      עד אז הוא מופיע נעול (ברגע שיש אופה מוח), ועל העכבר כתוב רמז. הקנייה מסיימת את המשחק: מסך סיום עם סיכום, תודות וקרדיטים.
-     הטקסטים כאן זמניים (הבדיחות והתודות אצל בני): hint = הרמז על "אתה" הנעול, sub = ההודעה, thanks = שורות תודה, credits = תפקיד ושם. */
+     הטקסטים ב-js/content/clicker/story.js (ending.*). */
   const MAX_OWNED = 1000, FINAL_BUILDING = 'you';
+  // טקסט מתוך js/content (בסימולטור ב-node קבצי התוכן לא נטענים, ואז מוחזר fb)
+  const tx = function (id, fb) { const e = window.CONTENT && window.CONTENT.get(id); return e ? e.show : fb; };
+  const txs = function (name) { return window.CONTENT ? window.CONTENT.texts(name) : []; };
   const ENDING = {
-    title: 'נגמר המשחק',
-    sub: '(זמני) קנית את "אתה". הכול הגיע לקצה, ואין עוד מה לקנות.',
-    hint: '(זמני) משהו עוד לא שלם. כל מה שבנית צריך להגיע לקצה, ורק אז הדלת הזו תיפתח.',
-    thanks: ['(זמני) תודה ששיחקת עד הסוף.', '(זמני) תודה לכל מי שבדק, צחק וחזר עוד פעם.'],
-    credits: [
-      { role: 'יצירה ועיצוב', who: 'בני' },
-      { role: 'גרפיקה וסאונד של מיני-משחק הדום', who: 'Freedoom (רישיון BSD)' },
-      { role: '(זמני) עוד קרדיטים', who: 'יתווספו' },
-    ],
+    title: tx('ending.title', 'נגמר המשחק'), sub: tx('ending.sub', ''), hint: tx('ending.hint', ''), thanks: txs('ending.thanks'),
+    credits: txs('ending.credits').map(function (t) { const i = t.charAt(0) === '[' ? -1 : t.indexOf(': '); return i < 0 ? { role: t, who: '' } : { role: t.slice(0, i), who: t.slice(i + 2) }; }),
   };
 
   /* ---------- שדרוגי בניינים ----------
@@ -127,7 +123,7 @@ window.GAME = (function () {
   /* שדרוגים ושלבי יעד שמופיעים כשכבר נאפה חלק קטן ממחירם (בקוקי קליקר: חמישה אחוזים), כדי שתמיד יהיה יעד על המסך הרבה לפני שיש כסף אליו.
      (פעם זה היה כרבע מהמחיר, והיעדים הופיעו מאוחר.) */
   const UNLOCK_AT = 0.05;
-  /* פלאפל זהב כמטבע. מטבע מקבלים רק כשהתוצאה של הפלאפל הזהוב טובה (לא גורל מר, ולא פלאפל זהוב שכישוף זימן). ראו clickGolden ב-game.js.
+  /* פלאפל זהב כמטבע. מטבע מקבלים רק כשהתוצאה של הפלאפל הזהוב טובה (לא גורל מר, ולא פלאפל זהוב שכישוף זימן): תמיד כשהתוצאה היא לא מכפלה, ובמכפלה רק לפעמים. ראו clickGolden ב-game.js.
      בקוקי קליקר גוש סוכר מגיע בערך פעם ביום, ופלאפל זהוב מופיע אצלנו כל כמה דקות, אז מה שמרסן אותו הוא המחיר: כל רמה יקרה יותר.
      GOLD_LEVEL_COST: כמה מטבעות עולה הרמה הבאה. מכוונים כאן אחרי מדידה בסימולטור (tools/sim.js). */
   const GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, 2)); };
@@ -369,7 +365,6 @@ window.GAME = (function () {
   [50, 100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].forEach(function (n) { ACHIEVEMENTS.push({ id: 'blds_' + n, kind: 'blds', count: n, name: 'בניינים: ' + n, emoji: '🏗️' }); });
   [10, 25, 50, 100, 150, 200, 250, 300].forEach(function (n) { ACHIEVEMENTS.push({ id: 'ups_' + n, kind: 'ups', count: n, name: 'שדרוגים: ' + n, emoji: '⬆️' }); });
   [1, 10, 25, 50, 100, 150, 200, 250, 300, 400].forEach(function (n) { ACHIEVEMENTS.push({ id: 'all_' + n, kind: 'all', count: n, name: 'מכל בניין: ' + n, emoji: '🧱' }); });
-  [1, 50, 200].forEach(function (n) { ACHIEVEMENTS.push({ id: 'zpop_' + n, kind: 'zpop', count: n, name: 'זומבים: ' + n, emoji: '🧟' }); });
   [1, 7, 27, 77, 777, 7777].forEach(function (n) { ACHIEVEMENTS.push({ id: 'gold_' + n, kind: 'gold', count: n, name: 'פלאפל זהוב: ' + n, emoji: '🌟' }); });
   [3, 5, 7, 9, 11, 13, 15, 17].forEach(function (e) { ACHIEVEMENTS.push({ id: 'click_' + e, kind: 'click', value: Number('1e' + e), name: 'קליקים: 1e' + e, emoji: '👆' }); });
 
@@ -384,7 +379,6 @@ window.GAME = (function () {
       case 'ups':   return Object.keys(st.bought).length >= a.count;
       case 'all':   return BUILDINGS.every(function (b) { return (st.owned[b.id] || 0) >= a.count; });
       case 'gold':  return (st.goldClicks || 0) >= a.count;
-      case 'zpop':  return (st.zpops || 0) >= a.count;
       case 'click': return (st.clickMade || 0) >= a.value;
     }
     return false;                                                                    // secret: נפתח באירוע (unlockAch)
@@ -420,25 +414,20 @@ window.GAME = (function () {
   });
 
   /* ---------- האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker: One mind, Communal brainsweep, Elder Pact) ----------
-     שלושה שדרוגים בשרשרת, אחרי שנאפה מספיק (at). הראשון שואל "בטוח?" ומתחיל את האירוע. כל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
-     זומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם), החדשות מוזרות יותר, ויש בונוס ייצור גדול (global).
+     האירוע עצמו מתחיל ומחמיר לבד כשהסיפור מגיע לאפוקליפסה (js/systems/story.js, S.ev.level 1 עד 3). בכל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%).
+     שלושת השדרוגים כאן הם בונוס ייצור גדול (global) שאפשר לקנות אחרי שהאירוע הגיע לאותו שלב ונאפה מספיק (at). לא חייבים לקנות אותם.
      אחרי השלב השלישי אפשר להרגיע את האירוע בכסף (Elder Pledge) או לעצור אותו לתמיד במחיר של קצת ייצור (Elder Covenant), בפיצוציה.
-     המחירים הם המחירים של Cookie Clicker. הטקסטים והשמות זמניים (הבדיחות אצל בני). האירוע חוזר בכל לידה מחדש. */
+     המחירים הם המחירים של Cookie Clicker. השמות והטקסטים ב-js/content/clicker/story.js (event.ev_1 ...). לידה מחדש מאפסת את האירוע, והוא חוזר לבד. */
   const EVENT_UPS = [
-    { stage: 1, id: 'ev_1', name: 'הפלאפל המורעל', cost: 1.6e16, at: 1e15, global: 1.5, emoji: '☠️', desc: '(זמני) פלאפל ישן שנשכח בפינה כמה שנים.', warn: 'מישהו כבר אכל מזה בעבר. אתה בטוח שאתה רוצה לבשל עם זה? אי אפשר לחזור אחורה, והדברים יתחילו להשתנות.' },
-    { stage: 2, id: 'ev_2', name: 'המטבח נרקב', cost: 6.4e16, at: 5e15, global: 2, emoji: '☠️', desc: '(זמני) הריח כבר לא הולך.', warn: 'זה כבר לא רק פלאפל. אתה בטוח?' },
-    { stage: 3, id: 'ev_3', name: 'כולם מגיעים', cost: 2.56e17, at: 2e16, global: 3, emoji: '☠️', desc: '(זמני) אין דרך חזרה, חוץ מלהרגיע אותם בכסף.', warn: 'זה השלב האחרון. מכאן כל פלאפל זהוב הוא גורל מר, והם בכל מקום. בטוח?' },
+    { stage: 1, id: 'ev_1', cost: 1.6e16, at: 1e15, global: 1.5, emoji: '☠️' },
+    { stage: 2, id: 'ev_2', cost: 6.4e16, at: 5e15, global: 2, emoji: '☠️' },
+    { stage: 3, id: 'ev_3', cost: 2.56e17, at: 2e16, global: 3, emoji: '☠️' },
   ];
   EVENT_UPS.forEach(function (u) {
-    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: u.name, desc: u.desc, warn: u.warn, cost: u.cost,
-      unlocked: function (s) { return s.total >= u.at && (u.stage === 1 || !!(s.bought && s.bought['ev_' + (u.stage - 1)])); } });
+    const k = 'event.' + u.id + '.';
+    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: tx(k + 'name', u.id), desc: tx(k + 'desc', ''), cost: u.cost,
+      unlocked: function (s) { return s.total >= u.at && (!s.ev || s.ev.level === undefined || s.ev.level >= u.stage) && (u.stage === 1 || !!(s.bought && s.bought['ev_' + (u.stage - 1)])); } });      // בלי s.ev (הסימולטור): רק לפי כמה נאפה
   });
-  // שורות החדשות לפי שלב האירוע (זמניות)
-  const EV_TICKER = {
-    1: ['משהו בפלאפל לא בסדר. כולם מעמידים פנים שזה רגיל.', 'לקוחות מתלוננים על טעם מוזר, ומבקשים עוד.', 'הבסטה ריחנית היום. הריח לא נעים, אבל הוא מושך.'],
-    2: ['מאור לא נראה טוב. מאור לא עונה כשקוראים לו.', 'שמעו רעשים מהמטבח בלילה. אף אחד לא בדק.', 'הלקוחות מגיעים בשקט, אוכלים בשקט, והולכים בשקט.'],
-    3: ['הם בחוץ. כולם בחוץ.', 'העיר ריקה, חוץ מהם.', 'אל תפתח את הדלת. תמשיך לטגן.'],
-  };
 
   /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
      לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. זה שדרוג רגיל (בפלאפלים, בשורת השדרוגים), בדיוק כמו סוג סבתא:
@@ -533,7 +522,7 @@ window.GAME = (function () {
     { id: 'x_gloves',    name: 'כפפות סטריליות', emoji: '🧤', desc: 'קנית כפפות לטקס' },
     { id: 'x_shotgun',   name: 'מצוידים',        emoji: '🔫', desc: 'קנית שוטגאן' },
     { id: 'x_spell',     name: 'הכישוף הראשון',  emoji: '✨', desc: 'הטלת כישוף בפעם הראשונה' },
-    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'התחלת את האירוע' },
+    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'האפוקליפסה פרצה' },
     { id: 'x_ev2',       name: 'זה מחמיר',       emoji: '☠️', desc: 'האירוע הגיע לשלב השני' },
     { id: 'x_ev3',       name: 'אין דרך חזרה',   emoji: '☠️', desc: 'האירוע הגיע לשלב האחרון' },
     { id: 'x_calm',      name: 'שקט לרגע',       emoji: '🕊️', desc: 'הרגעת את האירוע בפעם הראשונה' },
@@ -543,85 +532,8 @@ window.GAME = (function () {
   ];
   SECRET_ACH.forEach(function (a) { ACHIEVEMENTS.push({ id: a.id, kind: 'secret', name: a.name, emoji: a.emoji, desc: a.desc }); });
 
-  /* ---------- הודעות ברקע (השורה שמתחלפת למעלה) ----------
-     אפשר מחרוזת רגילה, או { t: 'טקסט', when: (s, info) => boolean }  */
-  const own = function (id, n) { return function (s) { return (s.owned[id] || 0) >= (n || 1); }; };
-  const fcount = function (s) { return Object.keys(s.bought).filter(function (k) { return k.indexOf('fal_') === 0; }).length; };   // כמה סוגי פלאפל נקנו
-  const TICKER = [
-    `הבסטה פתוחה. פלאפל טרי, חם, ולפעמים אפילו מטוגן היום.`,
-    `לקוח שאל אם יש עמבה. לקוח שני שאל אם יש עוד עמבה.`,
-    `סקר: 100% מהישראלים בטוחים שהפלאפל של השכונה שלהם הכי טוב. 0% הצליחו להוכיח.`,
-    `זבוב נחת על הפלאפל. הזבוב ביקש תוספת.`,
-    `מישהו ביקש פלאפל בלי חריף. הבעלים עדיין מנסה להבין מה זה אומר.`,
-    `מחקר חדש: פלאפל הוא ארוחה מושלמת, אם לא סופרים את כל השאר.`,
-    `מכתב למערכת: "למה כדורי הפלאפל לא לגמרי עגולים?" תשובה: "כי כן."`,
-    `הבעלים: "השמן? בדיוק כמו ביום הפתיחה." השמן: "..."`,
-    `טיפ: הקליק הוא העובד הכי טוב שלך. הוא לא מבקש העלאה.`,
-    `הפיתה נקרעה. כולם הניחו שזה בגלל העמבה.`,
-    `ילד צעק "אמא, אני רוצה פלאפל!". ארבעה פלאפלים אחר כך, הוא כבר לא רוצה.`,
-    `צלחת הסלט נשארת בחוץ מאז 2017. אף אחד לא מעז לגעת בה.`,
-    `נשמע מישהו אומר "עוד אחד ואני הולך". זה היה לפני שלוש שעות.`,
-    `טחינה על המרפק היא סימן שהארוחה הצליחה.`,
-    `הוכח מדעית: ריח של שמן מטוגן מושך אנשים ממרחק של שלושה רחובות, ומרחיק אותם ממרחק של שניים.`,
-    { t: `יאללה, תלחץ על הפלאפל. הוא לא יקפוץ לבד.`,                                    when: function (s) { return s.clicks === 0; } },
-    { t: `המלקחיים נראים מרוצים. כמה שמלקחיים יכולים.`,                                 when: own('tongs') },
-    { t: `מאור, הבן של בנימין, שאל אם מותר לו לצאת. התשובה: "אחרי עוד אחד."`,           when: own('kid') },
-    { t: `מישהו הזמין צ'יפס. הצ'יפסר ענה: "פלאפל."`,                                    when: own('chipser') },
-    { t: `סניף זכיין חדש נפתח ליד הבסטה. הבעלים מתעקש שזה אותו פלאפל.`,              when: own('fryer') },
-    { t: `הבנק פתח סניף חדש. הפלאפל התרוקן ואז התמלא. אף אחד לא שאל.`,        when: own('tray') },
-    { t: `גלגל השווארמה מסתובב ומסתכל על הפלאפל. הוא לא אומר כלום, אבל אתה מרגיש.`,    when: own('shawarma') },
-    { t: `המלקחיים שאלו אם הם עדיין נחוצים. עמדת התפילין לא ענתה.`,                           when: own('former') },
-    { t: `שליח הקורקינט נעלם עם שלוש הזמנות. בטח עוד רגע הוא חוזר.`,                     when: own('ebike') },
-    { t: `המפעל עובד בשלוש משמרות. הפלאפל עובד בארבע.`,                                 when: own('factory') },
-    { t: `סניף חדש נפתח בעיר שלא ביקשה. הוא כבר מלא.`,                                  when: own('chain') },
-    { t: `הספינה יצאה. בנמל הבא שאלו: "יש עמבה?"`,                                      when: own('ship') },
-    { t: `דרך הפורטל רואים עולם שבו אף אחד לא שמע על קלוריות.`,                         when: own('portal') },
-    { t: `מכונת הזמן חזרה ל-1998. פיתה עלתה שמונה שקל. הנוסע בכה.`,                     when: own('time') },
-    { t: `קולה זירו וצלחת פלאפל. הבריאות שלך מתרגשת.`,                                  when: function (s) { return s.bought.zero; } },
-    { t: `הרחוב כולו מריח כמו שמן. השכנים מקווים שזה זמני.`,                            when: function (s, i) { return i.cps >= 100; } },
-    { t: `מיליון כדורים! השמן עדיין לא הוחלף.`,                                         when: function (s) { return s.total >= 1e6; } },
-    { t: `הפלאפל הצהוב מתעקש שהוא "רגיל". אף אחד לא מתווכח איתו.`,                      when: function (s) { return s.bought.fal_yellow; } },
-    { t: `יורד גשם. של פלאפל. בכל הצבעים, ואף אחד כבר לא זוכר מה הזמין.`,               when: function (s) { return fcount(s) >= 4; } },
-    { t: `שכן שאל מאיפה כל הפלאפלים הכתומים. הבעלים: "בטטה". השכן: "אה."`,             when: function (s) { return s.bought.fal_orange; } },
-  ];
-
-  /* ---------- מס הכנסה: הטקסטים (הפקיד לוקח בין 10% ל-50% מהכדורים שבבסטה) ----------
-     ticker – השורה בחדשות הבסטה. vendor – מה בנימין אומר. popup – המשפט שבחלון הקופץ.   */
-  const TAX_LINES = {
-    ticker: [
-      `פקיד מס הכנסה נכנס לבסטה. הוא לא הזמין כלום, הוא רק מסתכל על הקופה.`,
-      `מס הכנסה בדלת. מישהו הסתיר את הקבלות. הקבלות היו מוסתרות כבר ממילא.`,
-      `"סתם בדיקה שגרתית", אמר הפקיד, והלך עם חצי מהקופה.`,
-    ],
-    vendor: ['מס הכנסה?! אני לא אמרתי כלום!', 'תגיד לו שאני לא פה.', 'אמרו לי שזה לא יקרה השנה.', 'מאור! תחביא את הקופה!'],
-    popup: ['"קבלה? אין קבלה? אז זה בחשבון שלך."', '"זו לא גזילה, זו תרומה לאומית."', '"תודה על שיתוף הפעולה. לא שאלתי."', '"נתראה בשנה הבאה. או בשבוע הבא."'],
-  };
-
-  /* ---------- מכירת בניינים: מה בעל הבסטה אומר ----------
-     המפתח הוא ה-id של הבניין (tongs, kid, chipser...). המפתח _ הוא משפטים כלליים, שמתווספים לכל בניין.
-     כל מכירה בוחרת משפט אקראי מהרשימה של הבניין ומהכלליים. אפשר להוסיף כאן בדיחות בלי לגעת בקוד.  */
-  const SELL_LINES = {
-    _: ['מוכרים? בסדר. אני רושם הפסד.', 'היום קונים, מחר מוכרים. ככה זה בעסקים.', 'מי צריך את זה בכלל?', 'הוא יסתדר. כנראה.'],
-    kid: ['מאור! אני צוחק, תחזור!', 'מכרת את הבן? גם אני חשבתי על זה.'],
-    tongs: ['נעבוד עם הידיים. לא, לא אמרתי כלום על תקנות.'],
-    shawarma: ['הגלגל התחיל להסתובב לכיוון הדלת.'],
-    ebike: ['לפחות עכשיו לא יהיו עוד משלוחים "בדרך".'],
-  };
-
-  /* ---------- משפטים של בעל הבסטה (לחיצה עליו) ---------- */
-  const VENDOR_LINES = [
-    'מה אתה מסתכל?',
-    'לא, אין עמבה.',
-    'אנחנו סגורים. כבר שעה.',
-    'תן כסף ותשתוק.',
-    'זה חם. לא, אל תיגע.',
-    'אל תתקרב, אני מזיע.',
-    'הפלאפל לא יטגן את עצמו. טוב, אולי כן.',
-    'יש סלט. אל תשאל כמה זמן.',
-    'שלום, אחי. מה אתה רוצה?',
-    'כאן בנימין ובניו. מה אתה רוצה?',
-    'מאור! עוד כדורים!',
-  ];
+  /* ---------- טקסטים ----------
+     חדשות למעלה, משפטים של בנימין, מכירות, מס הכנסה, מפקח, אירוע וסוף המשחק נמצאים ב-js/content (הסבר: js/content/README.md). */
 
   /* ---------- הפיצוציה ממול ----------
      קניות חד פעמיות שנשארות לכל המשחק. האימוג'י זמני עד שתאושר גרפיקה.
@@ -632,13 +544,8 @@ window.GAME = (function () {
     { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, האירוע עדיין קורה, אבל אפשר להראות למפקח את הכפפות ולוותר על הביקורת בלי קנס. אבל גם בלי פרס.' },
     { id: 'shotgun', emoji: '🔫', name: 'שוטגאן', cost: 5e7, desc: 'ההגנה היחידה מפני הפרוטקשן. כשהם באים, הם הולכים בידיים ריקות.' },
   ];
-  /* הפתק שמבצבץ מצנצנת הטיפים: נבחר פעם אחת בכל רענון (לא מתחלף תוך כדי משחק). השורות הן זמניות, בני כותב את הבדיחות. כותבים קצר, שייכנס על פתק קטן. */
-  const TIPJAR_NOTES = [
-    'טיפים: כי גם שמן עולה כסף.',
-    'תן טיפ. הפלאפל יזכור.',
-    'אל תשאל לאן הטיפים הולכים.',
-    'טיפ של חמישה שקלים = חיוך של בנימין.',
-  ];
+  /* הפתק שמבצבץ מצנצנת הטיפים: נבחר פעם אחת בכל רענון (לא מתחלף תוך כדי משחק). השורות ב-js/content/clicker/stand.js (tipjar.note). */
+  const TIPJAR_NOTES = txs('tipjar.note');
   /* שירי הרדיו: רשימת נתיבים לקבצי שמע, למשל { name: 'שם השיר', src: 'assets/songs/shir1.mp3' }. מוסיפים כאן והרדיו מנגן אותם. */
   const RADIO_SONGS = [
     // { name: 'שיר ראשון', src: 'assets/songs/song1.mp3' },
@@ -674,5 +581,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES,EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

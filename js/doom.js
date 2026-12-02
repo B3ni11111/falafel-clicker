@@ -3,7 +3,7 @@
    רזולוציה 320×200 כמו המקור: 168 שורות לתצוגה ו-32 לסרגל הסטטוס בתחתית.
    מפה גדולה של עיר בלילה: המסעדה קטנה במרכז-דרום, ומסביב רחובות, חניון, פארק ובניינים. גלים של זומבים שמגיעים מרחוק ומתחזקים.
    הנשקים, חפצים וצלילים של דום הם של Freedoom (חינמי, רישיון BSD) ונמצאים ב-assets/doom (כלי: tools/wad-extract.js).
-   מה לערוך: WEAPONS (נשקים), LINES (המשפטים של הדמות), ENEMY_TYPES (הזומבים), ובניית המפה (buildWorld).
+   מה לערוך: WEAPONS (נשקים), ENEMY_TYPES (הזומבים), ובניית המפה (buildWorld). המשפטים והשלטים: js/content/doom.
    ============================================================ */
 (function () {
   'use strict';
@@ -22,43 +22,6 @@
   const SET = { music: true, sfx: 0.8, sens: 1, minimap: true, lock: false, station: 0 };
   try { Object.assign(SET, JSON.parse(localStorage.getItem('doom.settings.v1') || '{}')); } catch (e) { /* ignore */ }
   const saveSet = function () { try { localStorage.setItem('doom.settings.v1', JSON.stringify(SET)); } catch (e) { /* ignore */ } };
-
-  /* ---------- משפטים של הדמות (זמני: בני כותב את הבדיחות) ---------- */
-  const LINES = {
-    start: ['בואו נסגור את המקום.'],
-    wave: ['הם באים!', 'עוד גל.'],
-    kill: ['אחד פחות.', 'קח את זה.'],
-    hurt: ['זה כואב...', 'אוי.'],
-    low: ['אני חייב לאסוף עוד בריאות!'],
-    health: ['כמו חדש.'],
-    ammo: ['תחמושת.'],
-    shells: ['פגזים.'],
-    armor: ['שריון.'],
-    gun: ['נשק חדש!'],
-    locked: ['השוטגן עוד לא נקנה בפיצוצייה.'],
-    keys: ['מצאתי את המפתחות של האוטו.'],
-    carlocked: ['האוטו נעול. המפתחות באחת המגירות במטבח.'],
-    m16: ['ה-M16 שלי מהצבא. חיכה לי בתא המטען.'],
-    empty: ['ריק.'],
-    dead: ['מאור נפל...'],
-    clear: ['נקי. בינתיים.'],
-    hurryShaw: ['השווארמה מתחילה להשחיר. תחזור מהר למטבח!'],
-    hurryFry: ['הפלאפל בשמן מתחיל להישרף. תחזור מהר למטבח!'],
-    urgentShaw: ['השווארמה כמעט נשרפה! רוץ למטבח!'],
-    urgentFry: ['הפלאפל כמעט נשרף! רוץ למטבח!'],
-    burntShaw: ['השווארמה נשרפה! המטבח מלא עשן.'],
-    burntFry: ['הפלאפל נשרף! המטבח מלא עשן.'],
-    turned: ['סובבתי את השווארמה.'],
-    swapped: ['פלאפל טרי בשמן.'],
-    cleaned: ['ניקיתי. מתחילים מחדש.'],
-    fresh: ['עוד טרי. אין צורך.'],
-    newgun: ['נשק חדש הופיע במפה!'],
-    noammo: ['נגמרה התחמושת! כדורי פלאפל קפואים במקרר, או הסכין.'],
-    balls: ['כדורי פלאפל קפואים. אפשר לזרוק (6).'],
-    fridgeFull: ['כבר לקחתי מספיק כדורים.'],
-    radioLocked: ['המוזיקה קבועה. אפשר לשחרר בהגדרות.'], radioMissing: ['אין קובץ של השיר הזה.'],
-    carGren: ['רימון! הוא היה מתחת למושב.'], carLoot: ['מצאתי משהו ברכב.'], grenFull: ['אי אפשר לסחוב עוד רימונים. קודם תשתמש באחד.'], gren: ['רימון.'],
-  };
 
   /* ---------- נשקים: ציורים ואנימציות של Freedoom (assets/doom/weapons). seq = שלבי הירי [שם ציור, כמה TIC]; flash = הבזק; alt = ציורים מתחלפים (צ'יינגאן).
      בני יוסיף כאן נשק משלו (M16, נגב): slot הוא המקש, ו-ready הוא שם הציור במנוחה. הזמנים והנזק הם של דום. ---------- */
@@ -83,8 +46,9 @@
   const MW = 64, MH = 48, GRID = new Uint8Array(MW * MH), FT = new Uint8Array(MW * MH).fill(1), PROPS = [], LAMPS = [], CIRCLES = [], ZBLOCK = new Uint8Array(MW * MH);
   const gi = function (x, y) { return y * MW + x; };
   const REST = { x0: 38, y0: 30, x1: 53, y1: 39 };                                       // המסעדה: קטנה, פנים של 11×8 תאים
-  /* שלטי חוצות בעיר: כאן בני כותב בדיחות (זמני: שורות לדוגמה). כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות */
-  const BILLBOARD_JOKES = ['פלאפל בנימין: עכשיו עם פחות זבובים', 'כאן אוכלים. שם מתים', 'השמן הכי ותיק בעיר', 'אין עמבה. תפסיקו לשאול', 'ביקורת? איזו ביקורת?', 'מבצע: פלאפל ועוד פלאפל', 'זומבים לא משלמים. אנחנו מגישים בכל זאת', 'נעים להכיר: הסכין של מאור'];
+  /* שלטי חוצות בעיר: כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות. השורות: js/content/doom/messages.js (doom.billboard) */
+  const BILLBOARD_JOKES = window.CONTENT.texts('doom.billboard');
+  if (!BILLBOARD_JOKES.length) BILLBOARD_JOKES.push(' ');                                // קובץ טקסט שבור לא מפיל את המפה
   function buildWorld() {
     const fillF = function (x0, y0, x1, y1, t) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FT[gi(x, y)] = t; };
     const fillW = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[gi(x, y)] = v; };
@@ -102,11 +66,11 @@
     fillW(REST.x0, REST.y0, REST.x1, REST.y0, 1); fillW(REST.x0, REST.y1, REST.x1, REST.y1, 1); fillW(REST.x0, REST.y0, REST.x0, REST.y1, 1); fillW(REST.x1, REST.y0, REST.x1, REST.y1, 1);
     fillF(REST.x0 + 1, REST.y0 + 1, 46, REST.y1 - 1, 4); fillF(47, REST.y0 + 1, REST.x1 - 1, REST.y1 - 1, 5);
     // פנים (11×8, עמודות x=39 עד 49, שורות y=31 עד 38): S בר סלטים, o שולחן, h כיסא, N הדלפק של בנימין, K קיר נירוסטה (המטבח ליין צר מימין), C לוח מחשב
-    ['........K..', 'S.......C..', 'S....hohK..', 'S.hoh......', '...........', '........K..', '...NNN..K..', '........K..'].forEach(function (row, j) {
+    ['........K..', 'S.......C..', 'S....hohK..', 'S.hoh......', '...........', '........K..', '.....NNNK..', '........K..'].forEach(function (row, j) {
       for (let i = 0; i < 11; i++) {
         const x = 39 + i, y = 31 + j, c = row[i];
         if (c === 'K') GRID[gi(x, y)] = 4; else if (c === 'C') GRID[gi(x, y)] = 5; else if (c === 'S') prop('salad', x, y); else if (c === 'o') smallProp('table', x, y, 0, 0, 0.3);
-        else if (c === 'h') smallProp('chair', x, y, row[i + 1] === 'o' ? 0.54 : row[i - 1] === 'o' ? -0.54 : 0, 0, 0.14); else if (c === 'N') prop('counter', x, y, { v: x === 43 ? 1 : 0 });
+        else if (c === 'h') smallProp('chair', x, y, row[i + 1] === 'o' ? 0.54 : row[i - 1] === 'o' ? -0.54 : 0, 0, 0.14); else if (c === 'N') prop('counter', x, y, { v: x === 45 ? 1 : x === 46 ? 2 : 0 });       // הדלפק בפינה, צמוד לקיר המטבח: ויטרינה, קופה, וקטע חלק עם הרדיו
       }
     });
     // המטבח (ליין צר, עמודה x=49 לאורך הקיר, ועמודה x=48 נשארת פנויה להליכה): מקרר, צ'יפסר, מגירות, גלגל שווארמה, כיריים. על הקירות מדפים ומחבתות (לא חוסמים)
@@ -114,8 +78,8 @@
     [[48.12, 33.0, 'jars', 0.5], [48.12, 36.0, 'jars', 0.5], [48.12, 38.0, 'jars', 0.5], [48.6, 31.12, 'pans', 0.62], [49.4, 31.12, 'pans', 0.62], [49.62, 32.5, 'hood', 0.72], [49.62, 37.5, 'hood', 0.72], [48.12, 37.0, 'rail', 0.6], [49.5, 38.85, 'exitsign', 0.74], [52.9, 33.0, 'pitashelf', 0.5], [52.9, 36.0, 'pitashelf', 0.5], [52.9, 34.5, 'clock', 0.62], [50.5, 31.12, 'pans', 0.62], [51.5, 31.12, 'pans', 0.62], [51.0, 38.92, 'jars', 0.5]].forEach(function (c) { PROPS.push({ kind: c[2], x: c[0], y: c[1], lift: c[3] }); });
     // המטבח הוגדל (הקיר המזרחי זז): מאחורי שורת הבישול יש חלל אחורי עם שולחני הכנה, מקפיא, שקי קמח, פח ומדפי פיתות. כולם קישוט בלבד, בלי אינטראקציה. בנימין עומד בקופה
     smallProp('prep', 51, 31, 0, 0, 0.4); prop('freezer', 52, 31); prop('sink', 52, 34); prop('sacks', 52, 37); smallProp('bin', 52, 38, -0.1, 0, 0.2);
-    PROPS.push({ kind: 'laptop', x: 45.5, y: 33.5, lift: 0.36 }); PROPS.push({ kind: 'radio', x: 43.78, y: 37.4, lift: 0.4 });          // לפטופ שמשחק פלאפל קליקר על אחד השולחנות, ורדיו על הדלפק (E)
-    smallProp('bennynpc', 43, 38, 0, 0.1, 0.3);
+    PROPS.push({ kind: 'laptop', x: 45.5, y: 33.5, lift: 0.36 }); PROPS.push({ kind: 'radio', x: 46.1, y: 37.4, lift: 0.24 });          // לפטופ שמשחק פלאפל קליקר על אחד השולחנות, ורדיו על הדלפק (E)
+    smallProp('bennynpc', 45, 38, 0, 0.1, 0.3);                                             // בנימין מאחורי הקופה
     GRID[gi(43, 30)] = 0; GRID[gi(44, 30)] = 0; GRID[gi(38, 35)] = 0; GRID[gi(49, 39)] = 0;                      // דלת ראשית (צפון), דלת צדדית (מערב), דלת אחורית במטבח (דרום)
     [[40, 30], [41, 30], [46, 30], [47, 30], [40, 39], [41, 39], [38, 32], [38, 38]].forEach(function (c) { GRID[gi(c[0], c[1])] = 2; });
     // פנסי רחוב (גם נותנים אור לאזור שמסביב)
@@ -151,7 +115,7 @@
   for (let y = 0; y < MH; y++) for (let x = 0; x < MW; x++) {
     let l = BASE_LIGHT[REGION[y * MW + x]];
     if (REGION[y * MW + x] === 0) LAMPS.forEach(function (p) { const d = Math.hypot(p[0] - x - 0.5, p[1] - y - 0.5); if (d < 6) l += 0.55 * Math.pow(1 - d / 6, 1.3); });
-    [[43.5, 37.0, 3.4, 0.3], [39.7, 33.0, 3.2, 0.3]].forEach(function (a) { const d = Math.hypot(a[0] - x - 0.5, a[1] - y - 0.5); if (d < a[2] && REGION[y * MW + x] === 1) l += a[3] * (1 - d / a[2]); });     // אורות בר הסלטים והדלפק
+    [[45.5, 37.0, 3.4, 0.3], [39.7, 33.0, 3.2, 0.3]].forEach(function (a) { const d = Math.hypot(a[0] - x - 0.5, a[1] - y - 0.5); if (d < a[2] && REGION[y * MW + x] === 1) l += a[3] * (1 - d / a[2]); });     // אורות בר הסלטים והדלפק
     LMAP[y * MW + x] = Math.min(1.1, l);
   }
   let kf = 1;
@@ -465,6 +429,9 @@
       rc(g, [150, 200, 225], 3, 3, 42, 8); rc(g, [210, 236, 248], 3, 3, 42, 1);
       [[5, [150, 96, 44]], [12, [150, 96, 44]], [19, [226, 196, 140]], [26, [226, 196, 140]], [33, [106, 168, 79]], [39, [224, 102, 102]]].forEach(function (c) { rc(g, c[1], c[0], 7, 5, 4); rc(g, mulC(c[1], 1.25), c[0], 7, 5, 1); });
     }),
+    counterPlain: boxSprite(48, 22, function (g) {                                         // קטע דלפק בלי ויטרינה: משטח נקי, והרדיו עומד עליו
+      rc(g, [104, 64, 34], 0, 12, 48, 10); rc(g, [150, 100, 54], 0, 10, 48, 3); rc(g, [176, 124, 70], 0, 10, 48, 1); rc(g, [80, 48, 24], 0, 19, 48, 3); rc(g, [124, 80, 42], 3, 14, 18, 5); rc(g, [124, 80, 42], 26, 14, 18, 5);
+    }),
     counterReg: boxSprite(48, 22, function (g) {                                           // החלק עם הקופה והסרוכית
       rc(g, [104, 64, 34], 0, 12, 48, 10); rc(g, [150, 100, 54], 0, 10, 48, 3); rc(g, [80, 48, 24], 0, 19, 48, 3); rc(g, [124, 80, 42], 3, 14, 42, 5);
       rc(g, [40, 42, 48], 6, 3, 18, 8); rc(g, [20, 60, 30], 8, 4, 12, 4); rc(g, EM, 9, 5, 10, 2); rc(g, [70, 72, 80], 5, 10, 20, 2);       // קופה עם מסך מואר
@@ -553,14 +520,20 @@
     lines.forEach(function (ln, i) { pixelText(g, ln, 50, (lines.length > 1 ? 24 : 31) + i * 12, 'bold ' + fsz + 'px Arial', [34, 26, 20]); });
     return dataOf(outline(c, [20, 16, 12]));
   });
-  let LAPTOP = [];
-  function laptopFrame(k) {                                                                // לפטופ קטן עם המשחק: קיר חום, הפלאפל באמצע (פועם), ומונה שעולה. לא ברזולוציה גבוהה, אבל ברור מה זה
-    const c = canvasOf(40, 32), g = c.getContext('2d'); g.imageSmoothingEnabled = false;
-    rc(g, [150, 154, 164], 2, 25, 36, 5); rc(g, [196, 200, 210], 2, 25, 36, 1); rc(g, [100, 104, 114], 4, 29, 32, 2); rc(g, [80, 84, 94], 12, 27, 16, 1);
-    rc(g, [66, 70, 80], 4, 2, 32, 24); rc(g, [24, 26, 32], 5, 3, 30, 22); rc(g, [86, 56, 34], 6, 4, 28, 20); rc(g, [112, 74, 44], 6, 4, 28, 3);
-    const s = k ? 17 : 15; if (FAL_IMG.complete && FAL_IMG.naturalWidth) g.drawImage(FAL_IMG, 0, 0, FAL_IMG.naturalWidth, FAL_IMG.naturalHeight, Math.round(20 - s / 2), Math.round(14 - s / 2 + 1), s, s);
-    text3(g, String(1200 + k * 13), 8, 6, 'rgb(255,240,170)');
-    return dataOf(outline(c, [20, 16, 12]));
+  /* לפטופ עם צילום מסך אמיתי מהקליקר (שחקן באמצע משחק). אותו מבנה בשבילו ולמבט מקרוב ב-E. כמה גדלים מוקטנים בהחלקה, כדי שהמסך יישאר חד מכל מרחק */
+  const LAP_SRC = 'assets/doom/things/laptop-screen.jpg';
+  let LAPTOP = null;
+  function laptopSprite() {
+    const base = canvasOf(40, 32), bg = base.getContext('2d');
+    rc(bg, [150, 154, 164], 2, 25, 36, 5); rc(bg, [196, 200, 210], 2, 25, 36, 1); rc(bg, [100, 104, 114], 4, 29, 32, 2); rc(bg, [80, 84, 94], 12, 27, 16, 1);
+    rc(bg, [66, 70, 80], 4, 2, 32, 24); rc(bg, [24, 26, 32], 5, 3, 30, 22); rc(bg, [86, 56, 34], 6, 4, 28, 20);
+    const shell = outline(base, [20, 16, 12]);
+    const mips = [6, 4, 3, 2, 1.5].map(function (k) {
+      const c = canvasOf(40 * k, 32 * k), g = c.getContext('2d'); g.imageSmoothingEnabled = false; g.drawImage(shell, 0, 0, c.width, c.height);
+      if (LAP_SHOT.complete && LAP_SHOT.naturalWidth) { g.imageSmoothingEnabled = true; g.imageSmoothingQuality = 'high'; g.drawImage(LAP_SHOT, 6 * k, 4 * k, 28 * k, 20 * k); }
+      return dataOf(c);
+    });
+    return { w: mips[0].w, h: mips[0].h, data: mips[0].data, canvas: mips[0].canvas, mips: mips };
   }
   function leafTree(v) {                                                                  // עץ עם עלים: גזע וצמרת מעיגולים עם הצללה מלמעלה-שמאל
     const c = canvasOf(56, 86), g = c.getContext('2d');
@@ -578,11 +551,11 @@
   SPR.ltree1 = leafTree(1); SPR.ltree2 = leafTree(2);
   /* ידיים ונשקים: js/doom-art.js (M16 מקוצר, סכין, וכדור הפלאפל הקפוא ביד). הכדור הוא ציור "פלאפל קפוא" שכבר קיים במשחק (ART.tintSprite עם GAME.UPGRADES), לא ציור חדש */
   const CW = {};
+  const LAP_SHOT = new Image(); LAP_SHOT.onload = LAP_SHOT.onerror = function () { LAPTOP = laptopSprite(); }; LAP_SHOT.src = LAP_SRC;
   const FAL_IMG = new Image();                                                             // הפלאפל האמיתי של בני (assets/falafel.png), צבוע בצבעי "פלאפל קפוא" בדיוק כמו בשדרוג. לא הציור הישן שנוצר בקוד
   FAL_IMG.onload = function () {
     let fz = null; try { const u = GAME.UPGRADES.filter(function (x) { return x.id === 'fal_frozen'; })[0]; fz = ART.tintSprite(FAL_IMG, u.falafel); } catch (e) { fz = null; }
     if (fz) SPR.ball = dataOf(fz);
-    LAPTOP = [laptopFrame(0), laptopFrame(1)];
     Object.assign(CW, DOOM_ART.build({ ball: fz, grenade: true }));
   };
   FAL_IMG.src = 'assets/falafel.png';
@@ -600,7 +573,7 @@
     MM_BASE[y * MW + x] = rgba(c[0], c[1], c[2]);
   }
   const PROPDEF = {
-    fridge: { fb: 'fridge', h: 0.9 }, fryer: { fb: 'fryerFb', h: 0.46 }, drawer: { fb: 'drawer', h: 0.42 }, shawarma: { thing: 'shawarma', fb: 'shawarmaFb', h: 0.8, ds: 60 }, stove: { fb: 'stove', h: 0.42 }, jars: { fb: 'jars', h: 0.3 }, pans: { fb: 'pans', h: 0.3 }, sink: { fb: 'sink', h: 0.42 }, hood: { fb: 'hood', h: 0.28 }, rail: { fb: 'rail', h: 0.22 }, exitsign: { fb: 'exitsign', h: 0.12 }, laptop: { fb: 'clock', h: 0.2 }, billboard: { fb: 'clock', h: 1.25 }, radio: { thing: 'radio', fb: 'clock', h: 0.26, ds: 154 }, prep: { fb: 'prep', h: 0.42 }, freezer: { fb: 'freezer', h: 0.95 }, sacks: { fb: 'sacks', h: 0.4 }, bin: { fb: 'bin', h: 0.3 }, pitashelf: { fb: 'pitashelf', h: 0.2 }, clock: { fb: 'clock', h: 0.12 }, bennynpc: { fb: 'prep', h: 0.8 },
+    fridge: { fb: 'fridge', h: 0.9 }, fryer: { fb: 'fryerFb', h: 0.46 }, drawer: { fb: 'drawer', h: 0.42 }, shawarma: { thing: 'shawarma', fb: 'shawarmaFb', h: 0.8, ds: 60 }, stove: { fb: 'stove', h: 0.42 }, jars: { fb: 'jars', h: 0.3 }, pans: { fb: 'pans', h: 0.3 }, sink: { fb: 'sink', h: 0.42 }, hood: { fb: 'hood', h: 0.28 }, rail: { fb: 'rail', h: 0.22 }, exitsign: { fb: 'exitsign', h: 0.12 }, laptop: { fb: 'clock', h: 0.32 }, billboard: { fb: 'clock', h: 1.25 }, radio: { thing: 'radio', fb: 'clock', h: 0.26, ds: 154 }, prep: { fb: 'prep', h: 0.42 }, freezer: { fb: 'freezer', h: 0.95 }, sacks: { fb: 'sacks', h: 0.4 }, bin: { fb: 'bin', h: 0.3 }, pitashelf: { fb: 'pitashelf', h: 0.2 }, clock: { fb: 'clock', h: 0.12 }, bennynpc: { fb: 'prep', h: 0.8 },
     tree: { thing: 'TRE1A0', fb: 'tree', h: 1.0, ds: 110 }, barrel: { thing: 'BAR1A0', fb: 'barrel', h: 0.28, ds: 128 }, lamp: { fb: 'lamp', h: 1.1 }, bench: { fb: 'bench', h: 0.32 }, trash: { fb: 'trash', h: 0.3 },
     barrier: { fb: 'barrier', h: 0.42 }, crate: { fb: 'crate', h: 0.4 }, chair: { fb: 'chair', h: 0.32 }, salad: { fb: 'salad', h: 0.5 }, counter: { fb: 'counter', h: 0.45 }, table: { fb: 'table', h: 0.42 },
   };
@@ -638,8 +611,8 @@
     enemies = []; particles = [];
     pickups = [                                                                            // במטבח רק בריאות ושריון. רוב התחמושת בחוץ ומפוזרת, כך שמאור חייב לצאת ולחזור. נשקים מופיעים רק אחרי כמה זמן (appear, בשניות)
       { x: 48.5, y: 32.5, k: 'health' }, { x: 48.5, y: 37.5, k: 'armor' },
-      { x: 44.7, y: 38.5, k: 'gren' }, { x: 45.5, y: 38.5, k: 'gren' }, { x: 46.3, y: 38.5, k: 'gren' },                 // מתחת לדלפק של בנימין: אי אפשר לקחת הכול, יש תקרה של ארבעה רימונים
-      { x: 41.2, y: 38.75, k: 'shotgun', wall: true, appear: 40 },                        // השוטגן על הקיר ליד הדלפק: נפתח רק אם נקנה בפיצוצייה
+      { x: 43.2, y: 38.5, k: 'gren' }, { x: 43.8, y: 38.5, k: 'gren' }, { x: 44.4, y: 38.5, k: 'gren' },                 // מתחת לדלפק של בנימין: אי אפשר לקחת הכול, יש תקרה של ארבעה רימונים
+      { x: 42.7, y: 38.75, k: 'shotgun', wall: true, appear: 40 },                        // השוטגן על הקיר ליד הדלפק: נפתח רק אם נקנה בפיצוצייה
       { x: 6.5, y: 33.5, k: 'bull' }, { x: 23.5, y: 33.5, k: 'bull' }, { x: 17.5, y: 44.5, k: 'shel' },
       { x: 35.5, y: 35.5, k: 'bull' }, { x: 56.5, y: 27.5, k: 'shel' },
       { x: 31.5, y: 43.5, k: 'bull' }, { x: 31.5, y: 12.5, k: 'bull' }, { x: 45.5, y: 22.5, k: 'shel' }, { x: 2.5, y: 22.5, k: 'bullbox' },
@@ -656,9 +629,9 @@
   /* ---------- הודעות וכרזות גל ---------- */
   const msgEl = document.getElementById('msg'), waveEl = document.getElementById('wave'), waveSub = document.getElementById('waveSub');
   function say(key, force, secs) {
-    const arr = LINES[key]; if (!arr) return;
     const now = performance.now(); if (!force && lastLine[key] && now - lastLine[key] < 2500) return;
-    lastLine[key] = now; msgEl.textContent = pick(arr); msgEl.classList.add('on'); msgT = secs || 2.6;
+    const e = window.DIALOGUE.pick('doom.say.' + key); if (!e) return;
+    lastLine[key] = now; msgEl.textContent = e.show; msgEl.classList.add('on'); msgT = secs || 2.6; window.DIALOGUE.voice(e);
   }
   let bannerT = 0;
   function banner(title, sub, secs) { waveEl.firstChild.textContent = title; waveSub.textContent = sub || ''; waveEl.classList.add('on'); bannerT = secs; }
@@ -961,7 +934,9 @@
     return true;
   }
   /* ---------- אינטראקציה (E): מגירות, מקרר (כדורי פלאפל קפואים), שווארמה, מכונת טיגון והרכב של מאור. בלי מפתחות הרכב נעול ---------- */
-  const hintEl = document.getElementById('hint'), TARGETS = { drawer: 1.5, shawarma: 1.5, fryer: 1.5, fridge: 1.5, car: 2, radio: 1.8 };
+  const hintEl = document.getElementById('hint'), TARGETS = { drawer: 1.5, shawarma: 1.5, fryer: 1.5, fridge: 1.5, car: 2, radio: 1.8, laptop: 1.8 };
+  const lapView = document.getElementById('lapview'); lapView.querySelector('img').src = LAP_SRC;
+  function showLaptop(on) { if (lapView.hidden !== !on) lapView.hidden = !on; }                  // מבט מקרוב על מסך הלפטופ: E פותח וסוגר, וגם נסגר כשמתרחקים או מפנים את המבט
   function radioUse() {                                                                    // הרדיו מחליף תחנה (המוזיקה לא נכבית). אם השחקן קבע בהגדרות מוזיקה קבועה, הוא לא מחליף
     if (SET.lock) { say('radioLocked', true); sfx('noway', 0.3); return; }
     SET.station = (SET.station + 1) % stations().length; saveSet(); musicOn = true; SET.music = true; applyStation(SET.station, true); sfx('pick', 0.4);
@@ -980,6 +955,7 @@
     if (p.maor) return S.carOpened ? '' : (P.hasKeys ? 'E: לפתוח את הרכב של מאור' : 'E: הרכב נעול');
     if (p.kind === 'drawer') return S.drawers[p.id].opened ? '' : 'E: לחפש במגירה';
     if (p.kind === 'radio') return SET.lock ? 'מוזיקה קבועה (נעול בהגדרות)' : 'E: להחליף תחנה ברדיו';
+    if (p.kind === 'laptop') return lapView.hidden ? 'E: להסתכל בלפטופ' : 'E: לסגור';
     if (p.kind === 'car') return S.carDone[p.cid] ? '' : 'E: לחפש ברכב';
     if (p.kind === 'fridge') return 'E: לקחת כדורי פלאפל קפואים';
     const st = S.kit[p.kind === 'shawarma' ? 'shaw' : 'fry'];
@@ -987,7 +963,7 @@
     if (st.t < 0.2) return '';
     return p.kind === 'shawarma' ? 'E: לסובב את השווארמה' : 'E: להחליף את הפלאפל בשמן';
   }
-  function updateHint() { S.target = findTarget(); const t = S.target ? hintFor(S.target) : ''; hintEl.textContent = t; hintEl.classList.toggle('on', !!t); }
+  function updateHint() { S.target = findTarget(); if (!S.target || S.target.kind !== 'laptop' || S.dead) showLaptop(false); const t = S.target ? hintFor(S.target) : ''; hintEl.textContent = t; hintEl.classList.toggle('on', !!t); }
   function useTarget() {
     const p = S.target; if (!p || S.dead || S.paused) return;
     if (p.maor) {
@@ -996,6 +972,7 @@
       S.carOpened = true; face('grin', 2.4, 2); P.hasKeys = false; P.owned[4] = true; P.ammo.bull = Math.min(P.max.bull, P.ammo.bull + 40); setWeapon(4); say('m16', true); sfx('weapon', 0.6); return;
     }
     if (p.kind === 'radio') { radioUse(); return; }
+    if (p.kind === 'laptop') { const open = lapView.hidden; showLaptop(open); if (open) { say('laptop', true); sfx('pick', 0.3); } updateHint(); return; }
     if (p.kind === 'car') {                                                                // חיפוש ברכב: אפשר למצוא כל לוט (רימון, תחמושת, בריאות, שריון, יהלומים) או כלום
       if (S.carDone[p.cid]) return; S.carDone[p.cid] = true; sfx('door', 0.4); const r = Math.random();
       if (r < 0.14) { if (P.ammo.gren < P.max.gren) { P.ammo.gren++; say('carGren', true); sfx('pick', 0.5); face('happy', 1.4, 1); } else { S.carDone[p.cid] = false; say('grenFull', true); } }
@@ -1142,10 +1119,10 @@
       const d = PROPDEF[p.kind]; let spr, h, burn = p.kind === 'shawarma' ? kitBurn('shaw') : 0;
       if (p.kind === 'car') { spr = p.maor ? CAR_MAOR : CARS[p.v]; h = 0.5; }
       else if (p.kind === 'drawer') { spr = S.drawers[p.id].opened ? SPR.drawerOpen : SPR.drawer; h = d.h; }
-      else if (p.kind === 'counter' && p.v === 1) { spr = SPR.counterReg; h = d.h; }
+      else if (p.kind === 'counter' && p.v) { spr = p.v === 1 ? SPR.counterReg : SPR.counterPlain; h = d.h; }
       else if (p.kind === 'fryer') { spr = FRYERS[Math.min(FRYERS.length - 1, Math.floor(kitBurn('fry') * FRYERS.length))]; h = d.h; }
       else if (p.kind === 'bennynpc') { spr = BENNY_IMG.complete && BENNY_IMG.naturalWidth && ENEMY_TYPES.benny.spr.walk ? ENEMY_TYPES.benny.spr.walk[0] : null; h = d.h; if (!spr) return; }
-      else if (p.kind === 'laptop') { spr = LAPTOP[Math.floor(S.time * 2.5) & 1]; h = d.h; if (!spr) return; }
+      else if (p.kind === 'laptop') { spr = LAPTOP; h = d.h; if (!spr) return; }
       else if (p.kind === 'billboard') { spr = BB[p.bi]; h = d.h; }
       else if (p.kind === 'tree' && p.leaf) { spr = SPR['ltree' + p.leaf]; h = 1.45; }
       else { const t = d.thing && THING[d.thing]; if (t) { spr = t; h = t.h / d.ds * (p.kind === 'tree' ? 1.15 : 1); } else { spr = SPR[d.fb]; h = d.h; } }
@@ -1178,7 +1155,8 @@
         for (let yy = cy - r; yy <= cy + r; yy++) for (let xx = cx - r; xx <= cx + r; xx++) if (xx >= 0 && xx < W && yy >= 0 && yy < VH && tY < zbuf[xx]) buf[yy * W + xx] = col;
         return;
       }
-      const spr = it.spr, sw = sh * spr.w / spr.h, xl = Math.floor(scrX - sw / 2), xr = Math.floor(scrX + sw / 2);
+      let spr = it.spr; if (spr.mips) spr = spr.mips.filter(function (m) { return m.h <= sh * 1.35; })[0] || spr.mips[spr.mips.length - 1];       // ציור עם כמה גדלים (הלפטופ): לוקחים את זה שקרוב לגודל על המסך, כדי שלא יתפרק מרחוק
+      const sw = sh * spr.w / spr.h, xl = Math.floor(scrX - sw / 2), xr = Math.floor(scrX + sw / 2);
       for (let x = Math.max(0, xl); x <= Math.min(W - 1, xr); x++) {
         if (tY >= zbuf[x]) continue;
         const tx = Math.min(spr.w - 1, Math.floor((x - xl) / sw * spr.w)), y0 = Math.max(0, Math.floor(top)), y1 = Math.min(VH - 1, Math.floor(top + sh));
@@ -1329,7 +1307,7 @@
     document.getElementById('panel').classList.toggle('wide', menuPage === 'help'); document.getElementById('panel').scrollTop = 0;
   }
   function openMenu(mode, title, text, rows) {
-    menuMode = mode; menuPage = 'main'; menuTitle = title; menuRows = rows || null; menuT = performance.now(); S.paused = true; mouseDown = false;
+    menuMode = mode; menuPage = 'main'; menuTitle = title; menuRows = rows || null; menuT = performance.now(); S.paused = true; mouseDown = false; showLaptop(false);
     ovTitle.textContent = title; ovText.textContent = text || ''; overlay.classList.remove('hide'); if (document.exitPointerLock) document.exitPointerLock();
     renderMenu();
   }

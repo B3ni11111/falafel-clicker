@@ -620,5 +620,120 @@ window.ART = (function () {
     ctx.putImageData(img, 0, 0);
   }
 
-  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite, colorwaySprite: colorwaySprite, MATERIAL_COUNT: MATERIALS.length - 1 };
+  /* ================= אייקוני המכתבים בתגליות (48×48) וכפתור הדום =================
+     ארבעה אייקונים שמסלימים עם העלילה (אושרו בסקיצה): מכתב רגיל, טופס, מעטפה ממשלתית, ומכתב מקומט עם כתמי דם.
+     איזה מסמך מקבל איזה אייקון: הדגל {icon=} ב-js/content/clicker/documents.js. */
+  function sprite48(draw) {
+    const c = document.createElement('canvas'); c.width = c.height = 48;
+    const g = c.getContext('2d');
+    const rect = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const px = function (x, y, col) { rect(x, y, 1, 1, col); };
+    const poly = function (p, col) {                                               // מילוי מצולע לפי מרכז הפיקסל, בלי החלקה
+      for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) {
+        const X = x + 0.5, Y = y + 0.5; let inside = false;
+        for (let i = 0, j = p.length - 1; i < p.length; j = i++) {
+          const a = p[i], b = p[j];
+          if ((a[1] > Y) !== (b[1] > Y) && X < (b[0] - a[0]) * (Y - a[1]) / (b[1] - a[1]) + a[0]) inside = !inside;
+        }
+        if (inside) px(x, y, col);
+      }
+    };
+    const line = function (x0, y0, x1, y1, col) {
+      const n = Math.max(Math.abs(x1 - x0), Math.abs(y1 - y0)) || 1;
+      for (let i = 0; i <= n; i++) px(Math.round(x0 + (x1 - x0) * i / n), Math.round(y0 + (y1 - y0) * i / n), col);
+    };
+    const disc = function (cx, cy, r, col) { for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if ((x - cx) * (x - cx) + (y - cy) * (y - cy) <= r * r) px(x, y, col); };
+    draw({ rect: rect, px: px, poly: poly, line: line, disc: disc });
+    const d = g.getImageData(0, 0, 48, 48).data;                                   // קו מתאר כהה סביב הכול
+    const solid = function (x, y) { return x >= 0 && y >= 0 && x < 48 && y < 48 && d[(y * 48 + x) * 4 + 3] > 0; };
+    for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) px(x, y, '#1b1208');
+    return c.toDataURL();
+  }
+  const LETTERS = {
+    letter: function (a) {                                                         // מעטפה רגילה, מהגב
+      const rect = a.rect, poly = a.poly, line = a.line;
+      rect(4, 12, 40, 26, '#efe5c8');
+      poly([[4, 38], [24, 23], [44, 38]], '#e2d5b2');
+      line(4, 37, 20, 25, '#b7a77f'); line(43, 37, 27, 25, '#b7a77f');
+      poly([[4, 12], [44, 12], [24, 29]], '#fbf5e1');
+      line(4, 12, 23, 28, '#a89870'); line(43, 12, 24, 28, '#a89870');
+      line(5, 14, 23, 29, '#d6c8a3'); line(42, 14, 24, 29, '#d6c8a3');
+      rect(4, 37, 40, 1, '#cbbb93');
+    },
+    form: function (a) {                                                           // טופס עם כותרת, תיבות סימון, חתימה וחותמת
+      const rect = a.rect, px = a.px, poly = a.poly, line = a.line, disc = a.disc;
+      poly([[10, 4], [31, 4], [38, 11], [38, 44], [10, 44]], '#f8f3e3');
+      rect(35, 12, 3, 32, '#ded4b8');
+      poly([[31, 4], [38, 11], [31, 11]], '#c9bd9b');
+      rect(13, 8, 15, 4, '#2f4d86'); rect(14, 9, 3, 1, '#9db4e0'); rect(19, 9, 7, 1, '#9db4e0');
+      [16, 22, 28].forEach(function (y, i) {
+        rect(30, y, 4, 4, '#6f6757'); rect(31, y + 1, 2, 2, '#f8f3e3');
+        rect(13, y + 1, 14 - i * 2 + (i === 2 ? 3 : 0), 1, '#9b927d'); rect(16, y + 3, 11 - i, 1, '#c0b79f');
+      });
+      line(31, 17, 32, 19, '#b3201a'); line(32, 19, 35, 15, '#b3201a');
+      rect(13, 34, 9, 1, '#9b927d');
+      rect(13, 40, 11, 1, '#6f6757'); line(14, 38, 16, 36, '#2f4d86'); line(16, 36, 18, 39, '#2f4d86'); line(18, 39, 21, 37, '#2f4d86');
+      for (let i = 0; i < 80; i++) { const t = i / 80 * Math.PI * 2; px(Math.round(30 + 5 * Math.cos(t)), Math.round(37 + 5 * Math.sin(t)), '#b3201a'); }
+      disc(30, 37, 2, '#d8604e'); px(30, 37, '#b3201a');
+    },
+    gov: function (a) {                                                            // מעטפה ממשלתית: חומה, שרוך אדום, סמל וחותמת
+      const rect = a.rect, poly = a.poly, line = a.line, disc = a.disc;
+      rect(3, 10, 42, 31, '#c69457');
+      rect(3, 38, 42, 3, '#a87b43'); rect(42, 10, 3, 31, '#b2844a');
+      poly([[3, 10], [45, 10], [36, 22], [12, 22]], '#dcae72');
+      line(3, 10, 12, 21, '#8a6234'); line(12, 21, 35, 21, '#8a6234'); line(35, 21, 44, 10, '#8a6234');
+      line(13, 22, 35, 22, '#b2844a');
+      line(24, 18, 22, 23, '#8f1a12'); line(22, 23, 26, 27, '#8f1a12'); line(26, 27, 24, 31, '#8f1a12'); line(24, 18, 27, 23, '#8f1a12'); line(27, 23, 21, 28, '#8f1a12');
+      disc(24, 17, 3, '#8f1a12'); disc(24, 17, 1.5, '#d8432e'); disc(24, 30, 3, '#8f1a12'); disc(24, 30, 1.5, '#d8432e');
+      disc(10, 32, 5, '#f2ead2'); disc(10, 32, 4, '#2f4d86'); rect(9, 29, 2, 7, '#f2ead2'); rect(7, 31, 6, 2, '#f2ead2');
+      rect(30, 28, 12, 8, '#b3201a'); rect(31, 29, 10, 6, '#c69457'); rect(33, 31, 6, 1, '#b3201a'); rect(32, 33, 8, 1, '#b3201a');
+    },
+    blood: function (a) {                                                          // דף מקומט (פאות וקמטים) עם התזת דם, מריחה וטיפות
+      const rect = a.rect, px = a.px, poly = a.poly, line = a.line, disc = a.disc;
+      poly([[9, 6], [17, 4], [24, 7], [33, 3], [40, 9], [38, 17], [43, 25], [39, 32], [41, 42], [31, 39], [23, 44], [15, 40], [7, 42], [9, 33], [4, 25], [8, 17]], '#ddd0ae');
+      poly([[9, 6], [17, 4], [24, 7], [18, 20], [8, 17]], '#f1e8cd');
+      poly([[24, 7], [33, 3], [40, 9], [28, 19]], '#c4b48c');
+      poly([[8, 17], [18, 20], [9, 33], [4, 25]], '#bfae85');
+      poly([[18, 20], [28, 19], [23, 31], [9, 33]], '#ece2c4');
+      poly([[28, 19], [38, 17], [43, 25], [31, 33]], '#e7dcbb');
+      poly([[23, 31], [31, 33], [23, 44], [15, 40]], '#b9a77d');
+      line(24, 7, 18, 20, '#9c8a60'); line(18, 20, 8, 17, '#a8976d'); line(18, 20, 23, 31, '#a8976d'); line(28, 19, 24, 7, '#a8976d'); line(28, 19, 38, 17, '#9c8a60');
+      line(23, 31, 9, 33, '#9c8a60'); line(23, 31, 31, 33, '#a8976d'); line(31, 33, 28, 19, '#a8976d'); line(31, 33, 39, 32, '#9c8a60');
+      [[13, 11, 8], [22, 13, 6], [12, 24, 6], [20, 25, 12], [13, 29, 8], [22, 17, 5]].forEach(function (r) { rect(r[0], r[1], r[2], 1, '#7f745a'); });
+      poly([[27, 26], [30, 28], [33, 24], [34, 29], [40, 28], [37, 32], [41, 36], [35, 35], [34, 40], [31, 36], [26, 39], [28, 34], [23, 32], [28, 31]], '#8e100b');
+      poly([[29, 29], [33, 28], [35, 32], [32, 35], [29, 33]], '#a81a12');
+      rect(31, 37, 2, 6, '#8e100b'); px(31, 44, '#8e100b'); rect(36, 36, 1, 4, '#8e100b');
+      line(9, 35, 17, 41, '#7c0e09'); line(10, 34, 19, 40, '#8e120c'); line(9, 38, 13, 41, '#7c0e09'); line(13, 34, 18, 37, '#a81a12');
+      disc(35, 10, 1.8, '#8e120c'); rect(37, 12, 2, 1, '#8e120c'); px(32, 8, '#a81a12'); px(30, 13, '#a81a12'); px(39, 15, '#8e120c'); px(13, 15, '#8e120c'); disc(16, 16, 1, '#8e120c');
+      px(39, 22, '#8e120c'); px(23, 22, '#a81a12'); px(25, 36, '#8e120c'); px(40, 40, '#8e120c'); px(24, 28, '#8e120c');
+    },
+  };
+  const letterCache = {};
+  function letterIcon(kind) { const k = LETTERS[kind] ? kind : 'letter'; return letterCache[k] || (letterCache[k] = sprite48(LETTERS[k])); }
+
+  // כפתור הדום בשורה של מאור: 75×24, פיקסל אחד יותר בכל צד מכפתור הבורסה (73×22). מסגרת צהובה ארקיידית, גוף אדום, ו-DOOM באותיות פיקסלים
+  let doomURL = '';
+  function doomButton() {
+    if (doomURL) return doomURL;
+    const W = 75, H = 24, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'), R = function (x, y, w, h, col) { g.fillStyle = col; g.fillRect(x, y, w, h); };
+    const box = function (i, col) { R(i + 2, i, W - 2 * i - 4, H - 2 * i, col); R(i, i + 2, W - 2 * i, H - 2 * i - 4, col); R(i + 1, i + 1, W - 2 * i - 2, H - 2 * i - 2, col); };       // פינות מדורגות
+    box(0, '#ffc94a'); box(1, '#140202'); box(2, '#6d0904');
+    R(3, 3, W - 6, H - 6, '#d8200f'); R(3, 3, W - 6, 6, '#f23d22'); R(3, 3, W - 6, 1, '#ff8a5c'); R(3, H - 7, W - 6, 4, '#a3120a');
+    const D = ['111100', '110110', '110011', '110011', '110011', '110110', '111100'], O = ['011110', '110011', '110011', '110011', '110011', '110011', '011110'], M = ['1100011', '1110111', '1111111', '1101011', '1100011', '1100011', '1100011'];
+    const s = 2, total = (6 + 1 + 6 + 1 + 6 + 1 + 7) * s, x0 = Math.floor((W - total) / 2), y0 = Math.floor((H - 7 * s) / 2);
+    const word = function (dx, dy, col, top) {
+      let x = x0;
+      [D, O, O, M].forEach(function (glyph) {
+        glyph.forEach(function (row, j) { for (let i = 0; i < row.length; i++) if (row[i] === '1') R(x + i * s + dx, y0 + j * s + dy, s, s, top && j < 2 ? top : col); });
+        x += (glyph[0].length + 1) * s;
+      });
+    };
+    [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1], [2, 2]].forEach(function (o) { word(o[0], o[1], '#140202'); });
+    word(0, 0, '#ffc94a', '#fff1b8');
+    doomURL = c.toDataURL();
+    return doomURL;
+  }
+
+  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite, colorwaySprite: colorwaySprite, MATERIAL_COUNT: MATERIALS.length - 1, letterIcon: letterIcon, doomButton: doomButton };
 })();
