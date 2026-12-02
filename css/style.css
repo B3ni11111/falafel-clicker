@@ -205,13 +205,14 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .stage {
   position: relative; flex: 1; min-height: 160px;
 }
-.stage::before {                          /* זוהר מאחורי הפלאפל */
+.stage::before {                          /* זוהר מאחורי הפלאפל (ההילה). closest-side: דועך לשקוף בדיוק בקצה התיבה, כך שלא נחתך למעלה ולמטה. אפשר לכבות בהגדרות (body.no-halo) */
   content: ''; position: absolute; inset: 6% 6%;
-  background: radial-gradient(circle, rgba(255, 196, 90, .30) 0%, rgba(255, 196, 90, 0) 66%);
+  background: radial-gradient(closest-side, rgba(255, 196, 90, .30) 0%, rgba(255, 196, 90, .12) 60%, rgba(255, 196, 90, 0) 100%);
   animation: glow 4s ease-in-out infinite alternate;
   pointer-events: none;
 }
 @keyframes glow { from { opacity: .6; transform: scale(.96); } to { opacity: 1; transform: scale(1.04); } }
+body.no-halo .stage::before { display: none; }
 .falafel-btn {
   /* הגודל נקבע ב-game.js (sizeFalafel) לפי גודל הבמה; inset+margin:auto ממרכזים בלי transform */
   position: absolute; inset: 0; margin: auto;
@@ -248,13 +249,57 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
   cursor: pointer;
 }
 .radio-spot {
-  position: absolute; bottom: 27%; left: calc(50% - 150px); z-index: 3;
+  position: absolute; bottom: 27%; left: calc(50% - 125px); z-index: 3;
   font-size: 38px; line-height: 1; padding: 4px; background: none; border: 0; cursor: pointer;
   filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); transition: transform .1s;
 }
 .radio-spot:hover { transform: scale(1.1) rotate(-4deg); }
+.radio-spot img { display: block; height: 80px; width: auto; image-rendering: pixelated; }      /* assets/shop/radio.png כשהקובץ קיים (פיקסל ארט של בני). בלי קובץ מוצג האימוג'י */
 .radio-spot.on { animation: radioBob .5s ease-in-out infinite alternate; }
 @keyframes radioBob { from { transform: translateY(0); } to { transform: translateY(-3px); } }
+/* צנצנת הטיפים: העיצוב של צנצנת הטחינה לשעבר (מכסה צהוב עם חריץ, צוואר, גוף זכוכית עגול ומדבקה לבנה "TIP"). על הרצפה, מאחורי הזכוכית (לכן בגוון שלה): שטר ירוק מקופל ומטבעות שוכבים כמו אליפסות. מקל קצר עם פתק יוצא מהמכסה (הפתק קטן וקשה לקריאה בכוונה, ומתגדל רק בקצת כשהעכבר עליו) */
+.tip-jar { position: absolute; bottom: 27%; left: calc(50% + 105px); width: 44px; z-index: 4; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); }
+.tip-jar[hidden] { display: none; }
+.tip-jar.jig { animation: tipJig .55s ease-out; }
+@keyframes tipJig { 0% { transform: translateY(0) rotate(0); } 25% { transform: translateY(-5px) rotate(-4deg); } 60% { transform: translateY(0) rotate(3deg); } 100% { transform: translateY(0) rotate(0); } }
+.tip-jar .tj-lid { display: block; position: relative; box-sizing: border-box; width: 26px; height: 8px; margin: 0 auto; background: linear-gradient(#e8c34a, #b88a1e); border: 2px solid #1b1208; border-radius: 3px 3px 1px 1px; }
+.tip-jar .tj-lid::after { content: ''; position: absolute; left: 5px; right: 5px; top: 1px; height: 2px; background: #1b1208; border-radius: 1px; }
+.tip-jar .tj-neck { display: block; box-sizing: border-box; width: 28px; height: 6px; margin: -1px auto 0; background: rgba(215, 240, 250, .35); border: 2px solid #1b1208; border-top: 0; border-bottom: 0; }
+.tip-jar .tj-glass { position: relative; box-sizing: border-box; width: 44px; height: 58px; margin-top: -1px; overflow: hidden; border: 2px solid #1b1208; border-radius: 12px 12px 8px 8px; background: linear-gradient(90deg, rgba(220, 245, 255, .30), rgba(220, 245, 255, .10) 40%, rgba(220, 245, 255, .22)); box-shadow: inset 0 0 0 2px rgba(200, 235, 248, .55); }
+.tip-jar .tj-shine { position: absolute; left: 5px; top: 8px; width: 4px; height: 36px; background: rgba(255, 255, 255, .55); border-radius: 3px; z-index: 4; }
+.tip-jar .tj-tint { position: absolute; inset: 0; background: rgba(205, 232, 245, .30); z-index: 2; pointer-events: none; }
+.tip-jar .tj-label { position: absolute; left: 6px; right: 6px; top: 17px; height: 22px; z-index: 3; background: #fbfbf6; border: 1px solid #b9b9ad; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .25); font: 900 14px/20px 'Rubik', Arial, sans-serif; letter-spacing: 1px; color: #2a2118; text-align: center; direction: ltr; }
+/* השטר והמטבעות שוכבים על רצפת הצנצנת */
+.tp-bill { position: absolute; left: 6px; bottom: 5px; width: 28px; height: 9px; z-index: 1; border: 1px solid #2f5a22; border-radius: 4px 7px 5px 3px / 5px 6px 5px 4px; background: linear-gradient(#9fd08c, #6fae5a 55%, #4a8638); transform: rotate(-5deg); }
+.tp-bill::before { content: ''; position: absolute; left: 8px; top: 0; bottom: 0; width: 1px; background: rgba(40, 80, 30, .55); box-shadow: 9px 0 0 rgba(40, 80, 30, .4); }
+.tp-coins b { position: absolute; z-index: 1; display: block; box-sizing: border-box; border-radius: 50%; border: 1px solid #5a3e08; background: radial-gradient(ellipse at 35% 30%, #fff3b0, #e4b93a 60%, #b8860b); }
+.tp-coins .c1 { left: 3px; bottom: 3px; width: 14px; height: 7px; }
+.tp-coins .c2 { left: 16px; bottom: 1px; width: 14px; height: 7px; background: radial-gradient(ellipse at 35% 30%, #f5f5f5, #c4c9cf 60%, #8e949c); border-color: #4a4f55; }
+.tp-coins .c3 { left: 28px; bottom: 4px; width: 12px; height: 6px; background: radial-gradient(ellipse at 35% 30%, #f5c89a, #d98a4a 60%, #a85a2a); border-color: #5a2e10; }
+.tp-coins .c4 { left: 10px; bottom: 8px; width: 13px; height: 6px; }
+/* המקל והפתק */
+.tp-stick { position: absolute; left: 24px; bottom: 62px; width: 4px; height: 44px; background: linear-gradient(90deg, #e2bd7e, #a87c3c); border: 1px solid #1b1208; border-bottom: 0; transform: rotate(7deg); transform-origin: bottom center; }
+.tp-note { position: absolute; left: -52px; top: -4px; width: 72px; padding: 4px 4px 3px; box-sizing: border-box; background: #fbfbf0; border: 1px solid #b9b19a; border-radius: 2px; box-shadow: 0 1px 0 rgba(0, 0, 0, .3); font: 700 9px/1.15 'Rubik', Arial, sans-serif; color: #2a2118; text-align: center; direction: rtl; transform: rotate(-5deg); transform-origin: bottom center; transition: transform .15s; }
+.tp-note::before { content: ''; position: absolute; left: 50%; top: -5px; width: 22px; height: 8px; margin-left: -11px; background: rgba(240, 210, 100, .75); border-radius: 1px; }
+.tp-note:hover { transform: rotate(-4deg) scale(1.1); z-index: 20; }          /* מתגדל רק כשהעכבר על הפתק עצמו, ורק בקצת (אפשר לקרוא בקושי, וזה מצחיק) */
+/* קונטיינר הטחינה: מאחורי בנימין, מאחורי הדלפק ומאחורי הכול (z-index שלילי: מאחורי גשם הפלאפל, שהוא z-index 0). הנוזל עולה בקו ישר (בלי אליפסה), וקווי המדידה שחורים על הזכוכית, בלי מספרים וחץ */
+#main { isolation: isolate; }          /* #main הופך להקשר שכבות משלו: כך z-index שלילי של הקונטיינר נשאר מעל הרקע של #main ומתחת לגשם */
+#main > .wall-spot:not(#rain) { position: absolute; z-index: -1; top: auto; right: auto; left: 60%; bottom: 40%; }          /* השוטגן מאחורי הגשם: המיקום המדויק נקבע מ-game.js לפי אזור בעל הבסטה */
+#main > .tank-wrap:not(#rain) { position: absolute; z-index: -1; left: calc(50% - 74px); bottom: 21%; width: 58px; transform: scale(var(--tk-scale, 1.45)); transform-origin: bottom center; pointer-events: none; }          /* הגודל (--tk-scale) נקבע מ-game.js לפי הגובה של בנימין */
+.tk-pipe { position: absolute; left: 15px; top: 0; width: 1px; height: 1px; overflow: visible; }          /* צינור הקונטיינר: ראשית בציר המרכזי של החלק העליון, ממשיך שמאלה עד שקצה הפאנל חותך אותו */
+.tk-ring { display: block; margin: 0 auto; box-sizing: border-box; border: 1px solid #14100c; background: linear-gradient(90deg, #5a606c, #2c3038 55%, #1c1f26); }
+.tk-ring.r1 { width: 58px; height: 5px; border-radius: 3px 3px 1px 1px; } .tk-ring.r2 { width: 54px; height: 4px; } .tk-ring.r3 { width: 50px; height: 4px; }
+.tk-cyl { position: relative; box-sizing: border-box; width: 50px; height: 88px; margin: 0 auto; overflow: hidden; border-left: 2px solid #14100c; border-right: 2px solid #14100c; background: linear-gradient(90deg, rgba(205, 235, 245, .30), rgba(205, 235, 245, .08) 40%, rgba(205, 235, 245, .22)); }
+.tk-liquid { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--fill, 0) * 100%); background: linear-gradient(#f3e6bf, #e6d09a 35%, #c9a96a); border-top: 2px solid #fbf2d6; box-shadow: inset 0 0 8px rgba(255, 244, 205, .5); transition: height .8s; }
+.tk-empty .tk-liquid { display: none; }
+.tk-bub { position: absolute; border-radius: 50%; background: rgba(255, 255, 255, .55); animation: tkRise 3s linear infinite; }
+.tk-bub.b1 { left: 10px; bottom: 2px; width: 3px; height: 3px; } .tk-bub.b2 { left: 28px; bottom: 6px; width: 2px; height: 2px; animation-delay: -1s; } .tk-bub.b3 { left: 37px; bottom: 0; width: 3px; height: 3px; animation-delay: -2s; }
+@keyframes tkRise { 0% { transform: translateY(0); opacity: 0; } 20% { opacity: 1; } 100% { transform: translateY(-60px); opacity: 0; } }
+.tk-bar { position: absolute; top: 0; bottom: 0; width: 3px; background: linear-gradient(90deg, #5a606c, #1c1f26); } .tk-bar.l { left: 1px; } .tk-bar.rr { right: 1px; }
+.tk-ticks { position: absolute; left: 4px; top: 3px; bottom: 3px; width: 12px; z-index: 3; }
+.tk-ticks i { position: absolute; left: 0; width: 5px; height: 1px; background: #0c0a08; margin-bottom: -1px; } .tk-ticks i.big { width: 9px; }
+.tk-gloss { position: absolute; left: 20px; top: 4px; bottom: 6px; width: 4px; border-radius: 3px; background: rgba(255, 255, 255, .32); z-index: 2; }
+.tk-base1 { width: 60px; height: 5px; border-radius: 1px 1px 3px 3px; } .tk-base2 { width: 64px; height: 6px; border-radius: 2px; }
 .vendor-wrap canvas {
   display: block; image-rendering: pixelated; image-rendering: crisp-edges;
   animation: bob 1.6s steps(2, jump-none) infinite;
@@ -382,7 +427,7 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .row[data-id="scoop"], .row[data-id="tongs"], .row[data-id="chipser"] { border: 0; box-shadow: none; image-rendering: pixelated; }
 #center .row[data-id="scoop"]   { background: var(--bg-scoop) 0 0 / 100% 100% no-repeat;   padding-bottom: 20px; }
 #center .row[data-id="tongs"]   { background: var(--bg-tongs) 0 0 / 100% 100% no-repeat; }
-#center .row[data-id="chipser"] { background: var(--bg-chipser) 0 0 / 100% 100% no-repeat; }
+#center .row[data-id="chipser"] { background: var(--bg-chipser) 0 0 / 100% 100% no-repeat; padding-right: 70px; }          /* לוח הבקרה של הטיגון הוא 64 פיקסלים מהקצה הימני (כ-66px): הצ'יפס הראשון מתחיל משמאלו, בתוך השמן, ולא עולה על הפאנל */
 /* כפתור שדרוג בפלאפל זהב בכל שורה (בצד ימין). היחידות נדחפות שמאלה כדי לפנות לו מקום */
 .row { padding-right: 56px; }
 .row-gold {
@@ -459,6 +504,17 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .upg[data-tier="3"], .own[data-tier="3"] { border-color: #e0b030; }
 .upg[data-tier="4"], .own[data-tier="4"] { border-color: #55d8e8; }
 .upg[data-tier="5"], .own[data-tier="5"] { border-color: #b070ff; }
+/* דרגות 6 עד 15 (הסולם העמוק): סולם צבעים זמני (ורוד, אדום, כתום, ירוק, טורקיז ואז לבן שזוהר יותר). בני יחליף את התמונות עצמן, אז לא משקיעים בזה */
+.upg[data-tier="6"], .own[data-tier="6"] { border-color: #ff7ab8; }
+.upg[data-tier="7"], .own[data-tier="7"] { border-color: #e8442c; }
+.upg[data-tier="8"], .own[data-tier="8"] { border-color: #ff9a2a; }
+.upg[data-tier="9"], .own[data-tier="9"] { border-color: #9be03c; }
+.upg[data-tier="10"], .own[data-tier="10"] { border-color: #2fd8a0; }
+.upg[data-tier="11"], .own[data-tier="11"] { border-color: #d8d8d8; box-shadow: 0 0 4px 1px rgba(255, 255, 255, .6); }
+.upg[data-tier="12"], .own[data-tier="12"] { border-color: #e8e8e8; box-shadow: 0 0 7px 1px rgba(255, 255, 255, .7); }
+.upg[data-tier="13"], .own[data-tier="13"] { border-color: #f4f4f4; box-shadow: 0 0 10px 2px rgba(255, 255, 255, .8); }
+.upg[data-tier="14"], .own[data-tier="14"] { border-color: #fbfbfb; box-shadow: 0 0 13px 2px rgba(255, 255, 255, .85); }
+.upg[data-tier="15"], .own[data-tier="15"] { border-color: #fff; box-shadow: 0 0 16px 3px rgba(255, 255, 255, .9); }
 
 /* ---------- עמודה 3: החנות ---------- */
 #store {
@@ -544,6 +600,15 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .bld .ico img { object-position: right bottom; }
 /* מלקחיים: זום על התפיסה והכדור, עם הכדור קצת באמצע ויותר למעלה וימינה (כל הכדור נשאר בתוך התמונה) */
 .bld[data-id="tongs"] .ico img { transform: scale(1.6); transform-origin: 66% 28%; }
+/* כלל: בחנות ובעמודה האמצעית או תמונה אחרת, או אותה תמונה עם זום בחנות על החלק העיקרי (כמו במלקחיים). מאור, צ'יפסר ועמדת תפילין הם תמונות אחרות. השאר באותה תמונה, אז כאן הזום (בלי לחתוך את החלק העיקרי) */
+.bld[data-id="tray"] .ico img { transform: scale(1.25); transform-origin: 50% 10%; }          /* בנק: הכותרת עם סימן השקל והעמודים */
+.bld[data-id="fryer"] .ico img { transform: scale(1.3); transform-origin: 50% 8%; }          /* סניף זכיין: השלט והסוכך */
+.bld[data-id="shawarma"] .ico img { transform: scale(1.3); transform-origin: 38% 35%; }      /* שווארמה: החרוט */
+.bld[data-id="ebike"] .ico img { transform: scale(1.3); transform-origin: 75% 0%; }         /* קורקינט: הכידון קודם כול (הקצה העליון נשאר במקום, ומה שנחתך הוא למטה) */
+/* עמדת תפילין: זום קל על הקופסה (הקצה העליון, עם השין, נשאר כמעט שלם) */
+.bld[data-id="former"] .ico img { transform: scale(1.15); transform-origin: 55% 25%; }
+/* כף פלאפל: זום על הראש של הכף, עם תערובת הפלאפל (בכף החדשה הראש בפינה השמאלית העליונה והידית יורדת באלכסון, אז הזום חזק יותר) */
+.bld[data-id="scoop"] .ico img { transform: scale(-1.7, 1.7); transform-origin: 38% -23%; }          /* הפוך כמו מראה (הראש למעלה בצד ימין, כמו המלקחיים) ובזום פחות חזק, כדי שכל תערובת הפלאפל תיראה */
 .bld-name { font-size: 14px; font-weight: 700; line-height: 1.15; color: #fff0c6; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .bld-cost { margin-top: 1px; font-size: 13px; font-weight: 500; color: #ff8a70; direction: rtl; text-align: right; }       /* המחיר תמיד בצד ימין, מתחת לשם (גם מספרים קטנים בלי מילה כמו "מיליון") */
 .bld.can .bld-cost { color: #9fe070; }
@@ -553,6 +618,18 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .bld.locked .ico > * { filter: brightness(0) contrast(.6); opacity: .55; }
 .bld.locked .bld-name { color: #8d7c58; }
 .bld.locked .bld-cost, .bld.locked .bld-count { visibility: hidden; }
+.bld.locked-final .bld-cost { visibility: visible; color: #8d7c58; }          /* "אתה" נעול: השם גלוי ובמקום מחיר כתוב "נעול" */
+.bld.maxed { filter: none; }
+.bld-cost .max-tag { font-weight: 800; letter-spacing: 1.5px; color: #ffd23a; direction: ltr; unicode-bidi: isolate; }          /* MAX באנגלית במקום המחיר */
+.row-max { position: absolute; left: 8px; bottom: 4px; z-index: 2; padding: 0 6px; font: 800 11px/16px 'Rubik', Arial, sans-serif; letter-spacing: 1.5px; color: #ffd23a; background: rgba(20, 14, 8, .78); border: 1px solid #e0b030; border-radius: 4px; direction: ltr; pointer-events: none; }
+/* מסך הסיום */
+.modal.ending { width: min(520px, 100%); max-height: 88vh; overflow-y: auto; text-align: center; }
+.end-sub { font-size: 16px; }
+.end-h { margin: 14px 0 6px; font-family: var(--font-title); font-size: 20px; color: var(--mustard); }
+.end-row { display: flex; justify-content: space-between; gap: 12px; padding: 3px 4px; border-bottom: 1px dashed rgba(255, 240, 200, .18); text-align: start; }
+.end-row span:last-child { font-weight: 700; color: #fff0c6; }
+.end-num span:last-child { direction: ltr; unicode-bidi: isolate; }          /* מספרים בסיכום: "350 / 485" ולא הפוך */
+.end-again { margin-top: 10px; }
 
 /* ---------- טולטיפ ---------- */
 #tooltip {
@@ -614,13 +691,13 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .modal textarea { height: 120px; resize: vertical; font-size: 12px; direction: ltr; word-break: break-all; }
 .modal .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin-top: 12px; }
 
-/* ---------- שעון ---------- */
-.clock {
-  flex: none; margin: 0;
-  padding: 1px 9px; font-size: 13px; font-weight: 500; letter-spacing: .5px;
-  color: #cdb87a; background: rgba(0, 0, 0, .35);
-  border: 1px solid rgba(255, 220, 150, .15); border-radius: 10px;
-  direction: ltr; font-variant-numeric: tabular-nums;
+/* ---------- שעון קיר (קנבס של 32 על 32 פיקסלים, מוגדל פי 3 בלי טשטוש). המיקום האנכי נקבע ב-game.js (placeFrame), בגובה של המסגרת התלויה ---------- */
+.wall-clock {
+  position: absolute; left: 82%; top: 230px; width: 96px; height: 96px;
+  transform: translateX(-50%) rotate(2deg);
+  image-rendering: pixelated; image-rendering: crisp-edges;
+  filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .4));
+  pointer-events: none;
 }
 
 /* ---------- תגית השם של בנימין: מקולפת ומסריחה ---------- */
@@ -800,7 +877,8 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .shop-note { display: inline-block; padding: 2px 8px; background: rgba(32, 22, 12, .88); border-radius: 4px; margin: 4px 0 8px; }
 .shop-list { display: grid; gap: 8px; }
 .shop-item { display: flex; align-items: center; gap: 10px; padding: 8px 10px; background: rgba(32, 22, 12, .92); border: 2px solid #1b1208; border-radius: 8px; }
-.shop-ico { font-size: 30px; width: 40px; text-align: center; }
+.shop-ico { font-size: 30px; width: 76px; text-align: center; display: grid; place-items: center; }
+.shop-ico img { display: block; max-width: 76px; max-height: 46px; width: auto; height: auto; }      /* הציורים של בני (assets/shop/<id>.png) במקום האמוג'י. בלי קובץ מוצג האמוג'י */
 .shop-txt { flex: 1; display: grid; gap: 2px; font-size: 13px; line-height: 1.3; }
 .shop-txt b { font-size: 16px; color: var(--mustard); }
 .shop-txt span { color: #d8c8a8; }
@@ -854,6 +932,7 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 .switch input:checked + .track::after { inset-inline-start: 18px; background: #ffc2ae; }
 .switch input:checked ~ .sw-label { color: #ff8a70; font-weight: 700; }
 .switch input:focus-visible + .track { outline: 2px dashed var(--mustard); outline-offset: 2px; }
+body.admin .gold-counter { cursor: pointer; outline: 2px dashed #ff6a4a; outline-offset: 2px; }
 body.admin .counter-box { cursor: pointer; outline: 2px dashed #ff6a4a; outline-offset: 3px; position: relative; }
 body.admin .counter-box::after {
   content: 'מצב אדמין · לחץ כדי לקבוע כמות';
@@ -940,7 +1019,7 @@ body.admin .buffs { margin-top: 12px; }
 #main > #buffs.buffs .buff-sq { pointer-events: auto; }
 body.admin #main > #buffs.buffs { margin-top: 0; }
 
-/* ---------- בורסת הפלאפל SN פיתה (מיני-גיים של הבנק), בסגנון Cookie Clicker ---------- */
+/* ---------- בורסת הפלאפל S & PITA (מיני-גיים של הבנק), בסגנון Cookie Clicker ---------- */
 .market { margin: 0 0 10px; padding: 8px 8px 10px; background: #151515; border: 2px solid #1b1208; border-radius: 8px; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08); }
 /* הבורסה (וספר הכישופים) מחוברות לשורת הבניין שמעליהן: בלי רווח, והפינות שנפגשות ישרות. הכיתה joined נקבעת ב-game.js כשהפאנל מוצג */
 .row.joined { margin-bottom: 0; border-bottom-left-radius: 0; border-bottom-right-radius: 0; }
@@ -1022,10 +1101,18 @@ body.admin #main > #buffs.buffs { margin-top: 0; }
 .row[data-id="former"] { padding-right: 150px; }
 
 /* חפצים שנתלים על הקיר מאחורי בנימין כשקונים אותם בפיצוציה (בנוסף לרדיו שיושב לידו). האימוג'י זמני, עד שתאושר גרפיקה */
-.wall-spot { position: absolute; top: 8%; right: 12%; z-index: 1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
+.wall-spot { position: absolute; top: 40px; right: 5%; z-index: -1; font-size: 40px; line-height: 1; transform: rotate(-18deg); filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .45)); pointer-events: none; }
 .wall-spot[hidden] { display: none; }
+.wall-spot img { display: block; width: 209px; image-rendering: pixelated; }          /* הציור של בני (assets/shop/shotgun.png, 112 על 23 פיקסלים), תלוי על הקיר כמו שהאימוג'י היה תלוי. מוצג גדול ב-87% מהגודל המקורי (112), אחרי עוד 10% (190 ל-209) */
 
 /* ---------- חלון ההגדרות ---------- */
+.tip-link { color: #ffd36a; font-weight: 700; }                         /* שם בניין ואחוז בטולטיפ, מודגשים כמו ב-Cookie Clicker */
+/* זומבי האירוע (אימוג'י זמני, הציור אחרי אישור סקיצה): מופיעים סביב הפלאפל הגדול, לחיצה מפוצצת */
+#main > .zombies:not(#rain) { position: absolute; inset: 0; z-index: 4; pointer-events: none; }       /* בלי ה-:not הכלל של "#main > :not(#rain)" גובר, והשכבה הריקה הייתה יוצרת רווח של 8 פיקסלים מתחת לדלפק */
+.zombie { position: absolute; font-size: 34px; line-height: 1; background: none; border: 0; padding: 2px; cursor: pointer; pointer-events: auto; filter: drop-shadow(0 3px 0 rgba(0, 0, 0, .5)); animation: zShake .5s ease-in-out infinite alternate; }
+@keyframes zShake { from { transform: translateY(0) rotate(-6deg); } to { transform: translateY(-3px) rotate(6deg); } }
+.heaven { max-height: 50vh; overflow-y: auto; text-align: start; margin: 6px 0; }
+.btn.can { box-shadow: 0 0 0 2px var(--mustard), 0 0 10px rgba(224, 168, 46, .6); }
 .set-list { display: grid; gap: 10px; margin: 8px 0 4px; text-align: start; }
 .set-row { display: flex; align-items: flex-start; gap: 10px; cursor: pointer; font-size: 15px; line-height: 1.3; }
 .set-row input { margin-top: 3px; width: 18px; height: 18px; accent-color: var(--mustard); flex: none; }

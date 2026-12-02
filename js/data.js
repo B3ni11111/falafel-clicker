@@ -26,9 +26,9 @@ window.GAME = (function () {
     { id: 'chipser',  emoji: '🍟', name: `צ'יפסר`,               base: 12000, cps: 47,
       desc: `נקנה בשביל צ'יפס. כולם יודעים מה הוא באמת עושה.`,
       quote: `"צ'יפס? אני עסוק. תחזור אחר כך."` },
-    { id: 'fryer',    emoji: '🍳', name: 'מטגנת שמן עמוק',       base: 130000, cps: 260,
-      desc: `מאה כדורים בבת אחת. הריח מגיע עד הרחוב הבא.`,
-      quote: `"אתה לא רוצה להיות פה כשהשמן מתחמם."` },
+    { id: 'fryer',    emoji: '🏪', name: 'סניף זכיין',            base: 130000, cps: 260,
+      desc: `עוד בסטה עם השם שלך, ועוד מישהו שמשלם על הכבוד. הטקסט הזה זמני (הבדיחות אצל בני).`,
+      quote: `"אצלנו זה אותו פלאפל, רק עם שלט."` },
     { id: 'tray',     emoji: '🏦', name: 'בנק',                  base: 1.4e6, cps: 1400,
       minigame: { name: 'בורסת הפלאפל', desc: 'מניות של רכיבי הפלאפל, מחירים שזזים כל חצי דקה: קונים בזול ומוכרים ביוקר.' },    // נפתח אחרי השיפור הראשון (LVL 1) בפלאפל זהב
       desc: `בנק פלאפל. הכסף כבר לא נשאר בקופה, הוא עובד בשבילך. מישהו אמר "מניות"?`,
@@ -40,7 +40,7 @@ window.GAME = (function () {
       minigame: { name: 'ספר הכישופים', desc: 'כישופים עם נקודות קסם: פלאפל, יד הגורל, מתיחת זמן ועוד. המקסימום גדל עם הרמה וכמות העמדות.' },     // נפתח אחרי השיפור הראשון (LVL 1) בפלאפל זהב. המחליף של מכונת הכדורים
       desc: `מחזקת אותך אצל הקהל החרדי. בין לבין, מישהו שם מגיש גם כישופים.`,
       quote: `"הנחת תפילין היום?"` },
-    { id: 'ebike',    emoji: '🛵', name: 'אופניים חשמליים',      base: 3.3e8, cps: 44000,
+    { id: 'ebike',    emoji: '🛴', name: 'קורקינט חשמלי',        base: 3.3e8, cps: 44000,
       desc: `משלוחי פלאפל לכל העיר. השליח לא מכיר רמזורים, והרמזורים לא מכירים אותו.`,
       quote: `"עוד חמש דקות אני אצלך." (לפני שעה)` },
     { id: 'factory',  emoji: '🏭', name: 'מפעל פלאפל',           base: 5.1e9, cps: 260000,
@@ -58,7 +58,33 @@ window.GAME = (function () {
     { id: 'time',     emoji: '⏳', name: 'מכונת זמן',            base: 2e14, cps: 4.3e8,
       desc: `חוזרת ל-1998, כשפיתה עלתה שמונה שקל. הנוסע בכה.`,
       quote: `"אפשר להישאר פה? אפשר?"` },
+    /* שבעת הבניינים האחרונים של Cookie Clicker (פריזמה, יוצר מזל, מנוע פרקטלי, קונסולה, איידלברס, אופה מוח, "אתה"): אותם מחירים ואותו ייצור.
+       השמות, האימוג'ים, התיאורים והבדיחות זמניים, ויוחלפו בבניינים האבסורדיים של בני. */
+    { id: 'prism',    emoji: '🔮', name: 'פריזמה',         base: 2.1e15, cps: 2.9e9, desc: `(זמני) הופכת אור לפלאפל.`, quote: `"(זמני)"` },
+    { id: 'chancer',  emoji: '🎰', name: 'יוצר מזל',       base: 2.6e16, cps: 2.1e10, desc: `(זמני) מפיק מזל במכונה.`, quote: `"(זמני)"` },
+    { id: 'fractal',  emoji: '🧬', name: 'מנוע פרקטלי',    base: 3.1e17, cps: 1.5e11, desc: `(זמני) בניין שמכיל בניינים.`, quote: `"(זמני)"` },
+    { id: 'console',  emoji: '💻', name: 'קונסולה',        base: 7.1e19, cps: 1.1e12, desc: `(זמני) כותב קוד שמטגן פלאפל.`, quote: `"(זמני)"` },
+    { id: 'idle',     emoji: '🌌', name: 'איידלברס',       base: 1.2e22, cps: 8.3e12, desc: `(זמני) יקום שלם שעובד בשבילך.`, quote: `"(זמני)"` },
+    { id: 'cortex',   emoji: '🧠', name: 'אופה מוח',       base: 1.9e24, cps: 6.4e13, desc: `(זמני) מוח ענק שחושב על פלאפל.`, quote: `"(זמני)"` },
+    { id: 'you',      emoji: '🧍', name: 'אתה',            base: 5.4e26, cps: 5.1e14, desc: `(זמני) עוד אתה, ועוד אתה, ועוד אתה.`, quote: `"(זמני)"` },
   ];
+
+  /* ---------- סוף המשחק ----------
+     MAX_OWNED: התקרה לכל בניין (1000), ובמקום המחיר כתוב MAX. FINAL_BUILDING: "אתה", אפשר לקנות רק אחד, ורק כשכל שאר הבניינים במקסימום.
+     עד אז הוא מופיע נעול (ברגע שיש אופה מוח), ועל העכבר כתוב רמז. הקנייה מסיימת את המשחק: מסך סיום עם סיכום, תודות וקרדיטים.
+     הטקסטים כאן זמניים (הבדיחות והתודות אצל בני): hint = הרמז על "אתה" הנעול, sub = ההודעה, thanks = שורות תודה, credits = תפקיד ושם. */
+  const MAX_OWNED = 1000, FINAL_BUILDING = 'you';
+  const ENDING = {
+    title: 'נגמר המשחק',
+    sub: '(זמני) קנית את "אתה". הכול הגיע לקצה, ואין עוד מה לקנות.',
+    hint: '(זמני) משהו עוד לא שלם. כל מה שבנית צריך להגיע לקצה, ורק אז הדלת הזו תיפתח.',
+    thanks: ['(זמני) תודה ששיחקת עד הסוף.', '(זמני) תודה לכל מי שבדק, צחק וחזר עוד פעם.'],
+    credits: [
+      { role: 'יצירה ועיצוב', who: 'בני' },
+      { role: 'גרפיקה וסאונד של מיני-משחק הדום', who: 'Freedoom (רישיון BSD)' },
+      { role: '(זמני) עוד קרדיטים', who: 'יתווספו' },
+    ],
+  };
 
   /* ---------- שדרוגי בניינים ----------
      לכל בניין חמש דרגות. כל דרגה נפתחת אחרי שקונים מספר מסוים של הבניין עצמו (req), ועולה מכפלה של מחיר הבסיס שלו (mult).
@@ -67,27 +93,53 @@ window.GAME = (function () {
      הדרגות הראשונות פשוטות, והאחרונות מוגזמות ומדע בדיוניות. השמות הם רק וריאציות: האיקון הוא של הבניין, והמסגרת צבעונית לפי דרגה.
      איקון משלו: assets/upgrades/<id של הבניין>_1.png עד _5.png (אם אין, האיקון של הבניין). */
   const UP_NAMES = {
-    scoop:    [`כף עם ידית ארוכה`, `כף מנירוסטה`, `כף כפולה`, `כף מזהב`, `כף של אנטי-חומר`],
+    scoop:    [`כף עם ידית ארוכה`, `כף מנירוסטה`, `כף כפולה`],       // מכאן השם נבנה מהחומר
     // המלקחיים ומאור: 3 שדרוגים רגילים עם האיקון הרגיל, ואז 5 שדרוגים שמשנים חומר (פלדה, כסף, זהב, יהלום, אנטי-חומר). השמות הם מקום שמור
-    tongs:    [`מלקחיים מחוזקים`, `מלקחיים עם ידית גומי`, `מלקחיים ארוכים`, `מלקחיים מפלדה`, `מלקחיים מכסף`, `מלקחיים מזהב`, `מלקחיים מיהלום`, `מלקחיים מאנטי-חומר`],
+    tongs:    [`מלקחיים מחוזקים`, `מלקחיים עם ידית גומי`, `מלקחיים ארוכים`],       // מכאן השם נבנה מהחומר (MATERIAL_NAMES)
     kid:      [`אוזניות לבן`, `מילה טובה מאבא`, `העלאה בדמי כיס`, `חופשה בים`, `מאור מתמנה למנהל`, `מאור פותח סניף משלו`, `מאור משתלט על העסק`, `מאור מתעלה`],
-    chipser:  [`שמן שהוחלף השבוע`, `טיימר שמצלצל`, `צ'יפס מטובל`, `צ'יפס פוטטו`, `צ'יפס אינסופי`],
-    fryer:    [`תרמוסטט תקין`, `שמן בגודל בריכה`, `שמן זהב`, `מטגנת בלי תחתית`, `שמן של כוכב`],
-    tray:     [`קופה ממוזגת`, `פקיד עם עניבה`, `כספת לפלאפל`, `בנק בכל עיר`, `בנק בין כוכבים`],
+    chipser:  [`שמן שהוחלף השבוע`, `טיימר שמצלצל`, `צ'יפס מטובל`],       // מכאן השם נבנה מהחומר
+    fryer:    [`שלט חדש`, `עוד סניף ברחוב`, `חולצות אחידות`],       // שמות זמניים (סניף זכיין במקום מטגנת שמן עמוק)
+    tray:     [`קופה ממוזגת`, `פקיד עם עניבה`, `כספת לפלאפל`],       // מכאן השם נבנה מהחומר (MATERIAL_NAMES)
     shawarma: [`סכין חדה`, `רוטב מסתורי`, `גריל מזהב`, `גלגל מפלזמה`, `גלגל שמסתובב בין ממדים`],
-    former:   [`רצועות חדשות`, `שקית מהודרת`, `עמדה בכל כיכר`, `עמדה בכל עיר`, `עמדה בכל כוכב`],
-    ebike:    [`סוללה שמחזיקה עד הצהריים`, `תיק משלוחים מבודד`, `מנוע כפול`, `אופניים מרחפים`, `משלוחים בין הערים`],
+    former:   [`רצועות חדשות`, `שקית מהודרת`, `עמדה בכל כיכר`],       // מכאן השם נבנה מהחומר
+    ebike:    [`סוללה שמחזיקה עד הצהריים`, `תיק משלוחים מבודד`, `מנוע כפול`],       // מכאן השם נבנה מהחומר
     factory:  [`מסוע שמחזיק מעמד`, `מנהל משמרת עם מגפון`, `קו ייצור רובוטי`, `מפעל תת-קרקעי`, `מפעל על הירח`],
     chain:    [`שלט ניאון מהבהב`, `קופון "שני בחצי"`, `סניף בכל קניון`, `סניף בכל מדינה`, `סניף בכל כוכב`],
     ship:     [`מכולה מקוררת`, `ידית חירום לעמבה`, `ספינה כפולה`, `צי שלם`, `ספינת חלל`],
     portal:   [`כניסה בלי תור`, `פלאפל מעולם מקביל`, `פורטל כפול`, `פורטל לכל הממדים`, `פורטל שלא נסגר`],
     time:     [`שעון שלא מתקדם`, `פלאפל מאתמול (טרי)`, `לולאת זמן`, `פלאפל מהעתיד`, `זמן שנגמר ומתחיל מחדש`],
   };
-  const TIERS = [{ req: 1, mult: 10 }, { req: 5, mult: 50 }, { req: 25, mult: 500 }, { req: 50, mult: 5000 }, { req: 100, mult: 50000 }];
+  /* סולם הדרגות המלא, כמו ב-Cookie Clicker: 15 דרגות לכל בניין. הכמויות והמכפילים של המחיר הם אלה שהוויקי מפרט, ושם הסולם הזה
+     מחזיק חודשים. (פעם היו כאן 5 דרגות בלבד, והסולם נגמר אחרי כמה עשרות יחידות, ואז ההתקדמות נעצרה.)
+     השמות של דרגות 6 ומעלה זמניים (הבדיחות אצל בני). הצבע של המסגרת בדרגות 6 ומעלה זמני עד שתאושר סקיצה. */
+  const LADDER_REQS = [1, 5, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];
+  const LADDER_MULT = [10, 50, 500, 5e4, 5e6, 5e8, 5e11, 5e14, 5e17, 5e20, 5e24, 5e28, 5e32, 5e36, 5e40];
+  const TIERS = LADDER_REQS.map(function (req, i) { return { req: req, mult: LADDER_MULT[i] }; });
+  /* הכף היא ה"סמן" של Cookie Clicker, והסולם שלה שונה: שני שדרוגים נפתחים כבר אחרי הכף הראשונה (100 ו-500), שלישי אחרי 10 כפות,
+     ומשם "קו האצבעות": כל כף וכל קליק מקבלים תוספת על כל בניין אחר שיש לך (f = המכפיל של התוספת הזו). הכף החלשה הופכת לאחת החזקות.
+     המחירים הם המחירים המקוריים של הסמן ב-Cookie Clicker. */
+  const SCOOP_LADDER = [
+    { req: 1, cost: 100 }, { req: 1, cost: 500 }, { req: 10, cost: 1e4 },
+    { req: 25, cost: 1e5, f: 1 }, { req: 50, cost: 1e7, f: 5 }, { req: 100, cost: 1e8, f: 10 }, { req: 150, cost: 1e9, f: 20 },
+    { req: 200, cost: 1e10, f: 20 }, { req: 250, cost: 1e13, f: 20 }, { req: 300, cost: 1e16, f: 20 }, { req: 350, cost: 1e19, f: 20 },
+    { req: 400, cost: 1e22, f: 20 }, { req: 450, cost: 1e25, f: 20 }, { req: 500, cost: 1e28, f: 20 }, { req: 550, cost: 1e31, f: 20 },
+  ];
+  /* שדרוגים ושלבי יעד שמופיעים כשכבר נאפה חלק קטן ממחירם (בקוקי קליקר: חמישה אחוזים), כדי שתמיד יהיה יעד על המסך הרבה לפני שיש כסף אליו.
+     (פעם זה היה כרבע מהמחיר, והיעדים הופיעו מאוחר.) */
+  const UNLOCK_AT = 0.05;
+  /* פלאפל זהב כמטבע. מטבע מקבלים רק כשהתוצאה של הפלאפל הזהוב טובה (לא גורל מר, ולא פלאפל זהוב שכישוף זימן). ראו clickGolden ב-game.js.
+     בקוקי קליקר גוש סוכר מגיע בערך פעם ביום, ופלאפל זהוב מופיע אצלנו כל כמה דקות, אז מה שמרסן אותו הוא המחיר: כל רמה יקרה יותר.
+     GOLD_LEVEL_COST: כמה מטבעות עולה הרמה הבאה. מכוונים כאן אחרי מדידה בסימולטור (tools/sim.js). */
+  const GOLD_LEVEL_COST = function (lv) { return Math.ceil(Math.pow(lv + 1, 2)); };
   /* בניינים עם איקונים בחומרים (בינתיים המלקחיים ומאור): PLAIN_TIERS שדרוגים רגילים באיקון הרגיל, ואחריהם שדרוג אחד לכל חומר:
      mat 1 פלדה, 2 כסף, 3 זהב, 4 יהלום, 5 אנטי-חומר (ART.tierSprite). בבניינים האחרים עדיין חמש דרגות, והמסגרת צבעונית לפי הדרגה */
   const PLAIN_TIERS = 3;
-  const MATERIAL_BUILDINGS = { tongs: true, kid: true };
+  /* סדר החומרים, אותו סדר בכל פריט עם איקונים בחומרים: קודם PLAIN_TIERS גרסאות רגילות (u.plain 0 עד 2: הציור ושני צבעים שלו), ואחר כך חומר לכל דרגה (u.mat 1 עד 12). הציורים נוצרים בקוד: ART.tierSprite ו-ART.colorwaySprite (js/art.js).
+     שמות החומרים מ-6 ומעלה (אחרי אנטי-חומר) זמניים. הם נכנסים לשמות השדרוגים: "מלקחיים מאבן", "בנק מזהב" ועוד. */
+  const MATERIAL_NAMES = ['אבן', 'כסף', 'זהב', 'יהלום', 'אנטי-חומר', 'פלזמה', 'חומר אפל', 'קוונטים', 'זמן', 'קוסמוס', 'קשת', 'אינסוף'];
+  const MATERIAL_BUILDINGS = { scoop: true, tongs: true, kid: true, chipser: true, fryer: true, tray: true, former: true, ebike: true };      // איקונים בחומרים: כל הבניינים שיש להם ציור. השאר יצטרפו כשיהיו להם ציורים
+  const MAT_LADDER = { tongs: true, kid: true };                                         // סולם הכמויות והמחירים של שמונה הדרגות (TIERS_MAT). בנק וקורקינט נשארים עם הסולם הרגיל, רק האיקונים בחומרים
+  const MATERIAL_NAMED = { scoop: true, tongs: true, chipser: true, fryer: true, tray: true, former: true, ebike: true };                       // השם של שדרוג בחומר נבנה מהחומר. למאור יש שמות סיפור
   /* כמה המחיר של בניין עולה בכל קנייה (גם game.js משתמש בו, דרך G.GROWTH).
      בבניינים עם חומרים: השדרוג נפתח בכמויות 1, 5, 15, 25 (קרובות זו לזו בהתחלה) ואז כל 50 (50, 100, 150, 200). לא צריך 300 או 400 יחידות כדי להגיע לאנטי-חומר.
      והמחיר הגיוני לכמות: פי UPGRADE_PRICE_X ממחיר היחידה הבאה באותה כמות, כלומר הוא גדל לפי אותה עקומה של הבניין עצמו. כך השדרוג האחרון לא זול בצורה מגוחכת
@@ -95,21 +147,30 @@ window.GAME = (function () {
   const GROWTH = 1.15;
   const UPGRADE_PRICE_X = 10;
   const MAT_REQS = [1, 5, 15, 25, 50, 100, 150, 200];
-  const TIERS_MAT = MAT_REQS.map(function (req) { return { req: req, mult: Number((UPGRADE_PRICE_X * Math.pow(GROWTH, req - 1)).toPrecision(3)) }; });
+  // בבניינים עם חומרים: שמונה הדרגות הראשונות בכמויות הקרובות שבחרת (1, 5, 15, 25, 50, 100, 150, 200), ואחריהן שאר הסולם המלא (250 עד 600)
+  const TIERS_MAT = MAT_REQS.map(function (req) { return { req: req, mult: Number((UPGRADE_PRICE_X * Math.pow(GROWTH, req - 1)).toPrecision(3)) }; })
+    .concat(LADDER_REQS.slice(7).map(function (req, k) { return { req: req, mult: LADDER_MULT[7 + k] }; }));
 
   const UPGRADES = [];
+  function upName(b, i) { return (UP_NAMES[b.id] && UP_NAMES[b.id][i]) || (MATERIAL_NAMED[b.id] && i >= PLAIN_TIERS && MATERIAL_NAMES[i - PLAIN_TIERS] ? b.name + ' מ' + MATERIAL_NAMES[i - PLAIN_TIERS] : b.name + ': שדרוג ' + (i + 1)); }      // שם זמני לדרגות שעוד אין להן שם
   BUILDINGS.forEach(function (b) {
-    (MATERIAL_BUILDINGS[b.id] ? TIERS_MAT : TIERS).forEach(function (t, i) {
+    const ladder = b.id === 'scoop' ? SCOOP_LADDER : (MAT_LADDER[b.id] ? TIERS_MAT : TIERS);
+    ladder.forEach(function (t, i) {
       const u = {
         id: b.id + '_' + (i + 1),
         building: b.id,
         tier: i + 1,
-        name: UP_NAMES[b.id][i],
-        cost: b.base * t.mult,
+        name: upName(b, i),
+        cost: t.cost || b.base * t.mult,
         desc: 'מכפיל את התפוקה של "' + b.name + '"' + (b.clickToo ? ' ואת הקליקים שלך' : '') + '.',
         unlocked: function (s) { return (s.owned[b.id] || 0) >= t.req; },
       };
-      if (MATERIAL_BUILDINGS[b.id]) u.mat = Math.max(0, i + 1 - PLAIN_TIERS);          // 0 = האיקון הרגיל, 1 עד 5 = חומר
+      if (t.f) {                                                                         // קו האצבעות של הכף (game.js, recalc)
+        u.fingers = t.f;
+        u.desc = t.f === 1 ? 'כל כף וכל קליק מקבלים תוספת על כל בניין אחר שיש לך.' : 'התוספת של כל בניין אחר, לכפות ולקליקים, מוכפלת.';
+        if (i > 3) { const prev = b.id + '_' + i; u.unlocked = function (s) { return (s.owned[b.id] || 0) >= t.req && !!(s.bought && s.bought[prev]); }; }    // כל שלב דורש את הקודם
+      }
+      if (MATERIAL_BUILDINGS[b.id]) { u.mat = Math.min(MATERIAL_NAMES.length, Math.max(0, i + 1 - PLAIN_TIERS)); if (i < PLAIN_TIERS) u.plain = i; }          // mat 0 = אחת משלוש הגרסאות הרגילות (plain 0 עד 2), 1 עד 12 = חומר
       UPGRADES.push(u);
     });
   });
@@ -133,21 +194,22 @@ window.GAME = (function () {
      השמות והאימוג'י זמניים (הבדיחות והציורים אצל בני). */
   const CLICK_PCT = 0.01;
   [
-    { id: 'thumb_1',  name: 'אגודל מפלסטיק',    emoji: '👆', cost: 5e4 },
-    { id: 'thumb_2',  name: 'אגודל מברזל',      emoji: '👆', cost: 5e6 },
-    { id: 'thumb_3',  name: 'אגודל מטיטניום',   emoji: '👆', cost: 5e8 },
-    { id: 'thumb_4',  name: 'אגודל מאדמנטיום',  emoji: '👆', cost: 5e10 },
-    { id: 'thumb_5',  name: 'אגודל מיהלום',     emoji: '👆', cost: 5e12 },
-    { id: 'thumb_6',  name: 'אגודל מאנטי-חומר', emoji: '👆', cost: 5e14 },
-    { id: 'thumb_7',  name: 'אגודל קוונטי',     emoji: '👆', cost: 5e16 },
-    { id: 'thumb_8',  name: 'אגודל קוסמי',      emoji: '👆', cost: 5e18 },
-    { id: 'thumb_9',  name: 'אגודל של זמן',     emoji: '👆', cost: 5e20 },
-    { id: 'thumb_10', name: 'אגודל אינסופי',    emoji: '👆', cost: 5e22 },
+    { id: 'thumb_1', thumbN: 1, cost: 5e4 },
+    { id: 'thumb_2', thumbN: 2, cost: 5e6 },
+    { id: 'thumb_3', thumbN: 3, cost: 5e8 },
+    { id: 'thumb_4', thumbN: 4, cost: 5e10 },
+    { id: 'thumb_5', thumbN: 5, cost: 5e12 },
+    { id: 'thumb_6', thumbN: 6, cost: 5e14 },
+    { id: 'thumb_7', thumbN: 7, cost: 5e16 },
+    { id: 'thumb_8', thumbN: 8, cost: 5e18 },
+    { id: 'thumb_9', thumbN: 9, cost: 5e20 },
+    { id: 'thumb_10', thumbN: 10, cost: 5e22 },
   ].forEach(function (u) {
     UPGRADES.push({
-      id: u.id, clickPct: CLICK_PCT, emoji: u.emoji, name: u.name, cost: u.cost,
+      id: u.id, clickPct: CLICK_PCT, thumbN: u.thumbN, emoji: '👆', cost: u.cost,
+      name: u.thumbN <= 3 ? ['אגודל לבן', 'אגודל בגוון עור', 'אגודל כהה'][u.thumbN - 1] : 'אגודל מ' + MATERIAL_NAMES[u.thumbN - 4],       // שמות זמניים. הסדר: שלוש גרסאות רגילות ואז חומרים, כמו בכל פריט (MATERIAL_NAMES)
       desc: 'כל קליק מוסיף ' + Math.round(CLICK_PCT * 100) + '% מהייצור שלך בשנייה.',
-      unlocked: function (s) { return s.total >= u.cost * 0.2; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -171,7 +233,7 @@ window.GAME = (function () {
     UPGRADES.push({
       id: u.id, global: 1 + u.pct / 100, pct: u.pct, emoji: u.emoji, name: u.name, cost: u.cost, quote: u.quote,
       desc: 'מגדיל את כל הייצור ' + pctWords(u.pct) + '.',
-      unlocked: function (s) { return s.total >= u.total; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -242,7 +304,7 @@ window.GAME = (function () {
       id: u.id, global: 1.1, pct: 10, name: u.name, cost: u.cost, quote: u.quote,
       falafel: u,                                                  // כל ההגדרות של הציור (ART.tintSprite)
       desc: 'פלאפל מסוג חדש. מגדיל את כל הייצור ב-10 אחוזים, מצטרף לגשם המיוחד שברקע, ולפעמים קופץ מהפלאפל כשלוחצים.',
-      unlocked: function (s) { return s.total >= u.total; },
+      unlocked: function (s) { return s.total >= u.cost * UNLOCK_AT; },
     });
   });
 
@@ -282,7 +344,7 @@ window.GAME = (function () {
      לכל בניין יש הישג בכל פעם שמגיעים לכמות מסוימת ממנו: 1 (הקנייה הראשונה, כלומר פתיחת הבניין), 10, 25, 50, 100, 150, 200, 300, 400.
      בלשונית ההישגים הם מוצגים עם התמונה של הבניין עצמו. בלי כמות מסוימת הם נשארים צללית.
      השמות כרגע זמניים (שם הבניין, וכמות). כדי לתת שם והבדיחה משלך: ACH_BUILDING_NAMES[id של הבניין] = רשימה של 9 שמות, בסדר של BUILDING_COUNTS. */
-  const BUILDING_COUNTS = [1, 10, 25, 50, 100, 150, 200, 300, 400];
+  const BUILDING_COUNTS = [1, 10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];       // כמו סולם השדרוגים: הישג על כל דרגה
   const ACH_BUILDING_NAMES = {
     // למשל: tongs: ['מלקחיים ראשונים', ...],
   };
@@ -295,12 +357,189 @@ window.GAME = (function () {
     });
   });
 
+  /* ---------- עוד סוגי הישגים (כמו ב-Cookie Clicker). כל השמות כאן זמניים: הבדיחות אצל בני ----------
+     made:  כמה כדורים ייצר בניין מסוים בסך הכול (עם התמונה של הבניין)
+     blds:  כמה בניינים יש בסך הכול.   ups: כמה שדרוגים נקנו.   all: כמה יש לפחות מכל בניין.
+     gold:  על כמה פלאפלים זהובים לחצת.   click: כמה כדורים הרווחת מקליקים. */
+  BUILDINGS.forEach(function (b, i) {
+    [9, 15, 21].forEach(function (e, k) {
+      ACHIEVEMENTS.push({ id: 'made_' + b.id + '_' + (k + 1), kind: 'made', building: b.id, value: Number('1e' + (e + i)), name: b.name + ': ייצור ' + (k + 1) });
+    });
+  });
+  [50, 100, 250, 500, 1000, 2000, 3500, 5000, 7500, 10000].forEach(function (n) { ACHIEVEMENTS.push({ id: 'blds_' + n, kind: 'blds', count: n, name: 'בניינים: ' + n, emoji: '🏗️' }); });
+  [10, 25, 50, 100, 150, 200, 250, 300].forEach(function (n) { ACHIEVEMENTS.push({ id: 'ups_' + n, kind: 'ups', count: n, name: 'שדרוגים: ' + n, emoji: '⬆️' }); });
+  [1, 10, 25, 50, 100, 150, 200, 250, 300, 400].forEach(function (n) { ACHIEVEMENTS.push({ id: 'all_' + n, kind: 'all', count: n, name: 'מכל בניין: ' + n, emoji: '🧱' }); });
+  [1, 50, 200].forEach(function (n) { ACHIEVEMENTS.push({ id: 'zpop_' + n, kind: 'zpop', count: n, name: 'זומבים: ' + n, emoji: '🧟' }); });
+  [1, 7, 27, 77, 777, 7777].forEach(function (n) { ACHIEVEMENTS.push({ id: 'gold_' + n, kind: 'gold', count: n, name: 'פלאפל זהוב: ' + n, emoji: '🌟' }); });
+  [3, 5, 7, 9, 11, 13, 15, 17].forEach(function (e) { ACHIEVEMENTS.push({ id: 'click_' + e, kind: 'click', value: Number('1e' + e), name: 'קליקים: 1e' + e, emoji: '👆' }); });
+
+  /* האם הישג מתקיים. st = { owned, total, cps, made, bought, goldClicks, clickMade } (המשחק והסימולטור משתמשים באותה פונקציה). */
+  function achMet(a, st) {
+    switch (a.kind) {
+      case 'bld':   return (st.owned[a.building] || 0) >= a.count;
+      case 'bake':  return st.total >= a.value;
+      case 'cps':   return st.cps >= a.value;
+      case 'made':  return ((st.made && st.made[a.building]) || 0) >= a.value;
+      case 'blds':  { let t = 0; BUILDINGS.forEach(function (b) { t += st.owned[b.id] || 0; }); return t >= a.count; }
+      case 'ups':   return Object.keys(st.bought).length >= a.count;
+      case 'all':   return BUILDINGS.every(function (b) { return (st.owned[b.id] || 0) >= a.count; });
+      case 'gold':  return (st.goldClicks || 0) >= a.count;
+      case 'zpop':  return (st.zpops || 0) >= a.count;
+      case 'click': return (st.clickMade || 0) >= a.value;
+    }
+    return false;                                                                    // secret: נפתח באירוע (unlockAch)
+  }
+
+  /* ---------- טחינה וחתולי רחוב (במקום החלב והחתלתולים של Cookie Clicker) ----------
+     כל הישג מעלה את הטחינה. הטחינה לבדה לא עושה כלום. חתולי רחוב (שדרוגים שקונים) הופכים אותה לייצור: כל אחד מכפיל את כל הייצור
+     לפי רמת הטחינה, וכל הישג נוסף שווה עוד קצת. נפתחים אחרי מספר הישגים, והמחירים והמקדמים הם אלה של הקיטנים ב-Cookie Clicker.
+     השמות זמניים. */
+  const MILK_PER_ACH = 0.04;
+  const CATS = [
+    { n: 13, f: 0.1, cost: 9e6 }, { n: 25, f: 0.125, cost: 9e9 }, { n: 50, f: 0.15, cost: 9e13 }, { n: 75, f: 0.175, cost: 9e16 },
+    { n: 100, f: 0.2, cost: 9e20 }, { n: 125, f: 0.2, cost: 9e23 }, { n: 150, f: 0.2, cost: 9e26 }, { n: 175, f: 0.2, cost: 9e29 },
+    { n: 200, f: 0.2, cost: 9e32 }, { n: 225, f: 0.175, cost: 9e35 }, { n: 250, f: 0.15, cost: 9e38 }, { n: 275, f: 0.125, cost: 9e41 },
+    { n: 300, f: 0.115, cost: 9e44 }, { n: 325, f: 0.11, cost: 9e47 }, { n: 350, f: 0.105, cost: 9e50 },
+  ];
+  CATS.forEach(function (c, i) {
+    UPGRADES.push({
+      id: 'cat_' + (i + 1), cat: c.f, emoji: '🐈', catN: i + 1, name: i < 3 ? ['חתול אפור', 'חתול כתום', 'חתול שחור'][i] : 'חתול מ' + MATERIAL_NAMES[i - 3], cost: c.cost,
+      desc: 'חתולי הרחוב מכפילים את כל הייצור לפי רמת הטחינה. הטחינה עולה עם כל הישג.',
+      unlocked: function (s) { return Object.keys(s.ach || {}).length >= c.n; },
+    });
+  });
+
+  /* ---------- שדרוגי המזל (Lucky day, Serendipity, Get lucky ב-Cookie Clicker): נפתחים אחרי 7, 27 ו-77 לחיצות על פלאפל זהוב (בכל הזמן).
+     הראשונים מכפילים את התדירות ואת משך ההישארות על המסך, והשלישי מכפיל את משך ההשפעות. שמות זמניים. */
+  [
+    { id: 'luck_1', name: 'יום מזל', n: 7, cost: 7.77778e8, gold: { freq: 0.5, life: 2 }, desc: 'פלאפלים זהובים מופיעים פי 2 יותר ונשארים פי 2 זמן על המסך.' },
+    { id: 'luck_2', name: 'מזל גדול', n: 27, cost: 7.77778e10, gold: { freq: 0.5, life: 2 }, desc: 'שוב: פי 2 יותר תכופים ופי 2 זמן על המסך.' },
+    { id: 'luck_3', name: 'מזל מחזיק', n: 77, cost: 7.77778e13, gold: { len: 2 }, desc: 'ההשפעות של פלאפל זהוב נמשכות פי 2 זמן.' },
+  ].forEach(function (u) {
+    UPGRADES.push({ id: u.id, gold: u.gold, emoji: '🍀', name: u.name, desc: u.desc, cost: u.cost, unlocked: function (s) { return (s.goldClicks || 0) >= u.n; } });
+  });
+
+  /* ---------- האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker: One mind, Communal brainsweep, Elder Pact) ----------
+     שלושה שדרוגים בשרשרת, אחרי שנאפה מספיק (at). הראשון שואל "בטוח?" ומתחיל את האירוע. כל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
+     זומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם), החדשות מוזרות יותר, ויש בונוס ייצור גדול (global).
+     אחרי השלב השלישי אפשר להרגיע את האירוע בכסף (Elder Pledge) או לעצור אותו לתמיד במחיר של קצת ייצור (Elder Covenant), בפיצוציה.
+     המחירים הם המחירים של Cookie Clicker. הטקסטים והשמות זמניים (הבדיחות אצל בני). האירוע חוזר בכל לידה מחדש. */
+  const EVENT_UPS = [
+    { stage: 1, id: 'ev_1', name: 'הפלאפל המורעל', cost: 1.6e16, at: 1e15, global: 1.5, emoji: '☠️', desc: '(זמני) פלאפל ישן שנשכח בפינה כמה שנים.', warn: 'מישהו כבר אכל מזה בעבר. אתה בטוח שאתה רוצה לבשל עם זה? אי אפשר לחזור אחורה, והדברים יתחילו להשתנות.' },
+    { stage: 2, id: 'ev_2', name: 'המטבח נרקב', cost: 6.4e16, at: 5e15, global: 2, emoji: '☠️', desc: '(זמני) הריח כבר לא הולך.', warn: 'זה כבר לא רק פלאפל. אתה בטוח?' },
+    { stage: 3, id: 'ev_3', name: 'כולם מגיעים', cost: 2.56e17, at: 2e16, global: 3, emoji: '☠️', desc: '(זמני) אין דרך חזרה, חוץ מלהרגיע אותם בכסף.', warn: 'זה השלב האחרון. מכאן כל פלאפל זהוב הוא גורל מר, והם בכל מקום. בטוח?' },
+  ];
+  EVENT_UPS.forEach(function (u) {
+    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: u.name, desc: u.desc, warn: u.warn, cost: u.cost,
+      unlocked: function (s) { return s.total >= u.at && (u.stage === 1 || !!(s.bought && s.bought['ev_' + (u.stage - 1)])); } });
+  });
+  // שורות החדשות לפי שלב האירוע (זמניות)
+  const EV_TICKER = {
+    1: ['משהו בפלאפל לא בסדר. כולם מעמידים פנים שזה רגיל.', 'לקוחות מתלוננים על טעם מוזר, ומבקשים עוד.', 'הבסטה ריחנית היום. הריח לא נעים, אבל הוא מושך.'],
+    2: ['מאור לא נראה טוב. מאור לא עונה כשקוראים לו.', 'שמעו רעשים מהמטבח בלילה. אף אחד לא בדק.', 'הלקוחות מגיעים בשקט, אוכלים בשקט, והולכים בשקט.'],
+    3: ['הם בחוץ. כולם בחוץ.', 'העיר ריקה, חוץ מהם.', 'אל תפתח את הדלת. תמשיך לטגן.'],
+  };
+
+  /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
+     לכל בניין שבא אחרי מאור יש תחפושת אחת של מאור, והיא קשורה לבניין הזה. זה שדרוג רגיל (בפלאפלים, בשורת השדרוגים), בדיוק כמו סוג סבתא:
+     נפתח כשיש 15 מהבניין הקשור ומאור אחד לפחות, ועולה פי 50 ממחיר הבסיס של הבניין. המראה של מאור בשורה צריך להשתנות לפי מה שקנית (ציור: אחרי אישור סקיצה).
+     האפקט: מאור מייצר כפול, והבניין הקשור מקבל אחוז ייצור על כל N מאורים (N עולה בבניינים היקרים, כמו בסבתות).
+     (קודם חשבנו לקנות אותן בפלאפל זהב. ויתרנו: זה נשאר לדום, אם בכלל. התחפושות מתאפסות בכל לידה מחדש וחוזרות מהר.)
+     השמות והתיאורים זמניים (הבדיחות אצל בני). */
+  const MAOR = 'kid';
+  const SKINS = [];
+  (function () {
+    const m = BUILDINGS.map(function (x) { return x.id; }).indexOf(MAOR);
+    BUILDINGS.forEach(function (b, i) {
+      if (i <= m) return;
+      const per = i - m;
+      SKINS.push({
+        id: 'skin_' + b.id, building: b.id, per: per, emoji: '🧥', name: 'מאור: ' + b.name,
+        desc: 'מאור בתחפושת שקשורה ל"' + b.name + '". מאור מייצר כפול, וכל ' + (per === 1 ? 'מאור' : per + ' מאורים') + ' מוסיפים אחוז ייצור ל"' + b.name + '".',
+        need: 15,
+        unlocked: function (s) { return (s.owned[b.id] || 0) >= 15 && (s.owned[MAOR] || 0) >= 1; },
+      });
+    });
+  })();
+  SKINS.forEach(function (sk) {                                                      // כל תחפושת היא גם שדרוג רגיל (id זהה), שקונים בפלאפלים
+    UPGRADES.push({ id: sk.id, skin: sk.building, emoji: sk.emoji, name: sk.name, desc: sk.desc, cost: 50 * BUILDINGS.filter(function (x) { return x.id === sk.building; })[0].base, unlocked: sk.unlocked });
+  });
+
+  /* ---------- לידה מחדש עם מתנה (כמו ה-Ascension ב-Cookie Clicker) ----------
+     הדרגה נקבעת לפי כל הכדורים שנאפו בכל הסיבובים (שורש שלישי, כמו שם): prestigeLevel. כל דרגה מזרזת הכול באחוז קבוע (HEAVEN_PCT), תמיד, בלי לחשוב.
+     בנוסף, דרגות חדשות הן מטבע לקניית מתנות בעץ (HEAVEN). הכפתור מופיע רק כשיש מה להרוויח (REBIRTH_MIN דרגות חדשות לפחות), כלומר כשההתקדמות כבר מאטה.
+     node: id, שם, תיאור, עלות בדרגות פנויות, needs (מתנה שצריך קודם), fx (מה היא עושה, ראו heavenFx). הכול זמני, השמות אצל בני. */
+  /* REBIRTH_WORTH: הכפתור זוהר (כדאי) כשהדרגות החדשות הן לפחות חלק כזה מהדרגה שיש לך. לפני כן אפשר להיוולד, אבל כמעט לא מרוויחים. */
+  const PRESTIGE_BASE = 1e12, REBIRTH_MIN = 300, REBIRTH_WORTH = 0.25, HEAVEN_PCT = 0.01;
+  function prestigeLevel(allTime) { return Math.max(0, Math.floor(Math.cbrt(allTime / PRESTIGE_BASE))); }
+  const HEAVEN = [
+    { id: 'h_start1', branch: 'התחלה', name: 'ערכת פתיחה', desc: 'כל סיבוב מתחיל עם כמה כפות.', cost: 10, fx: { start: { scoop: 10 } } },
+    { id: 'h_start2', branch: 'התחלה', name: 'מטבח לפתיחה', desc: 'וגם עם כמה מלקחיים.', cost: 100, needs: 'h_start1', fx: { start: { tongs: 5 } } },
+    { id: 'h_off1', branch: 'ברקע', name: 'עובדים בלילה', desc: 'הבסטה מייצרת יותר כשהמשחק סגור.', cost: 50, fx: { offRate: 0.10 } },
+    { id: 'h_off2', branch: 'ברקע', name: 'משמרת כפולה', desc: 'ועוד יותר.', cost: 500, needs: 'h_off1', fx: { offRate: 0.10 } },
+    { id: 'h_off3', branch: 'ברקע', name: 'לא סוגרים', desc: 'ועוד יותר.', cost: 5000, needs: 'h_off2', fx: { offRate: 0.10 } },
+    { id: 'h_len1', branch: 'ברקע', name: 'ישנים בבסטה', desc: 'המשחק מייצר זמן ארוך יותר כשהוא סגור.', cost: 100, needs: 'h_off1', fx: { offCap: 2 } },
+    { id: 'h_len2', branch: 'ברקע', name: 'חופשה', desc: 'עוד יותר זמן.', cost: 1000, needs: 'h_len1', fx: { offCap: 2 } },
+    { id: 'h_len3', branch: 'ברקע', name: 'פורשים מהעבודה', desc: 'עוד יותר זמן.', cost: 10000, needs: 'h_len2', fx: { offCap: 2 } },
+    { id: 'h_luck1', branch: 'מזל', name: 'מזל', desc: 'פלאפל זהוב מופיע קצת יותר.', cost: 30, fx: { goldFreq: 0.95 } },
+    { id: 'h_luck2', branch: 'מזל', name: 'מזל מחזיק', desc: 'ההשפעות של פלאפל זהוב נמשכות יותר.', cost: 300, needs: 'h_luck1', fx: { goldLen: 1.1 } },
+    { id: 'h_luck3', branch: 'מזל', name: 'מזל גדול', desc: 'גם יותר, וגם ארוך יותר.', cost: 3000, needs: 'h_luck2', fx: { goldFreq: 0.95, goldLen: 1.05 } },
+    { id: 'h_disc1', branch: 'הנחות', name: 'הנחה לקבועים', desc: 'בניינים זולים קצת יותר.', cost: 150, fx: { discount: 0.99 } },
+    { id: 'h_disc2', branch: 'הנחות', name: 'הנחה גדולה', desc: 'בניינים זולים עוד קצת.', cost: 1500, needs: 'h_disc1', fx: { discount: 0.98 } },
+    { id: 'h_tier1', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים', desc: 'כל שדרוג בניין מכפיל קצת יותר מפעמיים.', cost: 200, fx: { tier: 0.1 } },
+    { id: 'h_tier2', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 2', desc: 'עוד קצת.', cost: 2000, needs: 'h_tier1', fx: { tier: 0.1 } },
+    { id: 'h_tier3', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 3', desc: 'עוד קצת.', cost: 20000, needs: 'h_tier2', fx: { tier: 0.1 } },
+    { id: 'h_tier4', branch: 'שדרוגים חזקים', name: 'שדרוגים חזקים 4', desc: 'עוד קצת.', cost: 200000, needs: 'h_tier3', fx: { tier: 0.1 } },
+    { id: 'h_cat1', branch: 'חתולים', name: 'חתולים שמנים', desc: 'חתולי הרחוב שווים יותר.', cost: 500, fx: { catPower: 1.05 } },
+    { id: 'h_cat2', branch: 'חתולים', name: 'חתולים שמנים 2', desc: 'עוד קצת.', cost: 5000, needs: 'h_cat1', fx: { catPower: 1.05 } },
+    { id: 'h_click1', branch: 'ידיים', name: 'כפפות', desc: 'הקליקים חזקים יותר.', cost: 80, fx: { clickMult: 1.1 } },
+    { id: 'h_slot1', branch: 'שמירה', name: 'מגירה', desc: 'שדרוג אחד לבחירתך נשאר גם אחרי לידה מחדש.', cost: 100, fx: { slots: 1 } },
+    { id: 'h_slot2', branch: 'שמירה', name: 'עוד מגירה', desc: 'עוד שדרוג שנשאר.', cost: 20000, needs: 'h_slot1', fx: { slots: 1 } },
+    { id: 'h_slot3', branch: 'שמירה', name: 'ארון', desc: 'ועוד אחד.', cost: 3000000, needs: 'h_slot2', fx: { slots: 1 } },
+  ];
+  /* מה כל המתנות שנקנו עושות ביחד. tree = מפה של id של מתנות שנקנו. offRate/offCap: ייצור כשהמשחק סגור (נפתח באיפוס הראשון, בהתחלה קטן וקצר: 5% מהייצור, עד שעה) */
+  function heavenFx(tree) {
+    const fx = { tier: 0, goldFreq: 1, goldLen: 1, discount: 1, clickMult: 1, catPower: 1, offRate: 0.05, offCap: 3600, start: {}, slots: 0 };
+    HEAVEN.forEach(function (n) {
+      if (!tree || !tree[n.id]) return;
+      const e = n.fx;
+      if (e.tier) fx.tier += e.tier;
+      if (e.goldFreq) fx.goldFreq *= e.goldFreq;
+      if (e.goldLen) fx.goldLen *= e.goldLen;
+      if (e.discount) fx.discount *= e.discount;
+      if (e.clickMult) fx.clickMult *= e.clickMult;
+      if (e.catPower) fx.catPower *= e.catPower;
+      if (e.offRate) fx.offRate += e.offRate;
+      if (e.offCap) fx.offCap *= e.offCap;
+      if (e.slots) fx.slots += e.slots;
+      if (e.start) Object.keys(e.start).forEach(function (k) { fx.start[k] = Math.max(fx.start[k] || 0, e.start[k]); });
+    });
+    return fx;
+  }
+
   /* ---------- הישגים סודיים ("מיסטר X") ----------
      נפתחים באירוע ולא לפי מספר (game.js, unlockAch(id)). כל הישג שלא נפתח (גם הרגילים) מסומן בסימן שאלה, ובטולטיפ השם והתנאי מוסתרים.
      להוסיף עוד: שורה כאן, וקריאה ל-unlockAch('המזהה') ברגע הנכון. השמות זמניים: הבדיחות אצל בני. */
   const SECRET_ACH = [
     { id: 'x_rename', name: 'שם חדש', emoji: '✏️', desc: 'שינית את שם הבסטה בפעם הראשונה' },
     { id: 'x_benny',  name: 'תן לו לנשום', emoji: '👆', desc: 'לחצת על בנימין הרבה פעמים בשנייה' },
+    // השמות והתיאורים הבאים זמניים (הבדיחות אצל בני). כל אחד נפתח באירוע, ראו unlockAch ב-game.js
+    { id: 'x_insp_win',  name: 'עבר את הביקורת', emoji: '📋', desc: 'עברת ביקורת של משרד הבריאות' },
+    { id: 'x_insp_lose', name: 'נכשל בביקורת',   emoji: '🚫', desc: 'נכשלת בביקורת של משרד הבריאות' },
+    { id: 'x_tax',       name: 'הפקיד הגיע',     emoji: '🧾', desc: 'שילמת מס הכנסה בפעם הראשונה' },
+    { id: 'x_prot_safe', name: 'השוטגאן עבד',    emoji: '🔫', desc: 'סילקת פרוטקשן עם שוטגאן' },
+    { id: 'x_prot_paid', name: 'שילמת פרוטקשן',  emoji: '💸', desc: 'שילמת פרוטקשן' },
+    { id: 'x_radio',     name: 'מוזיקה בבסטה',   emoji: '📻', desc: 'קנית רדיו' },
+    { id: 'x_gloves',    name: 'כפפות סטריליות', emoji: '🧤', desc: 'קנית כפפות לטקס' },
+    { id: 'x_shotgun',   name: 'מצוידים',        emoji: '🔫', desc: 'קנית שוטגאן' },
+    { id: 'x_spell',     name: 'הכישוף הראשון',  emoji: '✨', desc: 'הטלת כישוף בפעם הראשונה' },
+    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'התחלת את האירוע' },
+    { id: 'x_ev2',       name: 'זה מחמיר',       emoji: '☠️', desc: 'האירוע הגיע לשלב השני' },
+    { id: 'x_ev3',       name: 'אין דרך חזרה',   emoji: '☠️', desc: 'האירוע הגיע לשלב האחרון' },
+    { id: 'x_calm',      name: 'שקט לרגע',       emoji: '🕊️', desc: 'הרגעת את האירוע בפעם הראשונה' },
+    { id: 'x_cov',       name: 'שלום לתמיד',     emoji: '📜', desc: 'עצרת את האירוע לתמיד' },
+    { id: 'x_you',       name: 'אתה',            emoji: '🧍', desc: 'קנית את "אתה", הבניין האחרון' },          // שמות זמניים. נפתח בקנייה של "אתה" (game.js, finishGame)
+    { id: 'x_end',       name: 'נגמר המשחק',     emoji: '🏁', desc: 'סיימת את המשחק' },                          // נפתח כשמסך הסיום מופיע
   ];
   SECRET_ACH.forEach(function (a) { ACHIEVEMENTS.push({ id: a.id, kind: 'secret', name: a.name, emoji: a.emoji, desc: a.desc }); });
 
@@ -328,11 +567,11 @@ window.GAME = (function () {
     { t: `המלקחיים נראים מרוצים. כמה שמלקחיים יכולים.`,                                 when: own('tongs') },
     { t: `מאור, הבן של בנימין, שאל אם מותר לו לצאת. התשובה: "אחרי עוד אחד."`,           when: own('kid') },
     { t: `מישהו הזמין צ'יפס. הצ'יפסר ענה: "פלאפל."`,                                    when: own('chipser') },
-    { t: `ריח השמן הגיע עד הרחוב הבא. יש מי שאומר שזה סימן איכות.`,                    when: own('fryer') },
+    { t: `סניף זכיין חדש נפתח ליד הבסטה. הבעלים מתעקש שזה אותו פלאפל.`,              when: own('fryer') },
     { t: `הבנק פתח סניף חדש. הפלאפל התרוקן ואז התמלא. אף אחד לא שאל.`,        when: own('tray') },
     { t: `גלגל השווארמה מסתובב ומסתכל על הפלאפל. הוא לא אומר כלום, אבל אתה מרגיש.`,    when: own('shawarma') },
     { t: `המלקחיים שאלו אם הם עדיין נחוצים. עמדת התפילין לא ענתה.`,                           when: own('former') },
-    { t: `שליח האופניים נעלם עם שלוש הזמנות. בטח עוד רגע הוא חוזר.`,                     when: own('ebike') },
+    { t: `שליח הקורקינט נעלם עם שלוש הזמנות. בטח עוד רגע הוא חוזר.`,                     when: own('ebike') },
     { t: `המפעל עובד בשלוש משמרות. הפלאפל עובד בארבע.`,                                 when: own('factory') },
     { t: `סניף חדש נפתח בעיר שלא ביקשה. הוא כבר מלא.`,                                  when: own('chain') },
     { t: `הספינה יצאה. בנמל הבא שאלו: "יש עמבה?"`,                                      when: own('ship') },
@@ -388,9 +627,17 @@ window.GAME = (function () {
      קניות חד פעמיות שנשארות לכל המשחק. האימוג'י זמני עד שתאושר גרפיקה.
      שוטגאן: מגן מפני הפרוטקשן (אחרת הפרוטקשן לוקח 50%). רדיו: מושך לקוחות (+5% ייצור) ומנגן שירים. */
   const SHOP = [      // הסדר והמחירים: הרדיו הראשון (הכי זול והכי נחמד), אחריו כפפות, ובסוף השוטגאן (הכי קיצוני)
+    { id: 'tipjar', emoji: '🫙', name: 'צנצנת טיפים', cost: 5e6, desc: 'צנצנת על הדלפק. מדי פעם לקוח משאיר טיפ. על הפתק שבצנצנת כתוב משהו אחר בכל רענון.' },
     { id: 'radio',   emoji: '📻', name: 'רדיו',   cost: 1e7, desc: 'מנגן שירים ומושך לקוחות: +5% לייצור, כל הזמן.' },
-    { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, המפקח רואה אותן והולך: בלי הביקורת ובלי המשחק. אבל גם בלי פרס.' },
+    { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, האירוע עדיין קורה, אבל אפשר להראות למפקח את הכפפות ולוותר על הביקורת בלי קנס. אבל גם בלי פרס.' },
     { id: 'shotgun', emoji: '🔫', name: 'שוטגאן', cost: 5e7, desc: 'ההגנה היחידה מפני הפרוטקשן. כשהם באים, הם הולכים בידיים ריקות.' },
+  ];
+  /* הפתק שמבצבץ מצנצנת הטיפים: נבחר פעם אחת בכל רענון (לא מתחלף תוך כדי משחק). השורות הן זמניות, בני כותב את הבדיחות. כותבים קצר, שייכנס על פתק קטן. */
+  const TIPJAR_NOTES = [
+    'טיפים: כי גם שמן עולה כסף.',
+    'תן טיפ. הפלאפל יזכור.',
+    'אל תשאל לאן הטיפים הולכים.',
+    'טיפ של חמישה שקלים = חיוך של בנימין.',
   ];
   /* שירי הרדיו: רשימת נתיבים לקבצי שמע, למשל { name: 'שם השיר', src: 'assets/songs/shir1.mp3' }. מוסיפים כאן והרדיו מנגן אותם. */
   const RADIO_SONGS = [
@@ -427,5 +674,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES,EV_TICKER: EV_TICKER, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, TICKER: TICKER, VENDOR_LINES: VENDOR_LINES, TAX_LINES: TAX_LINES, SELL_LINES: SELL_LINES, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

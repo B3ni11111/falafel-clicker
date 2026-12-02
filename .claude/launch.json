@@ -12,6 +12,12 @@
       "runtimeExecutable": "python",
       "runtimeArgs": ["serve.py", "5180"],
       "port": 5180
+    },
+    {
+      "name": "falafel-user",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["serve.py", "5190"],
+      "port": 5190
     }
   ]
 }
