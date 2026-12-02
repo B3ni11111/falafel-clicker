@@ -611,7 +611,7 @@
   }
   function tipGoldInfo() {                                                // טולטיפ הקאונטר של פלאפל זהב
     return '<div class="tip-head"><div class="tip-icon">' + goldImg() + '</div><div class="tip-title"><div class="tip-name">פלאפל זהב</div><div class="tip-owned">יש לך ' + goldBalance() + '</div></div></div>' +
-      '<div class="tip-desc">מטבע מיוחד. מקבלים אחד כשלוחצים על פלאפל זהוב שמופיע על המסך והתוצאה טובה. גורל מר לא נותן מטבע, ופלאפל זהוב שכישוף זימן גם לא.</div>' +
+      '<div class="tip-desc">מטבע מיוחד. מקבלים אחד כשלוחצים על פלאפל זהוב והתוצאה טובה: תמיד כשקיבלת כדורים, ורק לפעמים רחוקות כשקיבלת מכפלה. גורל מר לא נותן מטבע, ופלאפל זהוב שכישוף זימן גם לא.</div>' +
       '<ul class="tip-stats"><li>משתמשים בו לשדרוג בניינים: כל רמה מוסיפה 10% לתפוקה של הבניין</li><li>נאספו בסך הכול ' + Math.floor(S.golden || 0) + ', הוצאת ' + Math.floor(S.goldSpent || 0) + '</li></ul>';
   }
   function tipTahini() {                                                  // טולטיפ של צנצנת הטחינה (ליד בנימין)
@@ -670,7 +670,7 @@
     let x, y;
     if (tipKind === 'a' || tipKind === 'm' || tipKind === 's' || tipKind === 'g' || tipKind === 'gc' || tipKind === 'f' || tipKind === 'k' || tipKind === 'sp' || tipKind === 'mm' || tipKind === 'tj') {      // הישגים, רצועת המוקטנים ושדרוגים שנקנו (בסטטיסטיקות): ליד הפריט עצמו
       x = r.right + 8;
-      if (x + tw > innerWidth - 8) x = r.left - tw - 8;
+      if (tipKind === 'tj' || x + tw > innerWidth - 8) x = r.left - tw - 8;          // קונטיינר הטחינה: תמיד לשמאל, שלא יסתיר את בנימין
       y = r.top - 4;
     } else {                                                // חנות: בצד הפנימי של עמודת החנות
       x = (p.left + p.width / 2 < innerWidth / 2) ? p.right + 8 : p.left - tw - 8;
@@ -818,7 +818,7 @@
     });
   });
 
-  // השדרוגים בחנות מוצגים בשורה אחת, וכשהעכבר מעליה כל הרשימה נפתחת (CSS: .upg-wrap.min.hov ב-style.css).
+  // השדרוגים והתגליות בחנות מוצגים בשורה אחת, וכשהעכבר מעליה כל הרשימה נפתחת ודוחפת למטה את מה שמתחתיה (CSS: .upg-wrap.min.hov ב-style.css).
   // אין כפתורים: זה תמיד כך. כשהטולטיפ של שדרוג מוצג והעכבר עוזב, הוא נסגר מעצמו (mouseleave של החנות).
 
   /* ================= הפלאפל הגדול ================= */
@@ -1685,7 +1685,7 @@
   const GOLDEN_TMIN = 300, GOLDEN_TMAX = 900;
   const GOLDEN_PREVIEW = /[?&]golden/.test(location.search);
   const GOLDEN_LIFE = 13;                              // כמה זמן הוא נשאר על המסך
-  const GOLD_COIN_CHANCE = 0.25;                       // כמה מהפלאפלים הזהובים עם תוצאה טובה נותנים גם מטבע (פלאפל זהב): בערך אחד מכל ארבעה. בני רוצה אותו נדיר
+  const GOLD_COIN_MULT = 0.1;                          // מטבע (פלאפל זהב): תוצאה טובה נותנת אחד תמיד, חוץ ממכפלה (mult), שנותנת אותו רק לפעמים נדירות
   const goldenGap = function () {
     if (GOLDEN_PREVIEW) return 5 + Math.random() * 4;
     const tmin = GOLDEN_TMIN * GF, T = (GOLDEN_TMAX - GOLDEN_TMIN) * GF;
@@ -1764,7 +1764,7 @@
     const g = Math.min(S.falafel * 0.15, effCps() * 900) + 13; S.falafel += g; S.total += g;
     return 'קיבלת ' + fmt(g) + ' כדורים';
   } };
-  const gBuilding = { w: 9.4, name: 'ברכה לבניין!', good: true, ok: function () { return bigBuildings().length > 0; }, run: function () {
+  const gBuilding = { w: 9.4, name: 'ברכה לבניין!', good: true, mult: true, ok: function () { return bigBuildings().length > 0; }, run: function () {
     const list = bigBuildings(), b = list[Math.floor(Math.random() * list.length)], n = S.owned[b.id], m = 1 + n / 10;
     addBuff({ id: 'bsp_' + b.id, name: 'ברכה ל' + b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)), left: 30, total: 30, prod: m, gold: true });
     return b.name + ': כל הייצור פי ' + parseFloat(m.toFixed(1)) + ' ל-30 שניות';
@@ -1774,7 +1774,7 @@
     addBuff({ id: 'bsd_' + b.id, name: 'קללה על ' + b.name + ': כל הייצור יורד', left: 30, total: 30, prod: m, bad: true, gold: true });
     return b.name + ': הייצור יורד ל-30 שניות';
   } };
-  const gClick = { w: 3.7, name: 'קליקים מטורפים!', good: true, run: function () {
+  const gClick = { w: 3.7, name: 'קליקים מטורפים!', good: true, mult: true, run: function () {
     addBuff({ id: 'clicks', name: 'קליקים מטורפים: כל קליק פי 777', left: 13, total: 13, click: 777, gold: true });
     return 'כל קליק פי 777 למשך 13 שניות';
   } };
@@ -1786,7 +1786,7 @@
   } };
   const gBlab = { w: 0.004, name: 'הודעה', good: true, run: function () { return textOf('golden.message'); } };
   const GOLDEN_GOOD = [
-    gLucky, { w: 40, name: 'פלאפל מטורף!', good: true, run: function () {
+    gLucky, { w: 40, name: 'פלאפל מטורף!', good: true, mult: true, run: function () {
       addBuff({ id: 'frenzy', name: 'פלאפל מטורף: כל הייצור פי 7', left: 77, total: 77, prod: 7, gold: true });
       return 'הייצור פי 7 למשך 77 שניות';
     } },
@@ -1803,7 +1803,7 @@
       return 'הייצור יורד בחצי למשך 66 שניות';
     } },
     Object.assign({}, gLucky, { w: 25 }),
-    { w: 6, name: 'גורל מר הפוך!', good: true, run: function () {
+    { w: 6, name: 'גורל מר הפוך!', good: true, mult: true, run: function () {
       addBuff({ id: 'elder', name: 'גורל מר הפוך: כל הייצור פי 666', left: 6, total: 6, prod: 666, gold: true });
       return 'הייצור פי 666 למשך 6 שניות';
     } },
@@ -1867,8 +1867,8 @@
     goldens.push(item);
     if (goldens.length === 1 && !opts.storm) setTicker(textOf('news.golden'));
   }
-  // זימון כמה פלאפלים זהובים בבת אחת (בשביל הכישופים בעמדת התפילין, ובשביל האדמין). כולם טובים, אלא אם mode = 'bad'
-  function summonGolden(n, mode) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good', true); }
+  // זימון כמה פלאפלים זהובים בבת אחת (בשביל הכישופים בעמדת התפילין, ובשביל האדמין). כולם טובים, אלא אם mode = 'bad'. noCoin: של כישוף
+  function summonGolden(n, mode, noCoin) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good', noCoin); }
   function removeGolden(item) {
     const i = goldens.indexOf(item);
     if (i >= 0) goldens.splice(i, 1);
@@ -1888,8 +1888,8 @@
     if (item.chain) { eff = gChain; note = chain ? chainStep(chain.val) : ''; }
     else { eff = pickWeighted(item.kind === 'char' ? GOLDEN_CHAR : item.kind === 'wrath' ? GOLDEN_WRATH : GOLDEN_GOOD); note = eff.run(); }
     S.goldClicks = (S.goldClicks || 0) + 1;
-    // מטבע רק על תוצאה טובה (לא על גורל מר: ביקורת, מס, פרוטקשן...), לא על פלאפל זהוב שכישוף זימן, ובהסתברות GOLD_COIN_CHANCE: נדיר, לא בכל פעם
-    const bad = !eff.good, gotCoin = eff.good && !item.noCoin && !item.chain && Math.random() < GOLD_COIN_CHANCE;
+    // מטבע רק על תוצאה טובה (לא על גורל מר: ביקורת, מס, פרוטקשן...): תמיד כשזו לא מכפלה, ובמכפלה רק לפעמים. לא על פלאפל זהוב שכישוף זימן, ובשרשרת רק על הראשון
+    const bad = !eff.good, gotCoin = eff.good && !item.noCoin && !item.chain && (!eff.mult || Math.random() < GOLD_COIN_MULT);
     if (gotCoin) S.golden = (S.golden || 0) + 1;
     removeGolden(item);
     updateRowGold();
@@ -2519,7 +2519,7 @@
       if (bf) { const l = Math.min(S.falafel * 0.15, effCps() * 900); S.falafel -= l; return 'הכישוף נכשל: אבדו ' + fmt(l) + ' כדורים'; }
       const g = Math.min(S.falafel * 0.15, effCps() * 1800) + 13; S.falafel += g; S.total += g; return 'קיבלת ' + fmt(g) + ' כדורים';
     },
-    hand: function (bf) { summonGolden(1, bf ? 'bad' : 'good'); return bf ? 'הכישוף נכשל: הגיע גורל מר' : 'פלאפל זהוב על המסך'; },
+    hand: function (bf) { summonGolden(1, bf ? 'bad' : 'good', true); return bf ? 'הכישוף נכשל: הגיע גורל מר' : 'פלאפל זהוב על המסך'; },
     stretch: function (bf) {
       buffs.forEach(function (b) { b.left = Math.max(1, b.left + ((b.bad ? -1 : 1) * (bf ? -1 : 1)) * b.total * 0.10); });
       recalcBuffs(); renderBuffs();

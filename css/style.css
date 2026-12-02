@@ -556,16 +556,11 @@ body.no-halo .stage::before { display: none; }
 
 /* כותרת השדרוגים, עם מספר השדרוגים הזמינים */
 .up-count { color: var(--mustard); }
-/* שדרוגים בשורה אחת. כשהעכבר על השורה, כל הרשימה נפתחת מעל מה שמתחתיה (בלי להזיז את החנות) */
+/* שדרוגים בשורה אחת. כשהעכבר על השורה, כל הרשימה נפתחת במקומה ודוחפת למטה את מה שמתחתיה */
 .upg-wrap { position: relative; }
 .upg-wrap.min .upgrades { max-height: 72px; overflow: hidden; }
-.upg-wrap.min.has { height: 72px; }
-.upg-wrap.min.hov:hover .upgrades {
-  position: absolute; top: -6px; left: -6px; right: -6px; z-index: 30;
-  max-height: none; overflow: visible; padding: 6px;
-  background: linear-gradient(#34261a, #231910); border: 2px solid #8a6a3a; border-radius: 8px;
-  box-shadow: 0 10px 24px rgba(0, 0, 0, .6);
-}
+.upg-wrap.min.has { min-height: 72px; }
+.upg-wrap.min.hov:hover .upgrades { max-height: none; overflow: visible; padding-bottom: 6px; }
 .upgrades { display: flex; flex-wrap: wrap; gap: 5px; min-height: 8px; }
 .upgrades:empty::before { content: 'אין שדרוגים כרגע'; font-size: 13px; color: var(--dim); }
 .upg, .disc {
@@ -593,9 +588,10 @@ body.no-halo .stage::before { display: none; }
 .disc.read::after { background: var(--pickle); }
 .disc:hover { border-color: var(--mustard); }
 .disc.read:hover { filter: saturate(.7) brightness(.95); }
-#discWrap.min.has { height: 76px; }
-#discWrap.min:not(:hover) .upgrades { max-height: 76px; padding: 4px 3px 0; }
-#discWrap.min:hover .upgrades { padding: 8px 6px; }
+#discWrap .upgrades { padding: 4px 3px 0; }                              /* מקום לזוהר, בלי שהריבועים יזוזו כשהשורה נפתחת */
+#discWrap.min.has { min-height: 74px; }
+#discWrap.min:not(:hover) .upgrades { max-height: 74px; }
+#discWrap.min:hover .upgrades { padding-bottom: 8px; }
 
 .buildings { display: flex; flex-direction: column; gap: 6px; }
 .bld {
