@@ -180,6 +180,7 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 
 .counter-box {
   text-align: center;
+  container-type: inline-size;          /* הגופן של המספר יכול להתאים את עצמו לרוחב המונה (cqw) */
   padding: 8px 10px 10px;
   background: linear-gradient(#1a130b, #0e0a06);
   border: 3px solid #4a3822;
@@ -188,8 +189,10 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
 }
 .count {
   font-family: 'Secular One', var(--font-body);
-  font-size: clamp(30px, 4.2vw, 50px);
-  line-height: 1.05;
+  --count-size: clamp(30px, 4.2vw, 50px);
+  font-size: var(--count-size);
+  height: calc(var(--count-size) * 1.05);                 /* גובה קבוע: גם כשהגופן מתכווץ למספר ארוך, שום דבר מתחת לא זז */
+  line-height: calc(var(--count-size) * 1.05);
   color: #ffd567;
   text-shadow: 0 0 14px rgba(255, 190, 50, .45), 2px 2px 0 #000;
   direction: ltr;               /* מספרים תמיד משמאל לימין */
@@ -197,8 +200,10 @@ body.loading #app { visibility: hidden; animation: revealApp 0s 3s forwards; }
   white-space: nowrap;
   overflow: hidden; text-overflow: ellipsis;
 }
+.count .num { direction: ltr; unicode-bidi: isolate; }
+.count i { display: inline-block; width: .6em; text-align: center; font-style: normal; }          /* כל ספרה באותו רוחב: בגופן הזה אין ספרות ברוחב אחיד, ו-1 צר בהרבה מ-8 */
 .count-label { font-size: 15px; font-weight: 500; color: var(--paper); margin-top: 1px; }
-.cps { font-size: 13px; color: var(--dim); margin-top: 2px; }
+.cps { font-size: 13px; line-height: 18px; color: var(--dim); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }          /* תמיד שורה אחת */
 .cps b { color: #e9d9a8; font-weight: 500; }
 
 /* במה לפלאפל */

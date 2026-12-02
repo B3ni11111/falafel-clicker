@@ -301,8 +301,17 @@
   };
   // המונה והקצב מתעדכנים בכל פריים, אז כותבים ל-DOM רק כשהטקסט השתנה (כתיבה חוזרת של אותו טקסט מצייר מחדש בלי סיבה)
   let lastCount = '', lastCps = '';
-  function setCountText(t) {
-    if (t !== lastCount) { els.count.textContent = t; lastCount = t; els.count.style.fontSize = t.length > 11 ? Math.max(15, Math.floor(46 * 11 / t.length)) + 'px' : ''; }      // מספר ארוך מתכווץ כדי להיכנס במונה
+  // כדי שהמונה לא יזוז בזמן שהמספר רץ: במספרים הגדולים תמיד שלוש ספרות אחרי הנקודה (גם אפסים), כל ספרה בתא ברוחב קבוע (style.css),
+  // והגופן נקבע לפי שם הסדר ולא לפי הספרות של הרגע
+  function steadyNum(t) { return t.replace(/^(\d+)(?:\.(\d*))? (?=\D)/, function (_, int, dec) { return int + '.' + ((dec || '') + '000').slice(0, 3) + ' '; }); }
+  function setCountText(raw) {
+    const t = steadyNum(raw);
+    if (t === lastCount) return;
+    lastCount = t;
+    els.count.innerHTML = t.replace(/^[\d.,]+/, function (n) { return '<span class="num">' + n.replace(/\d/g, '<i>$&</i>') + '</span>'; });
+    const unit = t.indexOf(' '), len = unit < 0 ? t.length : 8 + t.length - unit - 1;                  // 8 = המספר הארוך ביותר לפני שם הסדר ("000.000 ")
+    const cap = len > 11 ? Math.max(15, Math.floor(46 * (unit < 0 ? 11 : 12) / len)) + 'px, ' : '';     // מספר ארוך מתכווץ כדי להיכנס במונה
+    els.count.style.fontSize = 'min(var(--count-size), ' + cap + (100 / (len * (unit < 0 ? .56 : .47))).toFixed(2) + 'cqw)';          // ובעמודה צרה: לפי רוחב המונה (cqw)
   }
 
   /* ================= הצגת החנות ================= */
@@ -2929,7 +2938,7 @@
     setCountText(fmt(S.falafel));
     const label = whole === 1 ? 'כדור פלאפל' : 'כדורי פלאפל';
     if (label !== lastLabel) { els.countLabel.textContent = label; lastLabel = label; }
-    const cpsText = fmt(prod, 1);
+    const cpsText = steadyNum(fmt(prod, 1));
     if (cpsText !== lastCps) { els.cps.textContent = cpsText; lastCps = cpsText; }       // כותבים ל-DOM רק כשהטקסט באמת השתנה
 
     uiAcc += dt;
