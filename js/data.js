@@ -416,10 +416,11 @@ window.GAME = (function () {
   });
 
   /* ---------- האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker: One mind, Communal brainsweep, Elder Pact) ----------
-     שלושה שדרוגים בשרשרת, אחרי שנאפה מספיק (at). הראשון מופיע רק כשהסיפור בקליקר הגיע למשבר (js/systems/story.js, שלב 4), שואל "בטוח?" ומתחיל את האירוע. כל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
-     זומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם), החדשות מוזרות יותר, ויש בונוס ייצור גדול (global).
+     האירוע עצמו מתחיל ומחמיר לבד כשהסיפור מגיע לאפוקליפסה (js/systems/story.js, S.ev.level 1 עד 3). בכל שלב: יותר פלאפלים זהובים הם גורל מר (0%, 33%, 66%, 100%),
+     וזומבים מופיעים ואוכלים חלק מהייצור (ומחזירים יותר מזה אם מפוצצים אותם).
+     שלושת השדרוגים כאן הם בונוס ייצור גדול (global) שאפשר לקנות אחרי שהאירוע הגיע לאותו שלב ונאפה מספיק (at). לא חייבים לקנות אותם.
      אחרי השלב השלישי אפשר להרגיע את האירוע בכסף (Elder Pledge) או לעצור אותו לתמיד במחיר של קצת ייצור (Elder Covenant), בפיצוציה.
-     המחירים הם המחירים של Cookie Clicker. השמות והטקסטים ב-js/content/clicker/story.js (event.ev_1 ...). האירוע חוזר בכל לידה מחדש. */
+     המחירים הם המחירים של Cookie Clicker. השמות והטקסטים ב-js/content/clicker/story.js (event.ev_1 ...). לידה מחדש מאפסת את האירוע, והוא חוזר לבד. */
   const EVENT_UPS = [
     { stage: 1, id: 'ev_1', cost: 1.6e16, at: 1e15, global: 1.5, emoji: '☠️' },
     { stage: 2, id: 'ev_2', cost: 6.4e16, at: 5e15, global: 2, emoji: '☠️' },
@@ -427,8 +428,8 @@ window.GAME = (function () {
   ];
   EVENT_UPS.forEach(function (u) {
     const k = 'event.' + u.id + '.';
-    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: tx(k + 'name', u.id), desc: tx(k + 'desc', ''), warn: tx(k + 'warn', 'בטוח?'), cost: u.cost,
-      unlocked: function (s) { return s.total >= u.at && (u.stage > 1 ? !!(s.bought && s.bought['ev_' + (u.stage - 1)]) : !s.story || s.story.stage >= 4); } });
+    UPGRADES.push({ id: u.id, ev: u.stage, global: u.global, emoji: u.emoji, name: tx(k + 'name', u.id), desc: tx(k + 'desc', ''), cost: u.cost,
+      unlocked: function (s) { return s.total >= u.at && (!s.ev || s.ev.level === undefined || s.ev.level >= u.stage) && (u.stage === 1 || !!(s.bought && s.bought['ev_' + (u.stage - 1)])); } });      // בלי s.ev (הסימולטור): רק לפי כמה נאפה
   });
 
   /* ---------- התחפושות של מאור (כמו סוגי הסבתות ב-Cookie Clicker) ----------
@@ -524,7 +525,7 @@ window.GAME = (function () {
     { id: 'x_gloves',    name: 'כפפות סטריליות', emoji: '🧤', desc: 'קנית כפפות לטקס' },
     { id: 'x_shotgun',   name: 'מצוידים',        emoji: '🔫', desc: 'קנית שוטגאן' },
     { id: 'x_spell',     name: 'הכישוף הראשון',  emoji: '✨', desc: 'הטלת כישוף בפעם הראשונה' },
-    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'התחלת את האירוע' },
+    { id: 'x_ev1',       name: 'אכלת את זה',     emoji: '☠️', desc: 'האפוקליפסה פרצה' },
     { id: 'x_ev2',       name: 'זה מחמיר',       emoji: '☠️', desc: 'האירוע הגיע לשלב השני' },
     { id: 'x_ev3',       name: 'אין דרך חזרה',   emoji: '☠️', desc: 'האירוע הגיע לשלב האחרון' },
     { id: 'x_calm',      name: 'שקט לרגע',       emoji: '🕊️', desc: 'הרגעת את האירוע בפעם הראשונה' },

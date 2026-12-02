@@ -6,7 +6,7 @@
    [סוג | דמות | הקשר] מזהה {דגלים} = הטקסט      שורה אחת = פריט אחד.
    # הערה
 
-   אם אין טקסט אחרי סימן ה-=, המשחק מציג את הסוגריים עצמם, כטקסט זמני מסומן.
+   מה שבסוגריים הוא הערה לעורך בלבד ואף פעם לא מוצג לשחקן. אם אין טקסט אחרי סימן ה-=, מוצג "(חסר טקסט: מזהה)".
    המזהה באנגלית יושב בין שני החלקים בעברית בכוונה: כך השורה נשארת קריאה גם בעורך שמציג משמאל לימין.
    ============================================================ */
 (function (root) {
@@ -45,7 +45,7 @@
       if (!sec) { problems.push(at + ': אין כותרת == לפני השורה'); return; }
       if (byId[m[2]]) { problems.push(at + ': המזהה ' + m[2] + ' כבר קיים'); return; }
       const desc = '[' + m[1].trim() + ']', txt = m[4].trim();
-      const e = Object.assign({ id: m[2], section: sec.name, flags: flags(m[3]), desc: desc, text: txt, show: txt || desc, temp: !txt }, descriptor(m[1]));
+      const e = Object.assign({ id: m[2], section: sec.name, flags: flags(m[3]), desc: desc, text: txt, show: txt || '(חסר טקסט: ' + m[2] + ')', temp: !txt }, descriptor(m[1]));
       byId[e.id] = e; sec.items.push(e);
     });
   }

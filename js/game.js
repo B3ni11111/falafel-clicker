@@ -77,11 +77,19 @@
        2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
      לפני הטעינה הראשונה של שמירה מגרסה ישנה נשמר גיבוי חד-פעמי לפי הגרסה (BACKUP_KEY + '.v2' וכן הלאה), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
   const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'zpops', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
-  const SAVE_VERSION = 3;
+  const SAVE_VERSION = 4;
   const BACKUP_KEY = SAVE_KEY + '.backup';
   const MIGRATIONS = {
     1: function (d) { return d; },        // גרסה 1 אל 2: רק הוספנו שדות. sanitize ממלא להם ברירת מחדל
     2: function (d) { return d; },        // גרסה 2 אל 3: נוסף שדה העלילה (story)
+    3: function (d) {                     // גרסה 3 אל 4: העלילה מתחילה בכפתור ומתקדמת בפתיחת מסמכים, והאירוע מתקדם לבד (ev.level) במקום בקנייה
+      if (!d || typeof d !== 'object') return d;
+      let bought = 0; for (let i = 1; i <= 3; i++) if (d.bought && d.bought['ev_' + i]) bought = i;
+      const r = STORY.upgradeV3(d.story, bought, +d.playMs || 0);
+      d.story = r.story;
+      d.ev = Object.assign({}, d.ev, { level: r.level, since: r.since });
+      return d;
+    },
   };
   function migrate(d) {
     let v = (d && +d.v) || 1;
@@ -89,7 +97,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: 0 }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
   }
   function load() {
     try {
@@ -139,8 +147,9 @@
     (G.SHOP || []).forEach(function (it) { if (d.shop && d.shop[it.id]) s.shop[it.id] = true; });
     (G.SKINS || []).forEach(function (sk) { if (d.skins && d.skins[sk.id]) s.bought[sk.id] = true; });             // שמירה מהענף הישן: תחפושות של מאור נקנו בנפרד, עכשיו הן שדרוגים רגילים
     (G.HEAVEN || []).forEach(function (n) { if (d.tree && d.tree[n.id]) s.tree[n.id] = true; });                    // מתנות שנקנו בעץ של הלידה מחדש
-    if (d.ev && typeof d.ev === 'object') {                                                                          // מצב האירוע: הרגעה, כמה פעמים הרגעת, חוזה קבוע
+    if (d.ev && typeof d.ev === 'object') {                                                                          // מצב האירוע: הרגעה, כמה פעמים הרגעת, חוזה קבוע, באיזה שלב הוא ומתי התחיל (בזמן משחק)
       s.ev.calmUntil = +d.ev.calmUntil > 0 ? +d.ev.calmUntil : 0; s.ev.pledges = Math.max(0, Math.floor(+d.ev.pledges) || 0); s.ev.covenant = !!d.ev.covenant;
+      s.ev.level = Math.max(0, Math.min(3, Math.floor(+d.ev.level) || 0)); s.ev.since = +d.ev.since > 0 ? +d.ev.since : 0;
     }
     if (Array.isArray(d.perm)) s.perm = d.perm.filter(function (id) { return typeof id === 'string' && UP_BY_ID[id]; }).slice(0, 12);       // שדרוגים ששמורים בין לידות
     if (typeof d.goldSpent === 'number' && isFinite(d.goldSpent) && d.goldSpent >= 0) s.goldSpent = d.goldSpent;
@@ -763,7 +772,6 @@
     const u = UP_BY_ID[btn.dataset.id];
     if (S.bought[u.id]) return;
     if (S.falafel < u.cost) { nudge(btn); return; }
-    if (u.warn) { modal({ title: u.name, text: u.warn, buttons: [{ label: 'כן, תעשה את זה', danger: true, onClick: function () { doBuyUpgrade(u); } }, { label: 'לא' }] }); return; }      // שלבי האירוע שואלים "בטוח?"
     doBuyUpgrade(u);
   });
   function doBuyUpgrade(u) {
@@ -771,7 +779,6 @@
     S.falafel -= u.cost;
     S.bought[u.id] = true;
     hideTip();
-    if (u.ev) onEventStage(u.ev);
     afterChange();
   }
   function nudge(el) {
@@ -841,7 +848,7 @@
   function sayFrom(pool, ms, pri) { const e = pickLine(pool); return !!e && say(e.show, ms, pri, e); }
   const BENNY_FAST_CLICKS = 8, BENNY_FAST_MS = 1500, bennyClicks = [];         // הישג סודי: 8 לחיצות על בנימין בתוך שנייה וחצי
   els.vendorWrap.addEventListener('pointerdown', function () {
-    if (!(Math.random() < STORY.bennyShare(S.story.stage) && sayFrom('benny.story.' + S.story.stage))) sayFrom('benny.click');      // בזמן העלילה חלק מהלחיצות מדברות עליה
+    if (!(Math.random() < STORY.bennyShare(S.story.benny) && sayFrom('benny.story.' + S.story.benny))) sayFrom('benny.click');      // בזמן העלילה חלק מהלחיצות מדברות עליה
     const now = Date.now();
     bennyClicks.push(now);
     while (bennyClicks.length && now - bennyClicks[0] > BENNY_FAST_MS) bennyClicks.shift();
@@ -1325,8 +1332,8 @@
   /* ================= חדשות הבסטה ================= */
   // כמה מהשורות שייכות לעלילה תלוי בשלב שלה (STORY.newsShare). השאר: חדשות רגילות
   function nextTicker() {
-    const st = evStage(), calm = calmed();
-    let e = Math.random() < STORY.newsShare(S.story.stage, calm) ? pickLine(STORY.newsPools(S.story.stage, st, calm)) : null;
+    const calm = calmed();
+    let e = Math.random() < STORY.newsShare(S.story, S.playMs, calm) ? pickLine(STORY.newsPools(S.story, evStage(), calm)) : null;
     if (!e) e = pickLine('news.normal');
     if (e) setTicker(e.show);
   }
@@ -1426,7 +1433,7 @@
       title: 'ייבוא שמירה', text: 'הדבק כאן קוד שמירה. השמירה הנוכחית תוחלף.', input: 'textarea', value: '',
       buttons: [
         { label: 'טען', onClick: function (v) {
-          try { S = sanitize(decodeSave(v)); } catch (e) { floatText('קוד לא תקין', innerWidth / 2, 100); return false; }
+          try { S = sanitize(migrate(decodeSave(v))); } catch (e) { floatText('קוד לא תקין', innerWidth / 2, 100); return false; }              // גם קוד ישן עובר המרה
           recalc(); checkAch(true); reloadClean();
         } },
         { label: 'ביטול' },
@@ -1437,7 +1444,7 @@
     modal({
       title: 'מחיקת שמירה', text: 'למחוק את כל ההתקדמות ולהתחיל מאפס? אי אפשר לבטל. (זו לא "לידה מחדש" עם מתנה: כאן הכול נמחק.)',
       buttons: [
-        { label: 'כן, תמחק הכול', danger: true, onClick: function () { try { [BACKUP_KEY, BACKUP_KEY + '.v1', BACKUP_KEY + '.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* אחסון חסום */ } S = fresh(); reloadClean(); } },
+        { label: 'כן, תמחק הכול', danger: true, onClick: function () { try { localStorage.removeItem(BACKUP_KEY); for (let v = 1; v < SAVE_VERSION; v++) localStorage.removeItem(BACKUP_KEY + '.v' + v); } catch (e) { /* אחסון חסום */ } S = fresh(); recalc(); reloadClean(); } },
         { label: 'ביטול' },
       ],
     });
@@ -2591,7 +2598,7 @@
     const keep = {}; (S.perm || []).slice(0, FX.slots).forEach(function (id) { if (S.bought[id]) keep[id] = true; });
     S.bought = keep;
     S.mk = null; S.mg = null;                                                  // הבורסה וספר הכישופים מתחילים מחדש
-    S.ev = { calmUntil: 0, pledges: 0, covenant: false };                      // האירוע חוזר בכל לידה (ההישגים שלו נשארים)
+    S.ev = { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: S.playMs };       // האירוע מתאפס בלידה (ההישגים שלו נשארים), ובאפוקליפסה הוא חוזר לבד
     recalc();                                                                  // אחרת הייצור הישן ממשיך לרוץ בשברירי השנייה עד שהדף נטען מחדש
     reloadClean();                                                           // שומר וטוען את הדף מחדש, כדי שלא יישאר שום מצב ישן על המסך (כמו בייבוא)
   }
@@ -2660,11 +2667,12 @@
   btnRebirth.addEventListener('click', openHeaven);
 
   /* ================= האירוע: הפלאפל המורעל (כמו ה-Grandmapocalypse ב-Cookie Clicker) =================
-     השלבים הם השדרוגים ev_1 עד ev_3 (data.js). stage = כמה מהם נקנו. כל שלב מעלה את חלק הפלאפלים הזהובים שהם גורל מר (wrathShare), ומגביר את הזומבים.
+     השלב (S.ev.level, 0 עד 3) עולה לבד כשהעלילה באפוקליפסה (js/systems/story.js). כל שלב מעלה את חלק הפלאפלים הזהובים שהם גורל מר (wrathShare), ומגביר את הזומבים.
+     השדרוגים ev_1 עד ev_3 (data.js) הם בונוס ייצור שנפתח אחרי שהאירוע הגיע לאותו שלב.
      זומבי = הוורינקלר: מופיע על המסך, אוכל 5% מהייצור, ומחזיר 110% מכל מה שכל הזומבים אכלו מאז שהוא הופיע, כשמפוצצים אותו (לחיצה).
      אחרי השלב השלישי אפשר להרגיע (Elder Pledge, זמני, המחיר עולה פי 8 בכל פעם) או לעצור לתמיד (Elder Covenant, עולה 5% מהייצור). הציורים: זמני, אימוג'י. */
   const PLEDGE_BASE = 64, COVENANT_COST = 6.66667e13, REVOKE_COST = 6.66667e9, CALM_MS = 30 * 60 * 1000, ZMAX = 10;
-  function evStage() { let n = 0; for (let i = 1; i <= 3; i++) if (S.bought['ev_' + i]) n = i; return n; }
+  function evStage() { return S.ev.level || 0; }
   function calmed() { return !!(S.ev.covenant || Date.now() < S.ev.calmUntil); }
   function pledgeCost() { return PLEDGE_BASE * Math.pow(8, Math.min(S.ev.pledges, 12)); }
   const zLayer = mk('div', 'zombies'); $('#main').appendChild(zLayer);
@@ -2726,31 +2734,55 @@
   }
 
   /* ================= העלילה: הכדור שנפל לפינה =================
-     הקצב והשלבים ב-js/systems/story.js, והטקסטים ב-js/content/clicker. כאן רק מה שרואים: חדשות, תגובות של בנימין, לשונית המסמכים והשיחה עם מאור. */
-  function storyCtx() { return { playMs: S.playMs, allTime: allTime(), eventStage: evStage() }; }
+     הקצב והשלבים ב-js/systems/story.js, והטקסטים ב-js/content/clicker. כאן רק מה שרואים: כפתור ההתחלה, חדשות, תגובות של בנימין, לשונית המסמכים, השיחה עם מאור והכניסה לדום. */
+  const btnStory = $('#btnStory'), btnDoom = $('#btnDoom');
+  function storyCtx() { return { playMs: S.playMs, ready: STORY.ready(S), ev: S.ev }; }
   function storyTick() { storyShow(STORY.step(S.story, storyCtx())); openMaorIfWaiting(); }
-  function storySkip() { storyShow(STORY.skip(S.story, storyCtx())); }                  // מצב אדמין: לראות את הטקסטים בלי לחכות
+  function storySkip() {                                                      // מצב אדמין: לראות את הטקסטים בלי לחכות. מסמכים פותחים לבד
+    const r = STORY.skip(S.story, storyCtx());
+    if (r.wait) { floatText('קודם פותחים את המסמך שמחכה', innerWidth / 2, 100); return; }
+    if (r.started) { syncStoryBtns(); save(true); return; }
+    storyShow(r);
+  }
   function storyShow(r) {
-    if (!r.stage && !r.docs && !r.maor) return;
-    if (r.stage && r.stage < STORY.APOC) {                                              // האפוקליפסה מוכרזת בקנייה של האירוע (onEventStage)
-      const n = pickLine('news.story.' + r.stage); if (n) setTicker(n.show);
-      sayFrom('benny.stage.' + r.stage, 4500, 2);
-    }
+    if (!Object.keys(r).length) return;
+    if (r.avail) showInfoPopup(textOf('story.trigger.title'), textOf('story.notice.avail'), '❓');
     if (r.docs) {
       const list = STORY.docs().filter(function (d) { return r.docs.indexOf(d.key) >= 0; }), one = list.length === 1;
       showInfoPopup('משרד הבריאות', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), '📄');
       if (one) sayFrom('benny.doc', 4000, 1);
       renderDocs();
     }
+    if (r.benny) sayFrom('benny.stage.' + r.benny, 4500, 2);
+    if (r.news) { const n = pickLine('news.story.' + r.news); if (n) setTicker(n.show); }
+    if (r.level) { onEventStage(r.level); updateStore(); renderUpgrades(); renderShop(); }       // האפוקליפסה מחמירה לבד
+    syncStoryBtns();
     save(true);
   }
+  // הכפתורים בסרגל: התחלת העלילה (אחרי נקודת ההתקדמות, עד שמתחילים) והדום (אחרי שמאור יצא)
+  function syncStoryBtns() {
+    btnStory.hidden = !(S.story.avail && S.story.stage === 0);
+    btnDoom.hidden = !S.story.maorSeen;
+  }
+  btnStory.textContent = TXT.first('story.trigger.button');
+  btnDoom.textContent = TXT.first('story.doom.button');
+  btnStory.addEventListener('click', function () {
+    modal({
+      title: textOf('story.trigger.title'), text: textOf('story.trigger.text'),
+      buttons: [
+        { label: textOf('story.trigger.yes'), onClick: function () { if (STORY.start(S.story, S.playMs)) { syncStoryBtns(); save(true); } } },
+        { label: textOf('story.trigger.no') },
+      ],
+    });
+  });
+  btnDoom.addEventListener('click', function () { save(true); location.href = 'doom.html'; });          // הדום חוזר לכאן מכפתור היציאה שלו
   // השיחה שבה בנימין שולח את מאור: מחכה אם יש כרגע חלון פתוח או ביקורת
   function openMaorIfWaiting() {
     const st = S.story;
     if (!st.maor || st.maorSeen || insp || document.hidden || $('#modal-root .overlay')) return;
     const body = mk('div', 'talk');
     body.innerHTML = TXT.conversation('story.maor').map(function (e) { return '<p><b>' + e.speaker + '</b>' + e.show + '</p>'; }).join('');
-    st.maorSeen = true; save(true);
+    st.maorSeen = true; syncStoryBtns(); save(true);
     modal({ title: TXT.first('story.maor.title'), body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
   }
   /* לשונית המסמכים: מופיעה עם המסמך הראשון, ומראה כמה עוד לא נקראו. החדש למעלה */
@@ -2768,7 +2800,7 @@
   function openDoc(key) {
     const d = gotDocs().filter(function (x) { return x.key === key; })[0];
     if (!d) return;
-    S.story.read[key] = true; save(true); renderDocs();
+    STORY.read(S.story, key, storyCtx()); save(true); renderDocs();      // פתיחת מסמך המפתח של השלב הבא היא מה שמקדם את העלילה. ההשלכות באות אחר כך (step)
     const body = mk('div', 'talk');
     body.innerHTML = d.body.map(function (p) { return '<p>' + p.show + '</p>'; }).join('');
     modal({ title: d.title.show, body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
@@ -2944,6 +2976,7 @@
   nextTicker();
   setInterval(nextTicker, 9000);
   renderDocs();
+  syncStoryBtns();
   storyTick();
   if (TXT.problems.length) console.warn('בעיות בקבצי הטקסט:\n' + TXT.problems.join('\n'));
   requestAnimationFrame(frame);

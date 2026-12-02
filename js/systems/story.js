@@ -1,77 +1,150 @@
 /* ============================================================
-   התקדמות הסיפור בקליקר: שלבים, מסמכי משרד הבריאות, והרגע שבו בנימין שולח את מאור.
-   כאן רק הלוגיקה והקצב. הטקסטים ב-js/content/clicker.
+   התקדמות הסיפור בקליקר. כאן רק הלוגיקה והקצב, הטקסטים ב-js/content/clicker.
+
+   איך זה עובד:
+   • אחרי נקודת התקדמות (TRIGGER) מופיעה בסרגל אפשרות להתחיל. שום דבר לא מתחיל לבד.
+   • כל שלב גדול (2 עד 5) נפתח במסמך "מפתח": המסמך מגיע אחרי זמן משחק, ורק פתיחה שלו מקדמת את הסיפור.
+   • ההשלכות באות בהדרגה: בנימין מגיב קצת אחרי, אחר כך הכותרת, והחדשות מתמלאות לאט.
+   • אחרי המסמך של שלב 5 האפוקליפסה מתחילה ומחמירה לבד (ev.level), ובהמשך בנימין שולח את מאור.
+   כל הזמנים כאן הם זמן משחק (playMs): הוא עומד כשהמשחק סגור.
    אין כאן שום התייחסות ללידה מחדש: ההחלטה עליה עוד פתוחה.
    ============================================================ */
 (function (root) {
   'use strict';
   const C = root.CONTENT;
 
-  /* total = כמה כדורים נאפו בסך הכול, wait = כמה דקות משחק אחרי השלב הקודם, news = כמה מפס החדשות שייך לסיפור */
-  const STAGES = [
-    { total: 0,    wait: 0,  news: 0 },       // 0: בסטה רגילה
-    { total: 1e8,  wait: 0,  news: 0.05 },    // 1: הכדור נפל לפינה
-    { total: 1e10, wait: 20, news: 0.15 },    // 2: משרד הבריאות חוקר
-    { total: 5e11, wait: 20, news: 0.40 },    // 3: דאגה גוברת
-    { total: 5e13, wait: 20, news: 0.65 },    // 4: משבר. מכאן מופיע בשדרוגים השלב הראשון של האירוע (data.js)
-    { news: 0.90 },                           // 5: אפוקליפסה. מתחילה כשקונים את השלב הראשון של האירוע
-  ];
-  const APOC = 5, MAOR_WAIT = 10, CALM_NEWS = 0.5;          // MAOR_WAIT: דקות משחק מתחילת האפוקליפסה עד שבנימין שולח את מאור
-  const BENNY_SHARE = [0, 0.1, 0.2, 0.35, 0.5, 0.65];       // כמה מהלחיצות על בנימין נותנות תגובה של העלילה
+  const APOC = 5;
+  const TRIGGER = 'chain';                    // הבניין שהקנייה הראשונה שלו פותחת את האפשרות להתחיל
+  const NEWS = [0, 0.05, 0.15, 0.40, 0.65, 0.90];            // כמה מפס החדשות שייך לסיפור, לפי שלב
+  const RAMP = 15;                            // דקות משחק עד שהחדשות מגיעות לחלק המלא של השלב
+  const REACT_BENNY = 1, REACT_NEWS = 4;      // דקות משחק אחרי פתיחת מסמך: תגובה של בנימין, ואז כותרת
+  const LEVEL_AT = [0, 15, 60, 120];          // דקות משחק מתחילת האפוקליפסה עד כל שלב של האירוע
+  const MAOR_AT = 90;                         // דקות משחק מתחילת האפוקליפסה עד שבנימין שולח את מאור
+  const CALM_NEWS = 0.5;                      // בזמן שהאירוע מורגע (בתשלום) החדשות נרגעות קצת
+  const BENNY_SHARE = [0, 0.1, 0.2, 0.35, 0.5, 0.65];        // כמה מהלחיצות על בנימין נותנות תגובה של העלילה
 
-  function fresh() { return { stage: 0, since: 0, docs: {}, read: {}, said: {}, maor: 0, maorSeen: false }; }
+  // benny / news: עד איזה שלב כבר באה התגובה של בנימין והכותרת
+  function fresh() { return { avail: false, stage: 0, since: 0, docs: {}, read: {}, said: {}, benny: 0, news: 0, maor: 0, maorSeen: false }; }
+  const num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0; };
   function sanitize(d) {
     const s = fresh();
     if (!d || typeof d !== 'object') return s;
-    const num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0; };
     if (num(d.stage)) s.stage = Math.min(APOC, Math.floor(d.stage));
+    ['benny', 'news'].forEach(function (k) { if (num(d[k])) s[k] = Math.min(s.stage, Math.floor(d[k])); });
     if (num(d.since)) s.since = d.since;
     if (num(d.maor)) s.maor = d.maor;
+    s.avail = !!d.avail || s.stage > 0;
     s.maorSeen = !!d.maorSeen;
     if (d.docs && typeof d.docs === 'object') Object.keys(d.docs).forEach(function (k) { if (num(d.docs[k])) s.docs[k] = d.docs[k]; });
     ['read', 'said'].forEach(function (f) { if (d[f] && typeof d[f] === 'object') Object.keys(d[f]).forEach(function (k) { if (d[f][k]) s[f][k] = true; }); });
     return s;
   }
 
-  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב שבו הוא מגיע, {after=} כמה דקות משחק אחרי תחילת השלב.
-     השורה הראשונה היא הכותרת, והשאר הן הפסקאות */
+  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק.
+     מסמך מפתח: after נספר מתחילת השלב שלפניו. מסמך רגיל: מתחילת השלב שלו. השורה הראשונה היא הכותרת, והשאר הן הפסקאות */
   function docs() {
     return C.sections('doc.').filter(function (s) { return s.items.length; }).map(function (s) {
-      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, title: s.items[0], body: s.items.slice(1) };
+      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, isKey: !!s.flags.key, title: s.items[0], body: s.items.slice(1) };
     });
   }
+  function byKey(key) { return docs().filter(function (d) { return d.key === key; })[0] || null; }
+  function minutes(ctx, from) { return (ctx.playMs - from) / 60000; }
+  function due(d, st, age) {
+    if (st.stage < 1) return false;
+    if (d.isKey) return st.stage > d.stage - 1 || (st.stage === d.stage - 1 && age >= d.after);
+    return st.stage > d.stage || (st.stage === d.stage && age >= d.after);
+  }
 
-  /* צעד אחד. ctx = { playMs, allTime, eventStage }. משנה את st ומחזיר מה קרה: { stage, docs: [...], maor } */
+  function ready(s) { return (s.owned[TRIGGER] || 0) > 0 || ((s.made && s.made[TRIGGER]) || 0) > 0; }       // made נשאר גם אחרי שמוכרים את הבניין
+
+  function start(st, playMs) {
+    if (st.stage !== 0 || !st.avail) return false;
+    st.stage = 1; st.since = playMs;
+    return true;
+  }
+
+  /* צעד אחד. ctx = { playMs, ready, ev: מצב האירוע ({ level, since }) }.
+     משנה את st ואת ctx.ev ומחזיר מה קרה: { avail, docs: [...], benny, news, level, maor } */
   function step(st, ctx) {
     const out = {};
-    if (st.stage < APOC && ctx.eventStage >= 1) { st.stage = APOC; st.since = ctx.playMs; out.stage = APOC; }
-    else if (st.stage < APOC - 1) {
-      const next = STAGES[st.stage + 1];
-      if (ctx.allTime >= next.total && ctx.playMs - st.since >= next.wait * 60000) { st.stage++; st.since = ctx.playMs; out.stage = st.stage; }
+    if (st.stage === 0) {
+      if (!st.avail && ctx.ready) { st.avail = true; out.avail = true; }
+      return out;
     }
-    const due = docs().filter(function (d) { return st.docs[d.key] === undefined && (st.stage > d.stage || (st.stage === d.stage && ctx.playMs - st.since >= d.after * 60000)); });
-    if (due.length) { due.forEach(function (d) { st.docs[d.key] = ctx.playMs; }); out.docs = due.map(function (d) { return d.key; }); }
-    if (st.stage >= APOC && !st.maor && ctx.playMs - st.since >= MAOR_WAIT * 60000) { st.maor = ctx.playMs || 1; out.maor = true; }
+    const age = minutes(ctx, st.since);
+    const list = docs().filter(function (d) { return st.docs[d.key] === undefined && due(d, st, age); });
+    if (list.length) { list.forEach(function (d) { st.docs[d.key] = ctx.playMs; }); out.docs = list.map(function (d) { return d.key; }); }
+    if (st.benny < st.stage && age >= REACT_BENNY) { st.benny = st.stage; out.benny = st.stage; }
+    if (st.news < st.stage && age >= REACT_NEWS) { st.news = st.stage; out.news = st.stage; }
+    if (st.stage >= APOC) {
+      const ev = ctx.ev;
+      if (ev.level < 3 && minutes(ctx, ev.since) >= LEVEL_AT[ev.level + 1]) { ev.level++; out.level = ev.level; }       // שלב אחד בכל פעם, כדי שכל אחד יוכרז
+      if (!st.maor && age >= MAOR_AT) { st.maor = ctx.playMs || 1; out.maor = true; }
+    }
     return out;
   }
 
-  // למצב אדמין (לראות את הטקסטים בלי לחכות): צעד אחד קדימה. המסמך הבא של השלב, ואם אין, השלב הבא, ובסוף מאור
+  // פתיחת מסמך. רק מסמך המפתח של השלב הבא מקדם את הסיפור. מחזיר { stage } אם נפתח שלב
+  function read(st, key, ctx) {
+    const d = byKey(key);
+    if (!d || st.docs[key] === undefined) return {};
+    st.read[key] = true;
+    if (!d.isKey || d.stage !== st.stage + 1) return {};
+    st.stage = d.stage; st.since = ctx.playMs;
+    if (st.stage === APOC) ctx.ev.since = ctx.playMs;
+    return { stage: st.stage };
+  }
+
+  // מסמך המפתח שהגיע ועוד לא נפתח: בלעדיו הסיפור לא מתקדם
+  function pending(st) {
+    return docs().filter(function (d) { return d.isKey && d.stage === st.stage + 1 && st.docs[d.key] !== undefined && !st.read[d.key]; })[0] || null;
+  }
+
+  // למצב אדמין (לראות את הטקסטים בלי לחכות): צעד אחד קדימה. לא פותח מסמכים במקומך
   function skip(st, ctx) {
-    const next = docs().filter(function (d) { return st.docs[d.key] === undefined && d.stage <= st.stage; }).sort(function (a, b) { return a.stage - b.stage || a.after - b.after; })[0];
-    if (next) { st.docs[next.key] = ctx.playMs; return { docs: [next.key] }; }
-    if (st.stage < APOC) {
-      st.stage++; st.since = ctx.playMs;
-      const r = step(st, { playMs: ctx.playMs, allTime: 0, eventStage: ctx.eventStage });          // רק מה שמגיע מיד עם השלב
-      r.stage = st.stage;
-      return r;
+    if (st.stage === 0) {
+      if (!st.avail) { st.avail = true; return { avail: true }; }
+      start(st, ctx.playMs); return { started: true };
     }
-    if (!st.maor) { st.maor = ctx.playMs || 1; return { maor: true }; }
+    const next = docs().filter(function (d) { return st.docs[d.key] === undefined && (d.isKey ? d.stage <= st.stage + 1 : d.stage <= st.stage); })
+      .sort(function (a, b) { return (a.isKey - b.isKey) || a.stage - b.stage || a.after - b.after; })[0];
+    if (next) { st.docs[next.key] = ctx.playMs; return { docs: [next.key] }; }
+    if (pending(st)) return { wait: pending(st).key };
+    if (st.stage >= APOC && ctx.ev.level < 3) { ctx.ev.level++; return { level: ctx.ev.level }; }
+    if (st.stage >= APOC && !st.maor) { st.maor = ctx.playMs || 1; return { maor: true }; }
     return {};
   }
 
-  // בזמן שהאירוע מורגע (בתשלום) החדשות נרגעות קצת
-  function newsShare(stage, calm) { return stage >= APOC && calm ? CALM_NEWS : (STAGES[stage] || STAGES[0]).news; }
-  function newsPools(stage, eventStage, calm) { const p = ['news.story.' + stage]; if (stage >= APOC && eventStage && !calm) p.push('news.event.' + eventStage); return p; }
+  /* שמירה מגרסה 3 (הסיפור התקדם לבד, והאירוע התחיל בקנייה). bought = כמה שלבים של האירוע נקנו. מחזיר { story, level, since }.
+     כלל: לא מחזירים אחורה, ולא מוסיפים מסמך פעמיים */
+  function upgradeV3(old, bought, playMs) {
+    const st = sanitize(old), list = docs();
+    let level = 0, since = 0;
+    const give = function (d) { if (st.docs[d.key] === undefined) st.docs[d.key] = playMs; };
+    if (bought > 0 || st.stage >= APOC) {                       // כבר באירוע: אפוקליפסה, והמסמכים הקודמים בארכיון (לא נקראו)
+      if (st.stage < APOC) st.since = playMs;
+      st.stage = APOC; st.avail = true;
+      level = bought; since = Math.max(0, playMs - LEVEL_AT[bought] * 60000);              // השלב הבא יגיע אחרי המרווח הרגיל
+      list.filter(function (d) { return d.isKey || d.stage < APOC; }).forEach(give);
+    } else if (st.stage >= 1) {                                 // באמצע הסיפור: נשאר באותו שלב
+      list.filter(function (d) { return d.isKey && d.stage <= st.stage; }).forEach(give);
+      list.filter(function (d) { return d.isKey && d.stage === st.stage + 1; }).forEach(function (d) { delete st.read[d.key]; });       // המסמך של השלב הבא: הפתיחה שלו היא מה שמקדם
+    }
+    st.benny = st.news = st.stage;                              // בלי גל של תגובות בטעינה
+    return { story: st, level: level, since: since };
+  }
 
-  root.STORY = { STAGES: STAGES, APOC: APOC, MAOR_WAIT: MAOR_WAIT, fresh: fresh, sanitize: sanitize, docs: docs, step: step, skip: skip, newsShare: newsShare, newsPools: newsPools, bennyShare: function (stage) { return BENNY_SHARE[stage] || 0; } };
+  function newsShare(st, playMs, calm) {
+    if (!st.stage) return 0;
+    const k = Math.max(0, Math.min(1, (playMs - st.since) / 60000 / RAMP)), from = NEWS[st.stage - 1], share = from + (NEWS[st.stage] - from) * k;
+    return calm && st.stage >= APOC ? Math.min(share, CALM_NEWS) : share;
+  }
+  // החדשות של שלב מצטרפות רק אחרי שהכותרת שלו כבר הגיעה (st.news)
+  function newsPools(st, level, calm) { const p = ['news.story.' + st.news]; if (level && !calm) p.push('news.event.' + level); return p; }
+
+  root.STORY = {
+    APOC: APOC, TRIGGER: TRIGGER, LEVEL_AT: LEVEL_AT, MAOR_AT: MAOR_AT,
+    fresh: fresh, sanitize: sanitize, docs: docs, byKey: byKey, ready: ready, start: start, step: step, read: read, pending: pending, skip: skip,
+    upgradeV3: upgradeV3, newsShare: newsShare, newsPools: newsPools, bennyShare: function (stage) { return BENNY_SHARE[stage] || 0; },
+  };
 })(typeof window !== 'undefined' ? window : globalThis);

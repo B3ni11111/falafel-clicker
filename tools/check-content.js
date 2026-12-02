@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /* בודק את קבצי הטקסט (js/content) אחרי עריכה ביד:  node tools/check-content.js
-   שורות שבורות, מזהים כפולים, דגלים לא מוכרים, מקבצים שהקוד מבקש ולא קיימים, וכמה שורות עוד ריקות. */
+   שורות שבורות, מזהים כפולים, דגלים לא מוכרים, מקבצים שהקוד מבקש ולא קיימים, מסמכי מפתח, וכמה שורות עוד ריקות או זמניות.
+   node tools/check-content.js --list  מציג את השורות האלה */
 'use strict';
 const fs = require('fs'), path = require('path');
 const ROOT = path.join(__dirname, '..'), DIR = path.join(ROOT, 'js', 'content');
@@ -30,6 +31,8 @@ C.all().forEach(function (e) {
 const NEED = ['news.normal', 'news.golden', 'news.inspection', 'news.tax', 'news.story.1', 'news.story.2', 'news.story.3', 'news.story.4', 'news.story.5', 'news.event.1', 'news.event.2', 'news.event.3',
   'benny.click', 'benny.buy', 'benny.sell.any', 'benny.golden.good', 'benny.golden.bad', 'benny.inspection.start', 'benny.inspection.win', 'benny.inspection.lose', 'benny.inspection.skip', 'benny.tax', 'benny.doc',
   'benny.event.1', 'benny.event.2', 'benny.event.3', 'inspector.enter', 'inspector.win', 'inspector.lose', 'inspector.skip', 'taxman.popup', 'golden.message', 'tipjar.note',
+  'benny.stage.1', 'benny.stage.2', 'benny.stage.3', 'benny.stage.4', 'benny.stage.5',
+  'story.trigger.button', 'story.trigger.title', 'story.trigger.text', 'story.trigger.yes', 'story.trigger.no', 'story.notice.avail', 'story.doom.button',
   'story.maor.title', 'story.maor', 'story.notice.doc', 'story.notice.backlog', 'ending.title', 'ending.sub', 'ending.hint', 'ending.thanks', 'ending.credits',
   'event.ev_1', 'event.ev_2', 'event.ev_3', 'doom.billboard'];
 const doomSrc = fs.readFileSync(path.join(ROOT, 'js', 'doom.js'), 'utf8');
@@ -38,8 +41,18 @@ const doomSrc = fs.readFileSync(path.join(ROOT, 'js', 'doom.js'), 'utf8');
 });
 Array.from(new Set(NEED)).forEach(function (n) { if (!C.pool(n).length) bad.push('חסר מקבץ או שהוא ריק: == ' + n); });
 
-const all = C.all(), empty = all.filter(function (e) { return e.temp; });
-console.log(names.length + ' קבצים, ' + all.length + ' שורות, ' + empty.length + ' עוד ריקות (מוצגות כסוגריים).');
-if (process.argv.indexOf('--empty') >= 0) empty.forEach(function (e) { console.log('  ' + e.id + '  ' + e.desc); });
+// מסמכים: דגלים מוכרים, ולכל שלב 2 עד 5 בדיוק מסמך מפתח אחד (בלעדיו העלילה נתקעת)
+const keys = {};
+C.sections('doc.').forEach(function (s) {
+  Object.keys(s.flags).forEach(function (k) { if (['stage', 'key', 'after'].indexOf(k) < 0) bad.push('== ' + s.name + ': דגל לא מוכר {' + k + '}'); });
+  const st = +s.flags.stage;
+  if (!(st >= 2 && st <= 5)) bad.push('== ' + s.name + ': חסר {stage=} בין 2 ל-5');
+  if (s.flags.key) keys[st] = (keys[st] || 0) + 1;
+});
+[2, 3, 4, 5].forEach(function (st) { if (keys[st] !== 1) bad.push('לשלב ' + st + ' צריך בדיוק מסמך אחד עם {key}, ויש ' + (keys[st] || 0)); });
+
+const all = C.all(), empty = all.filter(function (e) { return e.temp; }), tmp = all.filter(function (e) { return e.text.indexOf('(זמני)') === 0; });
+console.log(names.length + ' קבצים, ' + all.length + ' שורות. מחכות לטקסט שלך: ' + tmp.length + ' זמניות ו-' + empty.length + ' ריקות.');
+if (process.argv.indexOf('--list') >= 0) empty.concat(tmp).forEach(function (e) { console.log('  ' + e.id + '  ' + e.desc + (e.text ? '  = ' + e.text : '')); });
 if (bad.length) { console.log('\nבעיות:\n  ' + bad.join('\n  ')); process.exit(1); }
 console.log('הכול תקין.');
