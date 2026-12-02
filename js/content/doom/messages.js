@@ -23,6 +23,9 @@ CONTENT.file('doom/messages', String.raw`
 == doom.say.radioMissing
 [הודעה | קובץ השיר חסר] doom.say.radioMissing.01 = אין קובץ של השיר הזה.
 
+== doom.say.laptop
+[הודעה | מסתכלים בלפטופ שעל השולחן (E)] doom.say.laptop.01 = (זמני) זה לפטופ.
+
 # שלטי חוצות בעיר: כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות. כותבים קצר
 
 == doom.billboard

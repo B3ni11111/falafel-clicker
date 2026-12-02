@@ -77,7 +77,7 @@
        2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
      לפני הטעינה הראשונה של שמירה מגרסה ישנה נשמר גיבוי חד-פעמי לפי הגרסה (BACKUP_KEY + '.v2' וכן הלאה), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
   const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
-  const SAVE_VERSION = 4;
+  const SAVE_VERSION = 5;
   const BACKUP_KEY = SAVE_KEY + '.backup';
   const MIGRATIONS = {
     1: function (d) { return d; },        // גרסה 1 אל 2: רק הוספנו שדות. sanitize ממלא להם ברירת מחדל
@@ -90,6 +90,7 @@
       d.ev = Object.assign({}, d.ev, { level: r.level, since: r.since });
       return d;
     },
+    4: function (d) { return d; },        // גרסה 4 אל 5: העלילה התקצרה לארבעה שלבים. ההמרה עצמה ב-STORY.sanitize (לפי story.model), והגרסה עלתה כדי שיישמר גיבוי
   };
   function migrate(d) {
     let v = (d && +d.v) || 1;
@@ -2752,8 +2753,8 @@
     save(true);
   }
 
-  /* ----- התגליות בחנות: נראות כמו שורת השדרוגים. מסמך חדש זוהר, פתיחה ראשונה של מסמך מפתח היא מה שמקדם את העלילה, ומה שנקרא נשאר מעומעם -----
-     הפריט הראשון פותח את העלילה, ואחרי שנגמרו כל המכתבים מופיע מאור */
+  /* ----- התגליות בחנות: נראות כמו שורת השדרוגים. כל מה שמופיע שם עוד מחכה לך (זוהר), ואחרי שפתחת אותו הוא נעלם ונשמר בלשונית המסמכים.
+     פתיחה ראשונה של מסמך מפתח היא מה שמקדם את העלילה. הפריט הראשון פותח את העלילה, ואחרי שנגמרו כל המכתבים מופיע מאור ----- */
   const START_ICON = 'assets/falafel.png', MAOR_ICON = 'assets/buildings/kid.png';
   function maorLevel() { return (S.gl && S.gl.kid) || 0; }
   function doomOpen() { return !!S.story.maorSeen && maorLevel() >= 1; }          // כפתור הדום בשורה של מאור
@@ -2761,13 +2762,10 @@
   function discItems() {
     const st = S.story;
     if (!st.avail) return [];
-    if (st.stage === 0) return [{ key: 'start', fresh: true }];
-    const got = gotDocs();
-    const open = got.filter(function (d) { return !st.read[d.key]; }).reverse().map(function (d) { return { key: d.key, fresh: true }; });          // מה שמחכה: לפי סדר ההגעה
-    const done = got.filter(function (d) { return st.read[d.key]; }).map(function (d) { return { key: d.key, fresh: false }; });
-    done.push({ key: 'start', fresh: false });
-    if (STORY.maorOpen(st)) { if (doomOpen()) done.unshift({ key: 'maor', fresh: false }); else open.unshift({ key: 'maor', fresh: true }); }
-    return open.concat(done);
+    if (st.stage === 0) return ['start'];
+    const open = gotDocs().filter(function (d) { return !st.read[d.key]; }).reverse().map(function (d) { return d.key; });          // לפי סדר ההגעה
+    if (STORY.maorOpen(st) && !st.maorSeen) open.unshift('maor');
+    return open;
   }
   function discName(key) {
     if (key === 'start') return TXT.first('story.trigger.button');
@@ -2777,27 +2775,25 @@
   function discIcon(key) { if (key === 'start') return START_ICON; if (key === 'maor') return MAOR_ICON; const d = STORY.byKey(key); return ART.letterIcon(d && d.icon); }
   let discKey = '';
   function renderDisc() {
-    const list = discItems(), key = list.map(function (x) { return x.key + (x.fresh ? '*' : ''); }).join(',');
+    const list = discItems(), key = list.join(',');
     if (key === discKey) return;
     discKey = key;
-    const n = list.filter(function (x) { return x.fresh; }).length;
     $('#discSec').hidden = !list.length;
-    $('#discCount').textContent = n ? '(' + n + ')' : '';
+    $('#discCount').textContent = list.length ? '(' + list.length + ')' : '';
     const box = $('#discoveries');
     box.innerHTML = '';
-    list.forEach(function (x) {
-      const b = mk('button', 'disc ' + (x.fresh ? 'new' : 'read'));
+    list.forEach(function (k) {
+      const b = mk('button', 'disc new');
       b.type = 'button';
-      b.dataset.key = x.key;
-      b.dataset.badge = x.fresh ? 'חדש' : '✔';
-      b.setAttribute('aria-label', discName(x.key));
-      b.innerHTML = '<img src="' + discIcon(x.key) + '" alt="" draggable="false">';
+      b.dataset.key = k;
+      b.dataset.badge = 'חדש';
+      b.setAttribute('aria-label', discName(k));
+      b.innerHTML = '<img src="' + discIcon(k) + '" alt="" draggable="false">';
       box.appendChild(b);
     });
   }
   function tipDisc(key) {
-    const waiting = !!$('.disc.new[data-key="' + key + '"]');
-    const sub = key === 'maor' ? BY_ID.kid.name : key === 'start' ? (waiting ? 'לחץ' : 'התחיל') : 'משרד הבריאות · ' + (waiting ? 'חדש, לחץ לפתוח' : 'נקרא');
+    const sub = key === 'maor' ? BY_ID.kid.name : key === 'start' ? 'לחץ' : 'משרד הבריאות · חדש, לחץ לפתוח';
     return '<div class="tip-head"><div class="tip-icon"><img class="pop-pix" src="' + discIcon(key) + '" alt=""></div><div class="tip-title"><div class="tip-name">' + discName(key) + '</div><div class="tip-owned">' + sub + '</div></div></div>';
   }
   $('#discoveries').addEventListener('click', function (e) {
@@ -2819,8 +2815,8 @@
   }
   // השיחה שבה בנימין שולח את מאור. רק כשמאור ברמה 1 לפחות (פלאפל זהוב), ואחריה כפתור הדום בשורה שלו
   function openMaor() {
-    if (maorLevel() < 1) { modal({ title: TXT.first('story.maor.tile'), text: textOf('story.maor.level'), buttons: [{ label: 'סגור' }] }); return; }
-    if (!S.story.maorSeen) { S.story.maorSeen = true; delete S.min.kid; save(true); renderDisc(); renderStand(true); }        // אם השורה שלו ממוזערת, פותחים אותה כדי שיראו את הכפתור
+    if (maorLevel() < 1 && !S.story.maorSeen) { modal({ title: TXT.first('story.maor.tile'), text: textOf('story.maor.level'), buttons: [{ label: 'סגור' }] }); return; }
+    if (!S.story.maorSeen) { S.story.maorSeen = true; delete S.min.kid; save(true); renderDisc(); renderDocs(); renderStand(true); }        // אם השורה שלו ממוזערת, פותחים אותה כדי שיראו את הכפתור. השיחה נשמרת במסמכים
     const body = mk('div', 'talk');
     body.innerHTML = TXT.conversation('story.maor').map(function (e) { return '<p><b>' + e.speaker + '</b>' + e.show + '</p>'; }).join('');
     modal({ title: TXT.first('story.maor.title'), body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
@@ -2829,16 +2825,18 @@
     if (e.target.closest('.row-doom')) { save(true); location.href = 'doom.html'; }          // הדום חוזר לכאן מכפתור היציאה שלו
   });
 
-  /* ----- לשונית המסמכים: רק לאחסון, כדי לחזור למה שכבר פתחת. מופיעה אחרי המסמך הראשון שנפתח. החדש למעלה ----- */
+  /* ----- לשונית המסמכים: רק לאחסון, כדי לחזור למה שכבר פתחת (מסמכים, והשיחה עם מאור). מופיעה אחרי הדבר הראשון שנפתח. החדש למעלה ----- */
   const docsTab = $('.tab[data-tab="docs"]');
   function renderDocs() {
-    const list = gotDocs().filter(function (d) { return S.story.read[d.key]; });
+    const list = gotDocs().filter(function (d) { return S.story.read[d.key]; }).map(function (d) { return { key: d.key, title: d.title.show, icon: ART.letterIcon(d.icon) }; });
+    if (S.story.maorSeen) list.unshift({ key: 'maor', title: TXT.first('story.maor.title'), icon: MAOR_ICON });
     docsTab.hidden = !list.length;
-    $('#view-docs').innerHTML = '<div class="section-title">מסמכי משרד הבריאות</div><div class="shop-list">' + list.map(function (d) {
-      return '<div class="shop-item doc-item"><div class="shop-ico"><img src="' + ART.letterIcon(d.icon) + '" alt="" draggable="false"></div><div class="shop-txt"><b>' + d.title.show + '</b></div><button type="button" class="shop-buy can" data-doc="' + d.key + '">פתח</button></div>';
+    $('#view-docs').innerHTML = '<div class="section-title">מסמכים</div><div class="shop-list">' + list.map(function (d) {
+      return '<div class="shop-item doc-item"><div class="shop-ico"><img src="' + d.icon + '" alt="" draggable="false"></div><div class="shop-txt"><b>' + d.title + '</b></div><button type="button" class="shop-buy can" data-doc="' + d.key + '">פתח</button></div>';
     }).join('') + '</div>';
   }
   function openDoc(key) {
+    if (key === 'maor') { openMaor(); return; }
     const d = gotDocs().filter(function (x) { return x.key === key; })[0];
     if (!d) return;
     STORY.read(S.story, key, storyCtx()); save(true); renderDocs(); renderDisc(); syncApoc();      // פתיחת מסמך המפתח של השלב הבא היא מה שמקדם את העלילה. ההשלכות באות אחר כך (step)

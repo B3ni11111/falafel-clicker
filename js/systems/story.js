@@ -3,9 +3,9 @@
 
    איך זה עובד:
    • אחרי נקודת התקדמות (TRIGGER) מופיעה בתגליות שבחנות אפשרות להתחיל. שום דבר לא מתחיל לבד.
-   • כל שלב גדול (2 עד 5) נפתח במסמך "מפתח": המסמך מגיע אחרי זמן משחק, ורק פתיחה שלו מקדמת את הסיפור.
+   • כל שלב גדול (2 עד 4) נפתח במסמך "מפתח": המסמך מגיע אחרי זמן משחק, ורק פתיחה שלו מקדמת את הסיפור.
    • ההשלכות באות בהדרגה: בנימין מגיב קצת אחרי, אחר כך הכותרת, והחדשות מתמלאות לאט.
-   • אחרי המסמך של שלב 5 האפוקליפסה מתחילה ומחמירה לבד (ev.level).
+   • אחרי המסמך של שלב 4 האפוקליפסה מתחילה ומחמירה לבד (ev.level).
    • כשכל המכתבים הגיעו ונפתחו, מאור מופיע בתגליות, ואפשר לשלוח אותו (הדרישה לרמה 1 נבדקת ב-game.js).
    כל הזמנים כאן הם זמן משחק (playMs): הוא עומד כשהמשחק סגור.
    אין כאן שום התייחסות ללידה מחדש: ההחלטה עליה עוד פתוחה.
@@ -14,21 +14,24 @@
   'use strict';
   const C = root.CONTENT;
 
-  const APOC = 5;
+  const APOC = 4;
+  const MODEL = 2;                            // מבנה העלילה בשמירה: 1 = חמישה שלבים ושמונה מסמכים, 2 = ארבעה שלבים וחמישה מסמכים
+  const FROM_FIVE = [0, 1, 2, 3, 3, 4];       // שלב ישן ← שלב חדש (התכתובת הפנימית והחירום התאחדו לתקייה אחת)
   const TRIGGER = 'chain';                    // הבניין שהקנייה הראשונה שלו פותחת את האפשרות להתחיל
-  const NEWS = [0, 0.05, 0.15, 0.40, 0.65, 0.90];            // כמה מפס החדשות שייך לסיפור, לפי שלב
+  const NEWS = [0, 0.05, 0.15, 0.45, 0.90];            // כמה מפס החדשות שייך לסיפור, לפי שלב
   const RAMP = 15;                            // דקות משחק עד שהחדשות מגיעות לחלק המלא של השלב
   const REACT_BENNY = 1, REACT_NEWS = 4;      // דקות משחק אחרי פתיחת מסמך: תגובה של בנימין, ואז כותרת
   const LEVEL_AT = [0, 15, 60, 120];          // דקות משחק מתחילת האפוקליפסה עד כל שלב של האירוע
   const CALM_NEWS = 0.5;                      // בזמן שהאירוע מורגע (בתשלום) החדשות נרגעות קצת
-  const BENNY_SHARE = [0, 0.1, 0.2, 0.35, 0.5, 0.65];        // כמה מהלחיצות על בנימין נותנות תגובה של העלילה
+  const BENNY_SHARE = [0, 0.1, 0.2, 0.4, 0.65];        // כמה מהלחיצות על בנימין נותנות תגובה של העלילה
 
   // benny / news: עד איזה שלב כבר באה התגובה של בנימין והכותרת
-  function fresh() { return { avail: false, stage: 0, since: 0, docs: {}, read: {}, said: {}, benny: 0, news: 0, maor: 0, maorSeen: false }; }
+  function fresh() { return { model: MODEL, avail: false, stage: 0, since: 0, docs: {}, read: {}, said: {}, benny: 0, news: 0, maor: 0, maorSeen: false }; }
   const num = function (v) { return typeof v === 'number' && isFinite(v) && v >= 0; };
   function sanitize(d) {
     const s = fresh();
     if (!d || typeof d !== 'object') return s;
+    if (d.model !== MODEL) d = fromFiveStages(d);
     if (num(d.stage)) s.stage = Math.min(APOC, Math.floor(d.stage));
     ['benny', 'news'].forEach(function (k) { if (num(d[k])) s[k] = Math.min(s.stage, Math.floor(d[k])); });
     if (num(d.since)) s.since = d.since;
@@ -38,6 +41,15 @@
     if (d.docs && typeof d.docs === 'object') Object.keys(d.docs).forEach(function (k) { if (num(d.docs[k])) s.docs[k] = d.docs[k]; });
     ['read', 'said'].forEach(function (f) { if (d[f] && typeof d[f] === 'object') Object.keys(d[f]).forEach(function (k) { if (d[f][k]) s[f][k] = true; }); });
     return s;
+  }
+
+  // שמירה מהזמן שהיו חמישה שלבים. מסמך מפתח של שלב שעוד לא הגיעו אליו צריך להיפתח שוב, אחרת העלילה נתקעת
+  function fromFiveStages(d) {
+    const out = Object.assign({}, d, { model: MODEL });
+    ['stage', 'benny', 'news'].forEach(function (k) { if (num(d[k])) out[k] = FROM_FIVE[Math.min(5, Math.floor(d[k]))]; });
+    out.read = Object.assign({}, d.read);
+    docs().forEach(function (x) { if (x.isKey && x.stage > (out.stage || 0)) delete out.read[x.key]; });
+    return out;
   }
 
   /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק, {icon=} הציור בתגליות.

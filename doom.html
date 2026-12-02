@@ -22,6 +22,12 @@
     /* רמז אינטראקציה (E) כשעומדים ליד מגירה או הרכב של מאור */
     #hint { position: absolute; left: 0; right: 0; bottom: 23%; text-align: center; font-weight: 900; font-size: 3vmin; color: #ffe040; direction: rtl; opacity: 0; transition: opacity .15s; pointer-events: none; text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000; }
     #hint.on { opacity: 1; }
+    /* מבט מקרוב על הלפטופ (E): צילום המסך ברזולוציה מלאה, במסגרת של לפטופ */
+    #lapview { position: absolute; left: 20%; right: 20%; top: 11%; pointer-events: none; }
+    #lapview[hidden] { display: none; }
+    #lapview .lap-lid { padding: 1.4vmin; background: #424650; border: .5vmin solid #14100c; border-radius: 1vmin 1vmin 0 0; box-shadow: 0 1.5vmin 4vmin #000; }
+    #lapview img { display: block; width: 100%; aspect-ratio: 7 / 5; border: .4vmin solid #14100c; box-sizing: border-box; }
+    #lapview .lap-base { height: 2.6vmin; margin: 0 -4%; background: linear-gradient(#c4c8d2, #969aa4 25%, #646872); border: .5vmin solid #14100c; border-radius: 0 0 1.2vmin 1.2vmin; }
     /* תפריטים: פתיחה, הפסקה ומסך מוות. פאנל כהה עם כפתורים בסגנון דום */
     #overlay { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .78); color: #f2e6c0; }
     #overlay.hide { display: none; }
@@ -50,6 +56,7 @@
     <div id="stage">
       <canvas id="screen"></canvas>
       <div id="msg"></div>
+      <div id="lapview" hidden><div class="lap-lid"><img alt=""></div><div class="lap-base"></div></div>
       <div id="hint"></div>
       <div id="wave">גל<small id="waveSub"></small></div>
       <div id="overlay">

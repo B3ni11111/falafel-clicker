@@ -584,10 +584,7 @@ body.no-halo .stage::before { display: none; }
 .disc img { display: block; max-width: 48px; max-height: 48px; image-rendering: pixelated; pointer-events: none; }
 .disc.new { border-color: var(--mustard); box-shadow: 0 0 8px 2px rgba(255, 200, 60, .7); }
 .disc.new::after { direction: rtl; }
-.disc.read { filter: saturate(.35) brightness(.7); }
-.disc.read::after { background: var(--pickle); }
 .disc:hover { border-color: var(--mustard); }
-.disc.read:hover { filter: saturate(.7) brightness(.95); }
 #discWrap .upgrades { padding: 4px 3px 0; }                              /* מקום לזוהר, בלי שהריבועים יזוזו כשהשורה נפתחת */
 #discWrap.min.has { min-height: 74px; }
 #discWrap.min:not(:hover) .upgrades { max-height: 74px; }

@@ -28,10 +28,10 @@ C.all().forEach(function (e) {
 });
 
 // מקבצים שהקוד חייב: בלי שורה אחת לפחות המקום הזה נשאר ריק
-const NEED = ['news.normal', 'news.golden', 'news.inspection', 'news.tax', 'news.story.1', 'news.story.2', 'news.story.3', 'news.story.4', 'news.story.5', 'news.event.1', 'news.event.2', 'news.event.3',
+const NEED = ['news.normal', 'news.golden', 'news.inspection', 'news.tax', 'news.story.1', 'news.story.2', 'news.story.3', 'news.story.4', 'news.event.1', 'news.event.2', 'news.event.3',
   'benny.click', 'benny.buy', 'benny.sell.any', 'benny.golden.good', 'benny.golden.bad', 'benny.inspection.start', 'benny.inspection.win', 'benny.inspection.lose', 'benny.inspection.skip', 'benny.tax', 'benny.doc',
   'benny.event.1', 'benny.event.2', 'benny.event.3', 'inspector.enter', 'inspector.win', 'inspector.lose', 'inspector.skip', 'taxman.popup', 'golden.message', 'tipjar.note',
-  'benny.stage.1', 'benny.stage.2', 'benny.stage.3', 'benny.stage.4', 'benny.stage.5',
+  'benny.stage.1', 'benny.stage.2', 'benny.stage.3', 'benny.stage.4',
   'story.trigger.button', 'story.trigger.title', 'story.trigger.text', 'story.trigger.yes', 'story.trigger.no', 'story.notice.avail', 'story.doom.button',
   'story.maor.title', 'story.maor', 'story.maor.tile', 'story.maor.level', 'story.notice.maor', 'story.notice.doc', 'story.notice.backlog', 'story.apoc.tag', 'ending.title', 'ending.sub', 'ending.hint', 'ending.thanks', 'ending.credits',
   'radio.title', 'radio.emergency.0', 'radio.emergency.1', 'radio.emergency.2', 'radio.emergency.3', 'benny.urgent.0', 'benny.urgent.1', 'benny.urgent.2', 'benny.urgent.3',
@@ -42,16 +42,16 @@ const doomSrc = fs.readFileSync(path.join(ROOT, 'js', 'doom.js'), 'utf8');
 });
 Array.from(new Set(NEED)).forEach(function (n) { if (!C.pool(n).length) bad.push('חסר מקבץ או שהוא ריק: == ' + n); });
 
-// מסמכים: דגלים מוכרים, ולכל שלב 2 עד 5 בדיוק מסמך מפתח אחד (בלעדיו העלילה נתקעת)
+// מסמכים: דגלים מוכרים, ולכל שלב 2 עד 4 בדיוק מסמך מפתח אחד (בלעדיו העלילה נתקעת)
 const keys = {};
 C.sections('doc.').forEach(function (s) {
   Object.keys(s.flags).forEach(function (k) { if (['stage', 'key', 'after', 'icon'].indexOf(k) < 0) bad.push('== ' + s.name + ': דגל לא מוכר {' + k + '}'); });
   if (s.flags.icon && ['letter', 'form', 'gov', 'blood'].indexOf(s.flags.icon) < 0) bad.push('== ' + s.name + ': ציור לא מוכר {icon=' + s.flags.icon + '}. אפשר: letter, form, gov, blood');
   const st = +s.flags.stage;
-  if (!(st >= 2 && st <= 5)) bad.push('== ' + s.name + ': חסר {stage=} בין 2 ל-5');
+  if (!(st >= 2 && st <= 4)) bad.push('== ' + s.name + ': חסר {stage=} בין 2 ל-4');
   if (s.flags.key) keys[st] = (keys[st] || 0) + 1;
 });
-[2, 3, 4, 5].forEach(function (st) { if (keys[st] !== 1) bad.push('לשלב ' + st + ' צריך בדיוק מסמך אחד עם {key}, ויש ' + (keys[st] || 0)); });
+[2, 3, 4].forEach(function (st) { if (keys[st] !== 1) bad.push('לשלב ' + st + ' צריך בדיוק מסמך אחד עם {key}, ויש ' + (keys[st] || 0)); });
 
 const all = C.all(), empty = all.filter(function (e) { return e.temp; }), tmp = all.filter(function (e) { return e.text.indexOf('(זמני)') === 0; });
 console.log(names.length + ' קבצים, ' + all.length + ' שורות. מחכות לטקסט שלך: ' + tmp.length + ' זמניות ו-' + empty.length + ' ריקות.');
