@@ -3,7 +3,7 @@
    רזולוציה 320×200 כמו המקור: 168 שורות לתצוגה ו-32 לסרגל הסטטוס בתחתית.
    מפה גדולה של עיר בלילה: המסעדה קטנה במרכז-דרום, ומסביב רחובות, חניון, פארק ובניינים. גלים של זומבים שמגיעים מרחוק ומתחזקים.
    הנשקים, חפצים וצלילים של דום הם של Freedoom (חינמי, רישיון BSD) ונמצאים ב-assets/doom (כלי: tools/wad-extract.js).
-   מה לערוך: WEAPONS (נשקים), LINES (המשפטים של הדמות), ENEMY_TYPES (הזומבים), ובניית המפה (buildWorld).
+   מה לערוך: WEAPONS (נשקים), ENEMY_TYPES (הזומבים), ובניית המפה (buildWorld). המשפטים והשלטים: js/content/doom.
    ============================================================ */
 (function () {
   'use strict';
@@ -22,43 +22,6 @@
   const SET = { music: true, sfx: 0.8, sens: 1, minimap: true, lock: false, station: 0 };
   try { Object.assign(SET, JSON.parse(localStorage.getItem('doom.settings.v1') || '{}')); } catch (e) { /* ignore */ }
   const saveSet = function () { try { localStorage.setItem('doom.settings.v1', JSON.stringify(SET)); } catch (e) { /* ignore */ } };
-
-  /* ---------- משפטים של הדמות (זמני: בני כותב את הבדיחות) ---------- */
-  const LINES = {
-    start: ['בואו נסגור את המקום.'],
-    wave: ['הם באים!', 'עוד גל.'],
-    kill: ['אחד פחות.', 'קח את זה.'],
-    hurt: ['זה כואב...', 'אוי.'],
-    low: ['אני חייב לאסוף עוד בריאות!'],
-    health: ['כמו חדש.'],
-    ammo: ['תחמושת.'],
-    shells: ['פגזים.'],
-    armor: ['שריון.'],
-    gun: ['נשק חדש!'],
-    locked: ['השוטגן עוד לא נקנה בפיצוצייה.'],
-    keys: ['מצאתי את המפתחות של האוטו.'],
-    carlocked: ['האוטו נעול. המפתחות באחת המגירות במטבח.'],
-    m16: ['ה-M16 שלי מהצבא. חיכה לי בתא המטען.'],
-    empty: ['ריק.'],
-    dead: ['מאור נפל...'],
-    clear: ['נקי. בינתיים.'],
-    hurryShaw: ['השווארמה מתחילה להשחיר. תחזור מהר למטבח!'],
-    hurryFry: ['הפלאפל בשמן מתחיל להישרף. תחזור מהר למטבח!'],
-    urgentShaw: ['השווארמה כמעט נשרפה! רוץ למטבח!'],
-    urgentFry: ['הפלאפל כמעט נשרף! רוץ למטבח!'],
-    burntShaw: ['השווארמה נשרפה! המטבח מלא עשן.'],
-    burntFry: ['הפלאפל נשרף! המטבח מלא עשן.'],
-    turned: ['סובבתי את השווארמה.'],
-    swapped: ['פלאפל טרי בשמן.'],
-    cleaned: ['ניקיתי. מתחילים מחדש.'],
-    fresh: ['עוד טרי. אין צורך.'],
-    newgun: ['נשק חדש הופיע במפה!'],
-    noammo: ['נגמרה התחמושת! כדורי פלאפל קפואים במקרר, או הסכין.'],
-    balls: ['כדורי פלאפל קפואים. אפשר לזרוק (6).'],
-    fridgeFull: ['כבר לקחתי מספיק כדורים.'],
-    radioLocked: ['המוזיקה קבועה. אפשר לשחרר בהגדרות.'], radioMissing: ['אין קובץ של השיר הזה.'],
-    carGren: ['רימון! הוא היה מתחת למושב.'], carLoot: ['מצאתי משהו ברכב.'], grenFull: ['אי אפשר לסחוב עוד רימונים. קודם תשתמש באחד.'], gren: ['רימון.'],
-  };
 
   /* ---------- נשקים: ציורים ואנימציות של Freedoom (assets/doom/weapons). seq = שלבי הירי [שם ציור, כמה TIC]; flash = הבזק; alt = ציורים מתחלפים (צ'יינגאן).
      בני יוסיף כאן נשק משלו (M16, נגב): slot הוא המקש, ו-ready הוא שם הציור במנוחה. הזמנים והנזק הם של דום. ---------- */
@@ -83,8 +46,9 @@
   const MW = 64, MH = 48, GRID = new Uint8Array(MW * MH), FT = new Uint8Array(MW * MH).fill(1), PROPS = [], LAMPS = [], CIRCLES = [], ZBLOCK = new Uint8Array(MW * MH);
   const gi = function (x, y) { return y * MW + x; };
   const REST = { x0: 38, y0: 30, x1: 53, y1: 39 };                                       // המסעדה: קטנה, פנים של 11×8 תאים
-  /* שלטי חוצות בעיר: כאן בני כותב בדיחות (זמני: שורות לדוגמה). כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות */
-  const BILLBOARD_JOKES = ['פלאפל בנימין: עכשיו עם פחות זבובים', 'כאן אוכלים. שם מתים', 'השמן הכי ותיק בעיר', 'אין עמבה. תפסיקו לשאול', 'ביקורת? איזו ביקורת?', 'מבצע: פלאפל ועוד פלאפל', 'זומבים לא משלמים. אנחנו מגישים בכל זאת', 'נעים להכיר: הסכין של מאור'];
+  /* שלטי חוצות בעיר: כל שלט לוקח שורה לפי הסדר, ואם יש יותר שלטים משורות הן חוזרות. השורות: js/content/doom/messages.js (doom.billboard) */
+  const BILLBOARD_JOKES = window.CONTENT.texts('doom.billboard');
+  if (!BILLBOARD_JOKES.length) BILLBOARD_JOKES.push(' ');                                // קובץ טקסט שבור לא מפיל את המפה
   function buildWorld() {
     const fillF = function (x0, y0, x1, y1, t) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) FT[gi(x, y)] = t; };
     const fillW = function (x0, y0, x1, y1, v) { for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) GRID[gi(x, y)] = v; };
@@ -656,9 +620,9 @@
   /* ---------- הודעות וכרזות גל ---------- */
   const msgEl = document.getElementById('msg'), waveEl = document.getElementById('wave'), waveSub = document.getElementById('waveSub');
   function say(key, force, secs) {
-    const arr = LINES[key]; if (!arr) return;
     const now = performance.now(); if (!force && lastLine[key] && now - lastLine[key] < 2500) return;
-    lastLine[key] = now; msgEl.textContent = pick(arr); msgEl.classList.add('on'); msgT = secs || 2.6;
+    const e = window.DIALOGUE.pick('doom.say.' + key); if (!e) return;
+    lastLine[key] = now; msgEl.textContent = e.show; msgEl.classList.add('on'); msgT = secs || 2.6; window.DIALOGUE.voice(e);
   }
   let bannerT = 0;
   function banner(title, sub, secs) { waveEl.firstChild.textContent = title; waveSub.textContent = sub || ''; waveEl.classList.add('on'); bannerT = secs; }
