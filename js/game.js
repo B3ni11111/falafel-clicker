@@ -1,10 +1,10 @@
 /* ============================================================
    לוגיקת המשחק + ממשק.
-   התוכן (בניינים, שדרוגים, הודעות) נמצא ב-data.js.
+   התוכן (בניינים, שדרוגים) נמצא ב-data.js, והטקסטים (חדשות, דיאלוגים, מסמכים) ב-js/content. העלילה: js/systems/story.js.
    ============================================================ */
 (function () {
   'use strict';
-  const G = window.GAME, ART = window.ART;
+  const G = window.GAME, ART = window.ART, TXT = window.CONTENT, DLG = window.DIALOGUE, STORY = window.STORY;
   const $ = function (s, r) { return (r || document).querySelector(s); };
   const $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
   const mk = function (tag, cls) { const e = document.createElement(tag); if (cls) e.className = cls; return e; };
@@ -75,12 +75,13 @@
   /* גרסת מבנה השמירה. כשמוסיפים שדה חדש לשמירה:
        1. מוסיפים אותו ל-fresh() ול-sanitize() (sanitize מעתיק רק שדות מוכרים, אז שדה שלא נוסף שם נעלם בטעינה).
        2. אם צריך להמיר נתונים ישנים, מעלים את SAVE_VERSION ומוסיפים פונקציה ב-MIGRATIONS (המפתח הוא הגרסה שממנה ממירים).
-     לפני הטעינה הראשונה של שמירה ישנה נשמר גיבוי חד-פעמי (BACKUP_KEY), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
+     לפני הטעינה הראשונה של שמירה מגרסה ישנה נשמר גיבוי חד-פעמי לפי הגרסה (BACKUP_KEY + '.v2' וכן הלאה), כדי שלעולם לא נאבד התקדמות אמיתית בגלל באג בהמרה. */
   const END_KEYS = ['playMs', 'rebirths', 'ach', 'achTotal', 'total', 'clicks', 'gold', 'buildings', 'upgrades', 'inspections', 'taxes', 'protections', 'zpops', 'doomBest', 'heaven', 'shop'];          // מה נשמר בסיכום הסיום (נשמר ברגע הסיום, לא משתנה אחר כך)
-  const SAVE_VERSION = 2;
+  const SAVE_VERSION = 3;
   const BACKUP_KEY = SAVE_KEY + '.backup';
   const MIGRATIONS = {
     1: function (d) { return d; },        // גרסה 1 אל 2: רק הוספנו שדות. sanitize ממלא להם ברירת מחדל
+    2: function (d) { return d; },        // גרסה 2 אל 3: נוסף שדה העלילה (story)
   };
   function migrate(d) {
     let v = (d && +d.v) || 1;
@@ -88,17 +89,19 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false }, zpops: 0, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
   }
   function load() {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
       if (!raw) return fresh();
       const d = JSON.parse(raw);
-      if (((d && +d.v) || 1) < SAVE_VERSION && !localStorage.getItem(BACKUP_KEY)) localStorage.setItem(BACKUP_KEY, raw);      // גיבוי חד-פעמי של השמירה הישנה
+      const from = (d && +d.v) || 1;
+      if (from < SAVE_VERSION) backupOld(raw, from);                    // גיבוי חד-פעמי של השמירה הישנה
       return sanitize(migrate(d));
     } catch (e) { return fresh(); }
   }
+  function backupOld(raw, v) { try { const k = BACKUP_KEY + '.v' + v; if (!localStorage.getItem(k)) localStorage.setItem(k, raw); } catch (e) { /* אין מקום לגיבוי: ממשיכים לטעון כרגיל */ } }
   function sanitize(d) {
     const s = fresh();
     if (!d || typeof d !== 'object') return s;
@@ -147,6 +150,7 @@
     if (d.plays && typeof d.plays === 'object') {           // כמה פעמים שיחקו בכל מיני-גיים (קובע את רמת הקושי)
       Object.keys(d.plays).forEach(function (k) { const n = d.plays[k]; if (typeof n === 'number' && isFinite(n) && n >= 0) s.plays[k] = Math.floor(n); });
     }
+    s.story = STORY.sanitize(d.story);
     return s;
   }
   function save(quiet) {
@@ -212,7 +216,7 @@
   function capOf(b) { return b.id === FINAL ? 1 : MAX_OWNED; }
   function allMaxed() { return G.BUILDINGS.every(function (b) { return b.id === FINAL || (S.owned[b.id] || 0) >= MAX_OWNED; }); }
   function finalLocked(b) { return b.id === FINAL && !(S.owned[FINAL] > 0) && !allMaxed(); }
-  /* מכירה: מקבלים 25% ממה שהיחידות האחרונות עלו (בלי תוספת "גורל מר"). המשפטים שבעל הבסטה אומר נמצאים ב-data.js (SELL_LINES). */
+  /* מכירה: מקבלים 25% ממה שהיחידות האחרונות עלו (בלי תוספת "גורל מר"). המשפטים שבעל הבסטה אומר: js/content/clicker/benjamin.js (benny.sell). */
   const SELL_RATIO = 0.25;
   let sellMode = false;
   function sellValue(b, owned, n) {
@@ -507,7 +511,7 @@
     t.addEventListener('click', function () {
       tab = t.dataset.tab;
       $$('.tab').forEach(function (x) { x.classList.toggle('active', x === t); });
-      ['stand', 'stats', 'shop'].forEach(function (k) { $('#view-' + k).hidden = k !== tab; });
+      ['stand', 'stats', 'shop', 'docs'].forEach(function (k) { $('#view-' + k).hidden = k !== tab; });
       $('.tab-body').classList.toggle('dark-bg', tab === 'stats');
       if (tab === 'stats') updateStats();
       if (tab === 'shop') renderShop();
@@ -708,8 +712,7 @@
     afterChange();
     setCountText(fmt(S.falafel));
     if (ev) floatText('+' + fmt(val), ev.clientX, ev.clientY - 20);
-    const lines = (G.SELL_LINES[b.id] || []).concat(G.SELL_LINES._ || []);
-    if (lines.length) say(lines[Math.floor(Math.random() * lines.length)]);
+    sayFrom(['benny.sell.' + b.id, 'benny.sell.any']);
     return true;
   }
   // קונה n יחידות של בניין (אם יש מספיק פלאפלים). משמש גם את כפתור "קנה" בחלון הקופץ.
@@ -723,12 +726,12 @@
     S.owned[b.id] = owned + n;
     afterChange();
     if (b.id === FINAL && !S.ended) finishGame();
-    if (Math.random() < 0.3) say(['תודה, אחי.', 'יפה. עכשיו תקנה עוד.', 'יש לך כסף? לא ידעתי.', 'סבבה, סבבה.'][Math.floor(Math.random() * 4)]);
+    if (Math.random() < 0.3) sayFrom('benny.buy');
     return true;
   }
   /* ================= סוף המשחק: קונים את "אתה" (רק כשכל שאר הבניינים במקסימום) =================
      קנייה → הישג "אתה" → אחרי רגע מסך הסיום (הישג "נגמר המשחק", ואז סיכום, תודות וקרדיטים). הסיכום נשמר ברגע הסיום ואפשר לראות אותו שוב בסטטיסטיקות.
-     אם סגרו את הדף לפני שמסך הסיום הופיע, הוא יופיע בטעינה הבאה. המשחק ממשיך אחרי הסיום. הטקסטים ב-data.js (ENDING). */
+     אם סגרו את הדף לפני שמסך הסיום הופיע, הוא יופיע בטעינה הבאה. המשחק ממשיך אחרי הסיום. הטקסטים ב-js/content/clicker/story.js (ending). */
   function doomBest() { try { return +localStorage.getItem('doom.best.v1') || 0; } catch (e) { return 0; } }
   function endSnapshot() {
     return { playMs: S.playMs, rebirths: S.rebirths || 0, ach: achCount(), achTotal: G.ACHIEVEMENTS.length, total: (S.resetTotal || 0) + S.total, clicks: S.clicks || 0, gold: S.goldClicks || 0,
@@ -829,16 +832,16 @@
   els.falafel.addEventListener('dragstart', function (e) { e.preventDefault(); });
 
   /* ================= בעל הבסטה ================= */
-  let bubbleTimer = 0;
-  function say(text, ms) {
-    els.bubble.textContent = text;
-    els.bubble.classList.add('show');
-    clearTimeout(bubbleTimer);
-    bubbleTimer = setTimeout(function () { els.bubble.classList.remove('show'); }, ms || 2600);
-  }
+  // בועה אחת: שורה רגילה מחליפה שורה רגילה. שורת עלילה (pri) לא נדרסת, והבאה אחריה מחכה בתור
+  const bubble = DLG.channel(function (text, entry) { els.bubble.textContent = text; els.bubble.classList.add('show'); DLG.voice(entry); }, function () { els.bubble.classList.remove('show'); });
+  function say(text, ms, pri, entry) { return !!text && bubble(text, ms, pri, entry); }
+  // שורה אקראית מ-js/content, ממקבץ אחד או מכמה. textOf מחזיר רק את הטקסט, sayFrom אומר אותו בבועה
+  function pickLine(pool) { return DLG.pick(pool, { s: S, cps: cps }, S.story.said); }
+  function textOf(pool) { const e = pickLine(pool); return e ? e.show : ''; }
+  function sayFrom(pool, ms, pri) { const e = pickLine(pool); return !!e && say(e.show, ms, pri, e); }
   const BENNY_FAST_CLICKS = 8, BENNY_FAST_MS = 1500, bennyClicks = [];         // הישג סודי: 8 לחיצות על בנימין בתוך שנייה וחצי
   els.vendorWrap.addEventListener('pointerdown', function () {
-    say(G.VENDOR_LINES[Math.floor(Math.random() * G.VENDOR_LINES.length)]);
+    if (!(Math.random() < STORY.bennyShare(S.story.stage) && sayFrom('benny.story.' + S.story.stage))) sayFrom('benny.click');      // בזמן העלילה חלק מהלחיצות מדברות עליה
     const now = Date.now();
     bennyClicks.push(now);
     while (bennyClicks.length && now - bennyClicks[0] > BENNY_FAST_MS) bennyClicks.shift();
@@ -1320,19 +1323,12 @@
   }
 
   /* ================= חדשות הבסטה ================= */
-  let lastTickerText = '';
+  // כמה מהשורות שייכות לעלילה תלוי בשלב שלה (STORY.newsShare). השאר: חדשות רגילות
   function nextTicker() {
-    const st = evStage();
-    if (st && !calmed() && G.EV_TICKER[st] && Math.random() < 0.6) {                // בזמן האירוע רוב החדשות מוזרות
-      const l = G.EV_TICKER[st]; lastTickerText = l[Math.floor(Math.random() * l.length)]; setTicker(lastTickerText); return;
-    }
-    const info = { cps: cps };
-    const pool = G.TICKER.map(function (m) { return typeof m === 'string' ? { t: m } : m; })
-      .filter(function (m) { return !m.when || m.when(S, info); });
-    let pick, guard = 0;
-    do { pick = pool[Math.floor(Math.random() * pool.length)]; guard++; } while (pool.length > 1 && pick.t === lastTickerText && guard < 10);
-    lastTickerText = pick.t;
-    setTicker(pick.t);
+    const st = evStage(), calm = calmed();
+    let e = Math.random() < STORY.newsShare(S.story.stage, calm) ? pickLine(STORY.newsPools(S.story.stage, st, calm)) : null;
+    if (!e) e = pickLine('news.normal');
+    if (e) setTicker(e.show);
   }
   function setTicker(text) {
     els.ticker.textContent = text;
@@ -1441,7 +1437,7 @@
     modal({
       title: 'מחיקת שמירה', text: 'למחוק את כל ההתקדמות ולהתחיל מאפס? אי אפשר לבטל. (זו לא "לידה מחדש" עם מתנה: כאן הכול נמחק.)',
       buttons: [
-        { label: 'כן, תמחק הכול', danger: true, onClick: function () { try { localStorage.removeItem(BACKUP_KEY); } catch (e) { /* אחסון חסום */ } S = fresh(); reloadClean(); } },
+        { label: 'כן, תמחק הכול', danger: true, onClick: function () { try { [BACKUP_KEY, BACKUP_KEY + '.v1', BACKUP_KEY + '.v2'].forEach(function (k) { localStorage.removeItem(k); }); } catch (e) { /* אחסון חסום */ } S = fresh(); reloadClean(); } },
         { label: 'ביטול' },
       ],
     });
@@ -1633,6 +1629,7 @@
         { label: 'פרוטקשן', onClick: function () { fireProtection(); } },
         { label: 'ביקורת: מבוך', onClick: function () { startInspection('maze'); } },
         { label: 'ביקורת: וורדל', onClick: function () { startInspection('wordle'); } },
+        { label: 'עלילה: צעד קדימה', onClick: function () { storySkip(); } },
         { label: 'ביטול' },
       ],
     });
@@ -1734,7 +1731,6 @@
       (desc ? '<div class="tip-desc">' + desc + '</div>' : '');
   }
   // ===== פלאפל זהוב כמו ב-Cookie Clicker: אותן תוצאות ואותם סיכויים (w = משקל יחסי). מוסיפים את האופי שלנו: ביקורת, מס הכנסה ופרוטקשן. =====
-  const BLAB_LINES = ['תודה שלחצת!', 'זה היה רק ניסוי.', 'הוא הלך. הוא לא יחזור.', 'עוד אחד ויהיה לך מזל.'];       // זמניות (הבדיחות אצל בני)
   function pickWeighted(list) {
     const ok = list.filter(function (f) { return !f.ok || f.ok(); });
     let roll = Math.random() * ok.reduce(function (a, f) { return a + f.w; }, 0);
@@ -1766,7 +1762,7 @@
     chain = { val: v, n: 0 };
     return chainStep(v);
   } };
-  const gBlab = { w: 0.004, name: 'הודעה', good: true, run: function () { return BLAB_LINES[Math.floor(Math.random() * BLAB_LINES.length)]; } };
+  const gBlab = { w: 0.004, name: 'הודעה', good: true, run: function () { return textOf('golden.message'); } };
   const GOLDEN_GOOD = [
     gLucky, { w: 40, name: 'פלאפל מטורף!', good: true, run: function () {
       addBuff({ id: 'frenzy', name: 'פלאפל מטורף: כל הייצור פי 7', left: 77, total: 77, prod: 7, gold: true });
@@ -1812,7 +1808,6 @@
       return r.armed ? 'באו לגבות פרוטקשן. השוטגאן הבהיר להם' : 'הם לקחו ' + fmt(r.take) + ' כדורים';
     } },
   ];
-  const CURSE_LINES =['אמרתי לך לא לגעת בו.', 'זה לא היה זהב. זה היה שמן ישן.', 'הוא ביקש שלא תלחץ.'];
   let storm = null, chain = null;                                         // סערה (7 שניות של פלאפלים זהובים) ושרשרת (כל פלאפל מזמן את הבא)
   const CHAR_SHARE = 0.10;                                                // כמה מההופעות הן אירוע של האופי שלנו (ביקורת, מס, פרוטקשן)
   function wrathShare() { return calmed() ? 0 : [0, 1 / 3, 2 / 3, 1][evStage()]; }          // כמה מהפלאפלים הזהובים הם גורל מר: לפי שלב האירוע (0%, 33%, 66%, 100%, כמו ב-Grandmapocalypse)
@@ -1848,7 +1843,7 @@
     el.addEventListener('pointerdown', function (e) { e.stopPropagation(); clickGolden(item); });
     document.body.appendChild(el);
     goldens.push(item);
-    if (goldens.length === 1 && !opts.storm) setTicker('פלאפל זהוב על המסך! תלחץ עליו מהר.');
+    if (goldens.length === 1 && !opts.storm) setTicker(textOf('news.golden'));
   }
   // זימון כמה פלאפלים זהובים בבת אחת (בשביל הכישופים בעמדת התפילין, ובשביל האדמין). כולם טובים, אלא אם mode = 'bad'
   function summonGolden(n, mode) { for (let i = 0; i < n; i++) spawnGolden(mode || 'good', true); }
@@ -1880,7 +1875,7 @@
     floatText(note, x, y + 22, (bad ? 'bad ' : '') + 'slow');
     if (gotCoin) floatText('+1 פלאפל זהב', x, y + 54, 'slow');                // רק בלחיצות שנתנו מטבע
     setTicker(eff.name + ' ' + note);
-    say(bad ? CURSE_LINES[Math.floor(Math.random() * CURSE_LINES.length)] : 'איפה הוא היה קודם?!');
+    sayFrom(bad ? 'benny.golden.bad' : 'benny.golden.good');
   }
 
   /* ================= חום: קומבו לחיצות =================
@@ -1956,17 +1951,6 @@
   const inspectGap = function () { return INSPECT_MIN + Math.random() * (INSPECT_MAX - INSPECT_MIN); };
   let inspectIn = inspectGap(), insp = null;
   const pick = function (a) { return a[Math.floor(Math.random() * a.length)]; };
-  const INSPECTOR_SAYS = [
-    'בוקר טוב, משרד הבריאות. תמשיך לטגן, אני רק אסתכל.',
-    'מישהו אמר שהשמן לא הוחלף מ-2009?',
-    'אני מקווה שהמטבח נקי. טוב, אני לא באמת מקווה.',
-    'יש לך תעודה? יש לך כמה שניות להוכיח.',
-    'שמעתי שהזבובים פה עובדים בשלוש משמרות.',
-  ];
-  const INSPECT_WIN = ['הכול נקי. כמעט מחשידים.', 'אין לי מה להוסיף. תודה, אפשר פלאפל?', 'עברת. אל תתרגל.'];
-  const INSPECT_SKIP = ['המפקח ראה כפפות לטקס וחתם. הוא הלך.', 'כפפות סטריליות. אין לי מה להוסיף.'];
-  const INSPECT_LOSE = ['זה לא נראה לי נקי. זה בכלל לא נראה לי.', 'אני אחזור בשבוע הבא. תנקה.', 'רשמתי. בכתב. בשלושה עותקים.'];
-
   const INSPECT_ALERT_MS = 2000;                  // כמה זמן ההודעה הגדולה על המסך, לפני שהמשחק קופץ
   const INSPECT_PRIZE_PCT = 0.25;                 // פרס על ביקורת שעברת: 25% מהכדורים שיש באותו רגע
   // כפפות סטריליות (פיצוציה): הביקורת כן מגיעה, אבל בחלון שלה יש כפתור 'יש לי כפפות' שמוותר עליה בלי קנס, בלי פרס ובלי תעודת היגיינה (ראו finishInspection)
@@ -1981,14 +1965,14 @@
     a.innerHTML = '<div class="siren sl"></div><div class="siren sr"></div><div class="alert-text">ביקורת<br>משרד הבריאות!</div>';
     $('#inspect-root').appendChild(a);
     insp.alertEl = a;
-    setTicker('ביקורת משרד הבריאות! המפקח בדלת.');
-    say('מפקח! כולם לעמוד ישר!');
+    setTicker(textOf('news.inspection'));
+    sayFrom('benny.inspection.start');
     setTimeout(function () { openInspection(mg); }, INSPECT_ALERT_MS);
   }
   function openInspection(mg) {                   // אחרי ההודעה: חלון המשחק קופץ ישר, והזמן מתחיל מיד
     if (!insp || insp.phase !== 'alert') return;
     if (insp.alertEl) { insp.alertEl.remove(); insp.alertEl = null; }
-    const ov = mk('div', 'insp-overlay'), says = pick(INSPECTOR_SAYS);
+    const ov = mk('div', 'insp-overlay'), says = textOf('inspector.enter');
     ov.innerHTML =
       '<div class="insp-box">' +
         '<div class="insp-head"><span class="insp-clip">📋</span><span>ביקורת משרד הבריאות: ' + mg.name + '</span></div>' +
@@ -2055,20 +2039,20 @@
     const res = $('.insp-result', insp.ov);
     res.hidden = false;
     res.innerHTML = '<h3 class="insp-result-title ' + (won || skip ? 'ok' : 'bad') + '">' + title + '</h3>' +
-      '<p class="insp-says">"' + pick(skip ? INSPECT_SKIP : won ? INSPECT_WIN : INSPECT_LOSE) + '"</p><p class="insp-extra">' + extra + '</p>' +
+      '<p class="insp-says">"' + textOf('inspector.' + (skip ? 'skip' : won ? 'win' : 'lose')) + '"</p><p class="insp-extra">' + extra + '</p>' +
       '<button type="button" class="btn insp-close">המשך לטגן</button>';
     $('.insp-close', res).addEventListener('click', function () {
       insp.ov.remove();
       insp = null;
       inspectIn = inspectGap();
-      say(skip ? 'כפפות. תמיד כפפות.' : won ? 'הוא לא מצא כלום. זה פלא.' : 'שוב הוא רושם לי משהו...');
+      sayFrom('benny.inspection.' + (skip ? 'skip' : won ? 'win' : 'lose'));
     });
   }
 
   /* ================= מס הכנסה =================
      פקיד של מס הכנסה לוקח בין 10% ל-50% מהכדורים שיש בבסטה באותו רגע.
      הוא לא קופץ לבד: זה גורל מר נדיר של הפלאפל הזהוב (נדיר יותר מביקורת משרד הבריאות, ראו GOLDEN_CURSES).
-     הטקסטים נמצאים ב-data.js (TAX_LINES).
+     הטקסטים: js/content (news.tax, benny.tax, taxman.popup).
      לתצוגה מקדימה: ?tax בסוף הכתובת (הפקיד מגיע כל כמה שניות), או הכפתור "מס הכנסה" בחלון של מצב אדמין. */
   let TAX_MIN = 6, TAX_MAX = 14;                     // שניות בין ביקורים (בתצוגה המקדימה בלבד)
   const TAX_MIN_PCT = 0.25, TAX_MAX_PCT = 0.25;      // מס הכנסה לוקח 25% מהכדורים שבבסטה (כך ביקש בני)
@@ -2084,15 +2068,14 @@
     setCountText(fmt(S.falafel));
     updateStore();
     floatText('-' + fmt(take), innerWidth / 2, 140, 'bad');
-    const L = G.TAX_LINES;
-    setTicker(pick(L.ticker));
-    say(pick(L.vendor), 3600);
+    setTicker(textOf('news.tax'));
+    sayFrom('benny.tax', 3600);
     const w = mk('div', 'popup tax-pop');
     w.innerHTML =
       '<div class="pop-title"><span>מס הכנסה!</span><button type="button" class="pop-x" aria-label="סגור">×</button></div>' +
       '<div class="pop-body"><div class="ico"><span>🧾</span></div>' +
       '<div class="pop-info"><div class="pop-name">לקחו לך ' + fmt(take) + ' כדורים</div>' +
-      '<div class="pop-desc">' + Math.round(pct * 100) + '% ממה שהיה בבסטה. ' + pick(L.popup) + '</div></div></div>';
+      '<div class="pop-desc">' + Math.round(pct * 100) + '% ממה שהיה בבסטה. ' + textOf('taxman.popup') + '</div></div></div>';
     $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
     addPopup(w);
     unlockAch('x_tax');
@@ -2141,7 +2124,7 @@
   }
   const radioSpot = $('#radioSpot');
   /* ================= צנצנת הטיפים (פיצוציה) =================
-     צנצנת על הדלפק עם שטרות ומטבעות, ומקל שמבצבץ ממנה עם פתק. הטקסט בפתק נבחר פעם אחת בכל רענון מהרשימה G.TIPJAR_NOTES (data.js).
+     צנצנת על הדלפק עם שטרות ומטבעות, ומקל שמבצבץ ממנה עם פתק. הטקסט בפתק נבחר פעם אחת בכל רענון מהרשימה tipjar.note (js/content/clicker/stand.js).
      אחרי הקנייה, מדי פעם לקוח משאיר טיפ: ערך של TIP_SECONDS שניות ייצור, כל כ-TIP_EVERY שניות. */
   const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12, tipParam = location.search.match(/[?&]tipnote=(d+)/), tipPreview = /[?&]tipjar/.test(location.search) || !!tipParam;       // לתצוגה מקדימה: ?tipjar מציג את הצנצנת בלי לקנות, ו-?tipnote=2 מציג את הפתק מספר 2 מהרשימה (מתחילים מ-0)
   let tipIn = TIP_EVERY * (0.5 + Math.random() * 0.5);
@@ -2710,8 +2693,8 @@
   }
   function onEventStage(n) {
     unlockAch('x_ev' + n);
-    const l = G.EV_TICKER[n]; if (l) setTicker(l[0]);
-    say(['משהו לא בסדר בפלאפל הזה...', 'מאור? מאור, אתה בסדר?', 'אל תסתכל להם בעיניים.'][n - 1]);
+    const first = TXT.first('news.event.' + n); if (first) setTicker(first);
+    sayFrom('benny.event.' + n, 4000, 2);
   }
   function evAction(kind) {
     if (kind === 'calm') {
@@ -2741,6 +2724,56 @@
     }
     return h + '</div>';
   }
+
+  /* ================= העלילה: הכדור שנפל לפינה =================
+     הקצב והשלבים ב-js/systems/story.js, והטקסטים ב-js/content/clicker. כאן רק מה שרואים: חדשות, תגובות של בנימין, לשונית המסמכים והשיחה עם מאור. */
+  function storyCtx() { return { playMs: S.playMs, allTime: allTime(), eventStage: evStage() }; }
+  function storyTick() { storyShow(STORY.step(S.story, storyCtx())); openMaorIfWaiting(); }
+  function storySkip() { storyShow(STORY.skip(S.story, storyCtx())); }                  // מצב אדמין: לראות את הטקסטים בלי לחכות
+  function storyShow(r) {
+    if (!r.stage && !r.docs && !r.maor) return;
+    if (r.stage && r.stage < STORY.APOC) {                                              // האפוקליפסה מוכרזת בקנייה של האירוע (onEventStage)
+      const n = pickLine('news.story.' + r.stage); if (n) setTicker(n.show);
+      sayFrom('benny.stage.' + r.stage, 4500, 2);
+    }
+    if (r.docs) {
+      const list = STORY.docs().filter(function (d) { return r.docs.indexOf(d.key) >= 0; }), one = list.length === 1;
+      showInfoPopup('משרד הבריאות', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), '📄');
+      if (one) sayFrom('benny.doc', 4000, 1);
+      renderDocs();
+    }
+    save(true);
+  }
+  // השיחה שבה בנימין שולח את מאור: מחכה אם יש כרגע חלון פתוח או ביקורת
+  function openMaorIfWaiting() {
+    const st = S.story;
+    if (!st.maor || st.maorSeen || insp || document.hidden || $('#modal-root .overlay')) return;
+    const body = mk('div', 'talk');
+    body.innerHTML = TXT.conversation('story.maor').map(function (e) { return '<p><b>' + e.speaker + '</b>' + e.show + '</p>'; }).join('');
+    st.maorSeen = true; save(true);
+    modal({ title: TXT.first('story.maor.title'), body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
+  }
+  /* לשונית המסמכים: מופיעה עם המסמך הראשון, ומראה כמה עוד לא נקראו. החדש למעלה */
+  const docsTab = $('.tab[data-tab="docs"]');
+  function gotDocs() { return STORY.docs().filter(function (d) { return S.story.docs[d.key] !== undefined; }).reverse().sort(function (a, b) { return S.story.docs[b.key] - S.story.docs[a.key]; }); }
+  function renderDocs() {
+    const list = gotDocs(), unread = list.filter(function (d) { return !S.story.read[d.key]; }).length;
+    docsTab.hidden = !list.length;
+    docsTab.textContent = 'מסמכים' + (unread ? ' (' + unread + ')' : '');
+    $('#view-docs').innerHTML = '<div class="section-title">מסמכי משרד הבריאות</div><div class="shop-list">' + list.map(function (d) {
+      const read = S.story.read[d.key];
+      return '<div class="shop-item doc-item' + (read ? ' read' : '') + '"><div class="shop-txt"><b>' + d.title.show + '</b><span>' + (read ? 'נקרא' : 'חדש') + '</span></div><button type="button" class="shop-buy can" data-doc="' + d.key + '">פתח</button></div>';
+    }).join('') + '</div>';
+  }
+  function openDoc(key) {
+    const d = gotDocs().filter(function (x) { return x.key === key; })[0];
+    if (!d) return;
+    S.story.read[key] = true; save(true); renderDocs();
+    const body = mk('div', 'talk');
+    body.innerHTML = d.body.map(function (p) { return '<p>' + p.show + '</p>'; }).join('');
+    modal({ title: d.title.show, body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
+  }
+  $('#view-docs').addEventListener('click', function (e) { const b = e.target.closest('[data-doc]'); if (b) openDoc(b.dataset.doc); });
 
   /* ================= שעון קיר =================
      במקום השעון הדיגיטלי שהיה בסרגל העליון: שעון מחוגים מפוקסל על הקיר של העמודה האמצעית, בגובה של המסגרת התלויה ובצד הימני (placeFrame).
@@ -2871,7 +2904,7 @@
     if (uiAcc >= 0.25) {
       uiAcc = 0;
       if (buffs.length) renderBuffs();
-      updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick(); syncRebirthBtn();
+      updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick(); syncRebirthBtn(); storyTick();
       document.title = fmt(S.falafel) + ' כדורים · ' + G.TITLE;
       if (tab === 'stats') updateStats();
     }
@@ -2910,5 +2943,8 @@
   setInterval(tickClock, 1000);
   nextTicker();
   setInterval(nextTicker, 9000);
+  renderDocs();
+  storyTick();
+  if (TXT.problems.length) console.warn('בעיות בקבצי הטקסט:\n' + TXT.problems.join('\n'));
   requestAnimationFrame(frame);
 })();

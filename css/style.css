@@ -690,6 +690,12 @@ body.no-halo .stage::before { display: none; }
 }
 .modal textarea { height: 120px; resize: vertical; font-size: 12px; direction: ltr; word-break: break-all; }
 .modal .actions { display: flex; flex-wrap: wrap; gap: 8px; justify-content: flex-start; margin-top: 12px; }
+/* מסמכים ושיחות (העלילה): טקסט ארוך בחלון עם גלילה. בשיחה שם הדובר מעל השורה שלו. ברשימת המסמכים: מסמך שנקרא עמום יותר */
+.modal.doc { width: min(520px, 100%); max-height: 86vh; overflow-y: auto; }
+.talk p { line-height: 1.55; }
+.talk b { display: block; font-size: 13px; color: var(--mustard); }
+.doc-item.read .shop-txt b { color: #d8c8a8; }
+#view-docs .section-title { display: table; margin-bottom: 8px; }
 
 /* ---------- שעון קיר (קנבס של 32 על 32 פיקסלים, מוגדל פי 3 בלי טשטוש). המיקום האנכי נקבע ב-game.js (placeFrame), בגובה של המסגרת התלויה ---------- */
 .wall-clock {

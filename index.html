@@ -146,6 +146,7 @@
           <button class="tab active" data-tab="stand" role="tab">הבסטה</button>
           <button class="tab" data-tab="stats" role="tab">סטטיסטיקות</button>
           <button class="tab" data-tab="shop" role="tab">פיצוציה</button>
+          <button class="tab" data-tab="docs" role="tab" hidden>מסמכים</button>
         </div>
         <div class="tab-body scroll">
           <div class="view" id="view-stand"></div>
@@ -155,6 +156,7 @@
           <div id="statAch"></div>
         </div>
           <div class="view" id="view-shop" hidden></div>
+          <div class="view" id="view-docs" hidden></div>
         </div>
       </section>
 
@@ -194,8 +196,8 @@
   <div id="inspect-root"></div>
 
   <script>
-    // הסדר חשוב: data, art, minigames, game. כל קובץ עם חותמת זמן (ראו למעלה)
-    ['data', 'art', 'rowbg', 'minigames', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
+    // הסדר חשוב: קודם קורא הטקסטים והטקסטים עצמם, אחר כך data, art, minigames, ובסוף game. כל קובץ עם חותמת זמן (ראו למעלה)
+    ['systems/content', 'content/clicker/news', 'content/clicker/benjamin', 'content/clicker/stand', 'content/clicker/story', 'content/clicker/documents', 'data', 'art', 'rowbg', 'minigames', 'systems/dialogue', 'systems/story', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
   </script>
 </body>
 </html>
