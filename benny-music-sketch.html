@@ -1,0 +1,97 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סקיצה: בנימין נהנה מהרדיו</title>
+<style>
+  body { background: #2a1d12; color: #f3e3c0; font-family: Arial, sans-serif; margin: 20px; }
+  h2 { font-size: 18px; margin: 0 0 6px; } p { margin: 4px 0 14px; color: #cdb894; font-size: 14px; }
+  .scene { position: relative; display: inline-block; width: 520px; height: 300px; background: #6b4a2a; border: 3px solid #1a110a; border-radius: 8px; overflow: hidden; margin-left: 20px; vertical-align: top; }
+  .wrap { position: absolute; left: 230px; bottom: 0; width: 224px; height: 192px; transform-origin: 50% 100%; }
+  .wrap canvas { width: 100%; height: 100%; image-rendering: pixelated; display: block; }
+  .radio { position: absolute; left: 70px; bottom: 20px; width: 110px; image-rendering: pixelated; }
+  #notes { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+  .row { margin-bottom: 26px; }
+  .frames canvas { width: 168px; height: 144px; image-rendering: pixelated; background: #6b4a2a; border: 2px solid #1a110a; margin-left: 10px; }
+</style></head><body>
+<h2>סקיצה: בנימין נהנה מהרדיו (לא במשחק)</h2>
+<p>כשהרדיו מנגן: הראש של בנימין מתנדנד לאט לקצב, ומדי פעם הוא עוצם עיניים בהנאה (עיניים כמו קשתות). מהרדיו עולים תווים קטנים בפיקסלים, חיוורים וחצי שקופים. הם מתפתלים כמו עשן ונעלמים.</p>
+<div class="row">
+  <div class="scene" id="scene">
+    <img class="radio" src="assets/shop/radio.png" alt="">
+    <div class="wrap" id="wrap"><canvas id="v"></canvas></div>
+    <canvas id="notes" width="260" height="150"></canvas>
+  </div>
+</div>
+<h2>שני הפריימים, בגודל פי 3</h2>
+<div class="frames"><canvas id="f0"></canvas><canvas id="f1"></canvas></div>
+<p>מימין: בנימין כמו היום. משמאל: עיניים עצומות בהנאה, והגבות קצת מורמות ורגועות.</p>
+
+<script src="js/systems/content.js"></script>
+<script src="js/data.js"></script>
+<script src="js/art.js"></script>
+<script>
+(function () {
+  // פריים 0: בנימין הרגיל, בדיוק מ-art.js
+  const base = document.createElement('canvas'); ART.drawVendor(base);
+  const W = base.width, H = base.height;
+  // פריים 1: עיניים עצומות בהנאה. מכסים את העין בעור ומציירים קשת הפוכה (^) כהה, והגבות עולות פיקסל ונרגעות
+  function blissFrame() {
+    const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d'); g.drawImage(base, 0, 0);
+    const skin = g.getImageData(28, 13, 1, 1).data, sk = 'rgb(' + skin[0] + ',' + skin[1] + ',' + skin[2] + ')';
+    const px = function (x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    [23, 33].forEach(function (cx) {
+      g.fillStyle = sk; g.fillRect(cx - 3, 15, 7, 4);                    // מוחקים את העין והעפעף
+      const D = 'rgb(40,24,16)';
+      px(cx - 2, 17, D); px(cx - 1, 16, D); px(cx, 16, D); px(cx + 1, 16, D); px(cx + 2, 17, D);   // קשת: ^
+      px(cx - 3, 18, 'rgb(180,114,68)'); px(cx + 3, 18, 'rgb(180,114,68)');                        // לחיים קצת מורמות
+    });
+    // גבות: מוחקים את הזועפות ומציירים רגועות, פיקסל אחד גבוה יותר
+    g.fillStyle = sk; g.fillRect(19, 11, 8, 4); g.fillRect(30, 11, 8, 4);
+    const B = 'rgb(48,30,22)';
+    for (let x = 19; x <= 26; x++) { px(x, x < 21 || x > 24 ? 12 : 11, B); px(x, x < 21 || x > 24 ? 13 : 12, B); }
+    for (let x = 30; x <= 37; x++) { px(x, x < 32 || x > 35 ? 12 : 11, B); px(x, x < 32 || x > 35 ? 13 : 12, B); }
+    return c;
+  }
+  const bliss = blissFrame();
+  [['f0', base], ['f1', bliss]].forEach(function (p) { const c = document.getElementById(p[0]); c.width = W; c.height = H; c.getContext('2d').drawImage(p[1], 0, 0); });
+
+  const v = document.getElementById('v'); v.width = W; v.height = H; const vg = v.getContext('2d');
+  const wrap = document.getElementById('wrap');
+  let blinkUntil = 0, nextBlink = performance.now() + 2500;
+
+  // תווים: 3 צורות קטנות (5x7 ו-7x7) בפיקסלים. 1 = פיקסל
+  const SHAPES = [
+    ['..11', '..1.1', '..1', '..1', '111', '111', '.1.'],                   // ♪
+    ['.1111', '.1..1', '.1..1', '.1..1', '11.11', '11.11'],               // ♫
+    ['.1', '.11', '.1.1', '.1', '11', '11'],                              // ♪ קטן
+  ].map(function (rows) { return rows.map(function (r) { return r.padEnd(5, '.'); }); });
+  const nc = document.getElementById('notes'), ng = nc.getContext('2d'); ng.imageSmoothingEnabled = false;
+  const notes = []; let nextNote = 0;
+  function drawNote(n) {
+    const sh = SHAPES[n.s];
+    ng.globalAlpha = n.a;
+    sh.forEach(function (row, y) { for (let x = 0; x < row.length; x++) if (row[x] === '1') { ng.fillStyle = 'rgb(28,18,12)'; ng.fillRect(Math.round(n.x) + x + 1, Math.round(n.y) + y + 1, 1, 1); ng.fillStyle = 'rgb(246,232,200)'; ng.fillRect(Math.round(n.x) + x, Math.round(n.y) + y, 1, 1); } });
+    ng.globalAlpha = 1;
+  }
+  let last = performance.now();
+  function frame(t) {
+    const dt = Math.min(0.05, (t - last) / 1000); last = t;
+    // נדנוד ראש: לאט, לקצב של בערך 100 פעימות בדקה (חצי תנועה לכל פעימה)
+    const beat = t / 1000 * (100 / 60) * Math.PI;
+    wrap.style.transform = 'rotate(' + (Math.sin(beat) * 3).toFixed(2) + 'deg) translateY(' + (Math.abs(Math.cos(beat)) * -3).toFixed(1) + 'px)';
+    if (t > nextBlink) { blinkUntil = t + 900 + Math.random() * 700; nextBlink = t + 3500 + Math.random() * 4500; }
+    vg.clearRect(0, 0, W, H); vg.drawImage(t < blinkUntil ? bliss : base, 0, 0);
+    // תווים: יוצאים מהרדיו (צד שמאל של הסצנה), עולים ומתפתלים כמו עשן, ונעלמים
+    if (t > nextNote) { notes.push({ x: 60 + Math.random() * 14, y: 102, s: Math.floor(Math.random() * 3), age: 0, life: 3 + Math.random() * 1.5, ph: Math.random() * 6, a: 0 }); nextNote = t + 650 + Math.random() * 700; }
+    ng.clearRect(0, 0, nc.width, nc.height);
+    for (let i = notes.length - 1; i >= 0; i--) {
+      const n = notes[i]; n.age += dt;
+      if (n.age > n.life) { notes.splice(i, 1); continue; }
+      n.y -= dt * 14; n.x += Math.sin(n.ph + n.age * 2.2) * dt * 9 + dt * 3;
+      const k = n.age / n.life; n.a = Math.min(1, n.age * 3) * (1 - k) * 0.8;
+      drawNote(n);
+    }
+    requestAnimationFrame(frame);
+  }
+  requestAnimationFrame(frame);
+})();
+</script>
+</body></html>

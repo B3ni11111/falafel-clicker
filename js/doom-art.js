@@ -3,7 +3,7 @@
    הסכין והיד לפי הרפרנס של בני (יד חשופה מימין-למטה, סכין מתקפלת עם להב אפור שמכוון למעלה-שמאלה, אגודל על גב הידית, אצבעות מקיפות).
    הצללה חלקה עם ריצוד קל וצל קצה, כמו נשקי Freedoom. הכדור הקפוא הוא הציור האמיתי של "פלאפל קפוא" (assets/falafel.png צבוע), לא מסובב ולא משונה.
    ה-M16 הוא לא כאן: assets/doom/weapons/m16.png (tools/model2weapon.js).
-   window.DOOM_ART.build({ ball }) מחזיר { KNF0..3, BAL0..2 }: כל אחד {c, x, y}. ball: קנבס של הפלאפל הקפוא האמיתי.
+   window.DOOM_ART.build({ ball }) מחזיר { KNF0..3, GRN0..5, BAL0..2 }: כל אחד {c, x, y}. ball: קנבס של הפלאפל הקפוא האמיתי.
    ============================================================ */
 (function () {
   'use strict';
@@ -71,10 +71,12 @@
   }
 
   /* ---------- סכין מתקפלת (רפרנס של בני): להב אפור מחודד עם שיפוע, כוונת עוגן כסופה, ידית שחורה, אצבעות מלפנים ואגודל על הגב ---------- */
-  function knifeLayer() {
+  function knifeLayer(bare) {
     const L = new Layer(230, 270), cx = 100;
-    forearm(L, cx + 30, 168, cx + 118, 262, 40);                                                   // אמה
-    L.poly([[cx + 6, 106], [cx + 36, 110], [cx + 50, 142], [cx + 44, 176], [cx + 8, 174]], vgrad(SKIN, 106, 176));    // גב היד
+    if (!bare) {
+      forearm(L, cx + 30, 168, cx + 118, 262, 40);                                                 // אמה
+      L.poly([[cx + 6, 106], [cx + 36, 110], [cx + 50, 142], [cx + 44, 176], [cx + 8, 174]], vgrad(SKIN, 106, 176));  // גב היד
+    }
     // להב "drop point": הגב ישר מימין, הקצה החד משמאל עם בטן מעוגלת
     L.poly([[cx - 2, 6], [cx + 6, 22], [cx + 10, 56], [cx + 10, 94], [cx - 10, 94], [cx - 11, 58], [cx - 8, 30]], hgrad(BLADE, cx - 11, cx + 10));
     L.poly([[cx - 2, 6], [cx - 8, 30], [cx - 11, 58], [cx - 10, 94], [cx - 6, 94], [cx - 6, 52], [cx - 3, 24]], [252, 253, 255]);                  // קצה חד: קו בהיר
@@ -84,6 +86,7 @@
     // ידית שחורה עם חריצי אצבעות ומגן קצה כסוף וטבעת
     L.poly([[cx - 9, 108], [cx + 9, 108], [cx + 11, 166], [cx - 11, 166]], hgrad(POLY, cx - 11, cx + 11)); for (let y = 118; y < 160; y += 10) L.rect(cx - 10, y, 5, 3, [8, 8, 12]);
     L.poly([[cx - 11, 166], [cx + 11, 166], [cx + 9, 173], [cx - 9, 173]], vgrad(METAL, 166, 173)); L.disc(cx + 14, 174, 4, [110, 118, 134]); L.disc(cx + 14, 174, 2, [20, 22, 28]);
+    if (bare) return L;
     // אצבעות מלפנים (ארבע, מעוגלות, מקיפות את הידית) עם פרקים בולטים, ואגודל על גב הידית
     for (let i = 0; i < 4; i++) { const w = 44 - (i === 3 ? 6 : 0), y = 112 + i * 11, x = cx - 17 + (i === 3 ? 4 : 0); finger(L, x, y, w, 10); L.disc(x + w - 4, y + 5, 5, vgrad(SKIN, y, y + 10)); }
     L.poly([[cx + 30, 136], [cx + 10, 104], [cx + 5, 94], [cx + 13, 90], [cx + 21, 98], [cx + 40, 128]], vgrad(SKIN, 90, 136)); L.rect(cx + 8, 92, 8, 5, [252, 228, 204]); L.rect(cx + 9, 93, 5, 2, [255, 244, 232]);   // אגודל עם ציפורן
@@ -105,35 +108,112 @@
     return { back: back, front: front, cx: cx };
   }
 
-  const GREEN = [[176, 204, 116], [132, 162, 86], [90, 116, 58], [58, 78, 38], [30, 42, 22]];
-  function grenadeCanvas() {                                                                    // רימון יד ירוק עם חריצים, ידית כסופה וטבעת
-    const L = new Layer(30, 40);
-    for (let y = 0; y < 40; y++) for (let x = 0; x < 30; x++) { const nx = (x + 0.5 - 15) / 11, ny = (y + 0.5 - 24) / 14; if (nx * nx + ny * ny <= 1) L.set(x, y, ramp(GREEN, 0.42 + nx * 0.34 + ny * 0.3 + ((x % 7 === 0 || y % 7 === 0) ? 0.22 : 0), x, y)); }
-    L.rect(11, 6, 8, 7, vgrad(METAL, 6, 13)); L.poly([[19, 7], [23, 9], [25, 30], [21, 31], [21, 12]], hgrad(METAL, 19, 25));
-    L.rect(4, 7, 7, 1, [214, 204, 124]); L.rect(4, 13, 7, 1, [150, 140, 80]); L.rect(4, 7, 1, 7, [214, 204, 124]); L.rect(10, 7, 1, 7, [150, 140, 80]);
-    return rim(L.canvas(), 0.5);
-  }
   function place(c, map, pivot, tx, ty) { const m = map(pivot[0], pivot[1]); return { c: c, x: Math.round(tx - m[0]), y: Math.round(ty - m[1]) }; }
+  /* הידיים הן של דגם מאור (js/maor-model.js), והלהב והידית הם הציור שכאן. בלי הדגם: הידיים המצוירות הישנות */
+  const knifeCanvas = function () { return window.MAOR_MODEL && window.MAOR_MODEL.knifeHand ? window.MAOR_MODEL.knifeHand(rim(knifeLayer(true).canvas(), 0.5)) : rim(knifeLayer().canvas(), 0.5); };
+  function hands(open) { if (!window.MAOR_MODEL || !window.MAOR_MODEL.ballHand) return ballLayers(open); const h = window.MAOR_MODEL.ballHand(open); return { back: { canvas: function () { return h.back; } }, front: { canvas: function () { return h.front; } }, cx: 110 }; }
   function knifeFrame(K, deg, tx, ty, streak) {
     const R = rotated(K, deg), c = rim(R.c, 0.5), p = place(c, R.map, [100, 140], tx, ty);
     if (streak) { const g = c.getContext('2d'), tip = R.map(98, 6); g.fillStyle = 'rgba(255,255,255,0.55)'; for (let i = 0; i < 4; i++) g.fillRect(Math.round(tip[0] + 7 + i * 5), Math.round(tip[1] + 20 + i * 9), 2, 22 - i * 3); }
     return p;
   }
   function ballFrame(open, deg, tx, ty, ball) {                                                    // כף אחורית, הכדור האמיתי (בלי סיבוב), ואצבעות קדמיות מעליו
-    const Ly = ballLayers(open), rb = rotated(Ly.back.canvas(), deg), rf = rotated(Ly.front.canvas(), deg), out = canvasOf(rb.c.width, rb.c.height), g = out.getContext('2d');
+    const Ly = hands(open), rb = rotated(Ly.back.canvas(), deg), rf = rotated(Ly.front.canvas(), deg), out = canvasOf(rb.c.width, rb.c.height), g = out.getContext('2d');
     g.drawImage(rim(rb.c, 0.5), 0, 0);
     if (ball && !open) { const bc = rb.map(Ly.cx, 46); g.drawImage(ball, Math.round(bc[0] - ball.width / 2), Math.round(bc[1] - ball.height / 2)); }
     if (!open) g.drawImage(rim(rf.c, 0.5), 0, 0);
     return place(out, rb.map, [Ly.cx, 80], tx, ty);
   }
 
+  /* ---------- הידיים והסכין ---------- פיקסל־ארט בסגנון המשחק (assets/doom/hands): המבנה, האצבעות וזווית המבט מהתמונה ומהסרטון של בני. אושר על ידו.
+     כל תא 352×180, והמקום על המסך אפוי בתוכו (x מ־16-). knife: ארבע תנוחות של הדקירה הרגילה (מנוחה, הנפה, דקירה, המשך); grenade: הרימון (הבקבוקון הירוק BON1A0) ביד לפי תמונת העכבר של בני, והזריקה לפי הסרטון; run: הריצה; raise: ההנפה בקפיצה; push: היד השנייה מצטרפת והדחיפה, רק לרגע של הסוף; phone-right, phone-left: סצנת הטלפון (js/doom-phone.js) */
+  const HANDS = (function () {
+    const CW0 = 352, CH0 = 180, X0 = -16, COUNT = { knife: 4, grenade: 6, run: 11, raise: 13, push: 21, 'phone-right': 1, 'phone-left': 49 }, img = {}, cache = {}, wait = [];
+    let left = 0;
+    Object.keys(COUNT).forEach(function (n) {
+      const m = new Image(); left++;
+      m.onload = function () { img[n] = m; if (!--left) wait.splice(0).forEach(function (f) { f(); }); };
+      m.src = 'assets/doom/hands/' + n + '.png';
+    });
+    function cell(name, i, tint) {
+      if (!img[name]) return null; i = clamp(i | 0, 0, COUNT[name] - 1);
+      const key = name + i + (tint || ''); if (cache[key]) return cache[key];
+      const c = canvasOf(CW0, CH0), g = c.getContext('2d');
+      g.drawImage(img[name], -(i % 4) * CW0, -Math.floor(i / 4) * CH0);
+      if (tint) { g.globalCompositeOperation = 'source-atop'; g.fillStyle = tint; g.fillRect(0, 0, CW0, CH0); }
+      return (cache[key] = c);
+    }
+    /* o: dx, dy הזזה מהמקום האפוי, tint אור על העור */
+    function draw(g, name, i, o) {
+      o = o || {}; const c = cell(name, i, o.tint); if (!c) return false;
+      g.drawImage(c, Math.round(X0 + (o.dx || 0)), Math.round(o.dy || 0));
+      return true;
+    }
+    /* הפלאפל הקפוא ביד (אושר בסקיצה frozen-hand-sketch.html): אותה יד בדיוק כמו של הרימון. מוחקים מהתמונה רק את הבקבוקון
+       (הגוש הגדול של פיקסלים ירוקים/אפורים), ומציירים את הכדור הקפוא האמיתי מאחורי האצבעות, קטן קצת מהבקבוקון כדי שהאצבעות יעטפו אותו מהצד */
+    function isBottle(r, g, b) {
+      if (g > r + 8 && g > b) return true;
+      const mx = Math.max(r, g, b), mn = Math.min(r, g, b);
+      return mx - mn < 26 && !(r > g + 6 && g > b);
+    }
+    function frozenCell(i, ball) {
+      const key = 'frozen' + i; if (cache[key]) return cache[key];
+      const src = cell('grenade', i), c = canvasOf(CW0, CH0), g = c.getContext('2d'); g.drawImage(src, 0, 0);
+      if (i >= 4) return (cache[key] = c);                                                       // 4 ו-5: כף פתוחה אחרי הזריקה, אין מה להחליף
+      const W = CW0, H = CH0, id = g.getImageData(0, 0, W, H), d = id.data, m = new Uint8Array(W * H), seen = new Uint8Array(W * H);
+      for (let p = 0; p < W * H; p++) { const k = p * 4; if (d[k + 3] > 0 && isBottle(d[k], d[k + 1], d[k + 2])) m[p] = 1; }
+      let best = null;
+      for (let p = 0; p < W * H; p++) if (m[p] && !seen[p]) {
+        const st = [p], comp = []; seen[p] = 1;
+        while (st.length) { const q = st.pop(); comp.push(q); const x = q % W, y = (q / W) | 0; [[1, 0], [-1, 0], [0, 1], [0, -1]].forEach(function (o) { const xx = x + o[0], yy = y + o[1]; if (xx < 0 || yy < 0 || xx >= W || yy >= H) return; const r = yy * W + xx; if (m[r] && !seen[r]) { seen[r] = 1; st.push(r); } }); }
+        if (!best || comp.length > best.length) best = comp;
+      }
+      if (!best) return (cache[key] = c);
+      let x0 = W, y0 = H, x1 = -1, y1 = -1;
+      best.forEach(function (q) { d[q * 4 + 3] = 0; const x = q % W, y = (q / W) | 0; x0 = Math.min(x0, x); x1 = Math.max(x1, x); y0 = Math.min(y0, y); y1 = Math.max(y1, y); });
+      g.putImageData(id, 0, 0);
+      const size = Math.max(x1 - x0, y1 - y0) * 0.74, cx = (x0 + x1) / 2 + 3, cy = (y0 + y1) / 2 + 3;
+      g.globalCompositeOperation = 'destination-over'; g.imageSmoothingEnabled = false;
+      g.drawImage(ball, Math.round(cx - size / 2), Math.round(cy - size / 2), Math.round(size), Math.round(size));
+      g.globalCompositeOperation = 'source-over';
+      // חורים: איפה שהיה הבקבוקון, והכדור הקטן לא מכסה, נשארו רווחים שקופים בין הכדור לכף ולאצבעות. ממלאים אותם בעור של כף היד בצל
+      // (זה החלק של היד שהבקבוקון הסתיר). רק פיקסל שיש משני צדדיו (אופקית או אנכית, עד 12 פיקסלים) יד או כדור, כדי לא להוסיף עור באוויר
+      const fd = g.getImageData(0, 0, W, H), f = fd.data, R = 12, op = function (x, y) { return x >= 0 && y >= 0 && x < W && y < H && f[(y * W + x) * 4 + 3] > 0; };
+      let sr = 0, sg = 0, sb = 0, sn = 0;                                                         // הצבע: ממוצע העור שסביב הבקבוקון, כהה יותר
+      for (let y = Math.max(0, y0 - 8); y < Math.min(H, y1 + 8); y++) for (let x = Math.max(0, x0 - 8); x < Math.min(W, x1 + 8); x++) { const k = (y * W + x) * 4; if (d[k + 3] && d[k] > d[k + 1] + 10 && d[k + 1] > d[k + 2]) { sr += d[k]; sg += d[k + 1]; sb += d[k + 2]; sn++; } }
+      const skin = sn ? [sr / sn * 0.72, sg / sn * 0.68, sb / sn * 0.66] : [150, 88, 56];
+      const between = function (x, y, dx, dy) { let a = false, b = false; for (let i = 1; i <= R && !(a && b); i++) { if (!a && op(x - dx * i, y - dy * i)) a = true; if (!b && op(x + dx * i, y + dy * i)) b = true; } return a && b; };
+      const fill = [];
+      best.forEach(function (q) { const x = q % W, y = (q / W) | 0; if (f[q * 4 + 3] === 0 && (between(x, y, 1, 0) || between(x, y, 0, 1))) fill.push(q); });
+      fill.forEach(function (q) { const x = q % W, y = (q / W) | 0, j = ((x + y) & 1) ? 1 : 0.94, k = q * 4; f[k] = skin[0] * j; f[k + 1] = skin[1] * j; f[k + 2] = skin[2] * j; f[k + 3] = 255; });
+      // שאריות קטנות של הפקק שנשארו באוויר ליד הכדור: כל גוש קטן (פחות מ-40 פיקסלים) שלא מחובר ליד נמחק
+      const vis = new Uint8Array(W * H);
+      for (let p = 0; p < W * H; p++) if (f[p * 4 + 3] && !vis[p]) {
+        const st = [p], comp = []; vis[p] = 1;
+        while (st.length) { const q = st.pop(); comp.push(q); const x = q % W, y = (q / W) | 0; for (let oy = -1; oy <= 1; oy++) for (let ox = -1; ox <= 1; ox++) { const xx = x + ox, yy = y + oy; if (xx < 0 || yy < 0 || xx >= W || yy >= H) continue; const r = yy * W + xx; if (f[r * 4 + 3] && !vis[r]) { vis[r] = 1; st.push(r); } } }
+        if (comp.length < 40) comp.forEach(function (q) { f[q * 4 + 3] = 0; });
+      }
+      g.putImageData(fd, 0, 0);
+      return (cache[key] = c);
+    }
+    function weapon(ball) {                                                                      // הסכין (ארבע תנוחות), הרימון (אחיזה, הנפה, שחרור וכף פתוחה), ואותה יד עם הפלאפל הקפוא
+      if (left) return {};
+      const out = {}; for (let i = 0; i < 4; i++) out['KNF' + i] = { c: cell('knife', i), x: X0, y: 0 };
+      for (let i = 0; i < 6; i++) out['GRN' + i] = { c: cell('grenade', i), x: X0, y: 0 };
+      if (ball) for (let i = 0; i < 6; i++) out['FBL' + i] = { c: frozenCell(i, ball), x: X0, y: 0 };
+      return out;
+    }
+    return { count: COUNT, draw: draw, weapon: weapon, ready: function (f) { if (left) wait.push(f); else f(); } };
+  })();
+
   function build(opts) {
     opts = opts || {};
-    const out = {}, K = knifeLayer().canvas(), ball = opts.ball || null;
+    const out = {}, K = knifeCanvas(), ball = opts.ball || null;
     out.KNF0 = knifeFrame(K, -24, 224, 146, false); out.KNF1 = knifeFrame(K, -6, 258, 172, false); out.KNF2 = knifeFrame(K, -34, 186, 98, true); out.KNF3 = knifeFrame(K, -28, 206, 122, false);
-    if (opts.grenade) { const gc = grenadeCanvas(); out.GRN0 = ballFrame(false, -8, 214, 128, gc); out.GRN1 = ballFrame(false, 10, 254, 100, gc); out.GRN2 = ballFrame(true, -16, 180, 96, gc); }
     out.BAL0 = ballFrame(false, -8, 214, 128, ball); out.BAL1 = ballFrame(false, 10, 254, 100, ball); out.BAL2 = ballFrame(true, -16, 180, 96, ball);
+    [0, 0, 1, 1, 2, 2].forEach(function (b, i) { out['FBL' + i] = out['BAL' + b]; });          // עד שהיד של הרימון נטענת: הפריימים הישנים
+    Object.assign(out, HANDS.weapon(ball));                                                          // הצילומים מחליפים את הסכין המצוירת (כשהם נטענו)
     return out;
   }
-  window.DOOM_ART = { build: build, grenade: grenadeCanvas };
+  window.DOOM_ART = { hands: HANDS, build: build, blade: function () { return rim(knifeLayer(true).canvas(), 0.5); }, knife: knifeCanvas };
 })();

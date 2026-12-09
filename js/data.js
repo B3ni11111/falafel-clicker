@@ -4,12 +4,13 @@
    ============================================================ */
 window.GAME = (function () {
   const TITLE = 'פלאפל קליקר';          // שם זמני למשחק
-  const DEFAULT_NAME = 'בנימין ובניו';   // שם ברירת מחדל: "הבסטה של בנימין ובניו"
+  const DEFAULT_NAME = 'בנימין ובניו';   // שם ברירת מחדל: "הפלאפל של בנימין ובניו"
 
   /* ---------- בניינים ----------
      בניינים = ציוד ייצור (ומה שנלווה לייצור). חפצים כמו צ'יפס וקולה הם שדרוגים, לא בניינים.
      id     – שם קובץ האיקון בחנות: assets/buildings/<id>.png (48×48)
               וגרסאות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
+     costumes – תחפושות לעמודה האמצעית: assets/buildings/<id>_skins/<שם>.png. שורה כזו צפופה, בשתי שכבות, והתחפושות מתחלקות באקראי
      base   – מחיר בסיס (המחיר עולה ב-15% עם כל קנייה)
      cps    – כדורים בשנייה ליחידה אחת
      emoji  – איקון זמני עד שיש תמונה                          */
@@ -21,6 +22,14 @@ window.GAME = (function () {
       desc: `תופסים כדור אחד בכל פעם. לא נוגעים בידיים, כי יש תקנות.`,
       quote: `"אל תיגע בידיים! תשתמש במלקחיים."` },
     { id: 'kid',      emoji: '👦', name: 'מאור',                  base: 1100, cps: 8,
+      costumes: ['fat', 'democrat', 'goth', 'football', 'exam', 'arak', 'gasstation', 'graduate', 'soldier', 'beach', 'snow', 'wizard', 'alien', 'wheelchair', 'builder', 'indian', 'mexican', 'mutation',
+        'toothpaste', 'farmer', 'astronaut', 'gold', 'judo', 'pharaoh', 'greek', 'purim', 'cowboy', 'cheer', 'tefillin', 'clown', 'police', 'firefighter', 'zeus', 'chef', 'dragon', 'knight', 'half', 'elf', 'acid', 'falafel', 'superman'],
+      costumeNames: {                                      // השם שמופיע בריחוף, כמו שכתוב בגיליונות. original = בלי תחפושת
+        original: 'מאור (המקור)', fat: 'מאור שמן', democrat: 'מאור דמוקרטי', goth: 'מאור ילד סנטר', football: 'מאור פוטבול', exam: 'מאור בחינה', arak: 'מאור בחליפה של ערק', gasstation: 'מאור תחנת דלק',
+        graduate: 'מאור מסיים בית ספר', soldier: 'מאור על מדים', beach: 'מאור בים', snow: 'מאור שלג', wizard: 'מאור מכשף', alien: 'מאור חייזר', wheelchair: 'מאור נכה', builder: 'מאור הבנאי',
+        indian: 'מאור אול אינדיאני', mexican: 'מאור אול מקסיקני', mutation: 'מאור מוטציה', toothpaste: 'מאור משחת שיניים', farmer: 'מאור חקלאי', astronaut: 'מאור אסטרונאוט', gold: 'מאור זהב', judo: 'מאור גודו',
+        pharaoh: 'מאור פרעה', greek: 'מאור יוני', purim: 'מאור פורי', cowboy: 'מאור קאוובויי', cheer: 'מאור מעודדת', tefillin: 'מאור תפילין', clown: 'מאור ליצן', police: 'מאור שוטר', firefighter: 'מאור כבאי',
+        zeus: 'מאור זאוס', chef: 'מאור שף', dragon: 'מאור דרקון', knight: 'מאור אביר', half: 'חצי מאור', elf: 'מאור שדון', acid: 'מאור בחומצה', falafel: 'מאור פלאפל', superman: 'מאור סופרמן' },
       desc: `הבן של בעל הבית. חייל משוחרר עם פתיל קצר.`,
       quote: `"אבא, אמרת שזה רק לשבוע." (מאור)` },
     { id: 'chipser',  emoji: '🍟', name: `צ'יפסר`,               base: 12000, cps: 47,
@@ -337,15 +346,16 @@ window.GAME = (function () {
   CPS_EXP.forEach(function (e, i) { ACHIEVEMENTS.push({ id: 'cps_' + e, kind: 'cps', value: Number('1e' + e), name: CPS_NAMES[i], emoji: CPS_EMOJI[i] }); });
 
   /* ---------- הישגי בניינים ----------
-     לכל בניין יש הישג בכל פעם שמגיעים לכמות מסוימת ממנו: 1 (הקנייה הראשונה, כלומר פתיחת הבניין), 10, 25, 50, 100, 150, 200, 300, 400.
+     לכל בניין יש הישג בכל פעם שמגיעים לכמות מסוימת ממנו: 1 (הקנייה הראשונה, כלומר פתיחת הבניין), 50, 100, 250, 500, 1000. ל"אתה" (יחידה אחת בלבד) רק הראשון.
      בלשונית ההישגים הם מוצגים עם התמונה של הבניין עצמו. בלי כמות מסוימת הם נשארים צללית.
-     השמות כרגע זמניים (שם הבניין, וכמות). כדי לתת שם והבדיחה משלך: ACH_BUILDING_NAMES[id של הבניין] = רשימה של 9 שמות, בסדר של BUILDING_COUNTS. */
-  const BUILDING_COUNTS = [1, 10, 25, 50, 100, 150, 200, 250, 300, 350, 400, 450, 500, 550, 600];       // כמו סולם השדרוגים: הישג על כל דרגה
+     השמות כרגע זמניים (שם הבניין, וכמות). כדי לתת שם והבדיחה משלך: ACH_BUILDING_NAMES[id של הבניין] = רשימה של 6 שמות, בסדר של BUILDING_COUNTS. */
+  const BUILDING_COUNTS = [1, 50, 100, 250, 500, 1000];
   const ACH_BUILDING_NAMES = {
     // למשל: tongs: ['מלקחיים ראשונים', ...],
   };
   BUILDINGS.forEach(function (b) {
     BUILDING_COUNTS.forEach(function (n, i) {
+      if (b.id === FINAL_BUILDING && n > 1) return;
       ACHIEVEMENTS.push({
         id: 'bld_' + b.id + '_' + n, kind: 'bld', building: b.id, count: n,
         name: (ACH_BUILDING_NAMES[b.id] && ACH_BUILDING_NAMES[b.id][i]) || (n === 1 ? b.name : b.name + ' ×' + n),
@@ -537,18 +547,30 @@ window.GAME = (function () {
 
   /* ---------- הפיצוציה ממול ----------
      קניות חד פעמיות שנשארות לכל המשחק. האימוג'י זמני עד שתאושר גרפיקה.
-     שוטגאן: מגן מפני הפרוטקשן (אחרת הפרוטקשן לוקח 50%). רדיו: מושך לקוחות (+5% ייצור) ומנגן שירים. */
+     שוטגאן: מגן מפני הפרוטקשן (אחרת הפרוטקשן לוקח 50%). רדיו: מושך לקוחות (+5% ייצור) ומנגן שירים.
+     מפתח משוכפל: ייצור כשהמשחק סגור, גם לפני הלידה הראשונה (night: כמה מהייצור, ולכמה שניות). */
   const SHOP = [      // הסדר והמחירים: הרדיו הראשון (הכי זול והכי נחמד), אחריו כפפות, ובסוף השוטגאן (הכי קיצוני)
     { id: 'tipjar', emoji: '🫙', name: 'צנצנת טיפים', cost: 5e6, desc: 'צנצנת על הדלפק. מדי פעם לקוח משאיר טיפ. על הפתק שבצנצנת כתוב משהו אחר בכל רענון.' },
     { id: 'radio',   emoji: '📻', name: 'רדיו',   cost: 1e7, desc: 'מנגן שירים ומושך לקוחות: +5% לייצור, כל הזמן.' },
     { id: 'gloves',  emoji: '🧤', name: 'כפפות לטקס סטריליות', cost: 2e7, desc: 'כפפות שנשארות סטריליות. כשמשרד הבריאות מגיע, האירוע עדיין קורה, אבל אפשר להראות למפקח את הכפפות ולוותר על הביקורת בלי קנס. אבל גם בלי פרס.' },
+    { id: 'key',     emoji: '🔑', name: 'לשכפל מפתח', cost: 3e7, night: { rate: 0.05, cap: 12 * 3600 }, desc: 'לתת למאור להכין כל הלילה. התפוקה ממשיכה גם כשהמשחק כבוי: 5% במשך 12 שעות.' },
     { id: 'shotgun', emoji: '🔫', name: 'שוטגאן', cost: 5e7, desc: 'ההגנה היחידה מפני הפרוטקשן. כשהם באים, הם הולכים בידיים ריקות.' },
   ];
   /* הפתק שמבצבץ מצנצנת הטיפים: נבחר פעם אחת בכל רענון (לא מתחלף תוך כדי משחק). השורות ב-js/content/clicker/stand.js (tipjar.note). */
   const TIPJAR_NOTES = txs('tipjar.note');
   /* שירי הרדיו: רשימת נתיבים לקבצי שמע, למשל { name: 'שם השיר', src: 'assets/songs/shir1.mp3' }. מוסיפים כאן והרדיו מנגן אותם. */
   const RADIO_SONGS = [
-    // { name: 'שיר ראשון', src: 'assets/songs/song1.mp3' },
+    { name: 'Falafel',             src: 'assets/songs/falafel.mp3' },
+    { name: 'פלאפל של בנימין',     src: 'assets/songs/falafel-shel-binyamin.mp3' },
+    { name: 'טחינה באה בריצה',     src: 'assets/songs/tahina-baa-beritza.mp3' },
+    { name: 'ריח חזק',             src: 'assets/songs/reach-hazak.mp3' },
+    { name: 'שיר הקיוסק',          src: 'assets/songs/radio-5.m4a' },
+  ];
+  /* תחנות זמניות, רק עד שיש שירים ב-RADIO_SONGS: לופ קצר שנבנה בקוד (game.js, tempLoop). notes בחצאי טונים מעל base */
+  const RADIO_TEMP = [
+    { name: '(זמני) תחנה 1', bpm: 112, base: 262, wave: 'square', notes: [0, 4, 7, 4, 9, 7, 4, 2] },
+    { name: '(זמני) תחנה 2', bpm: 96,  base: 220, wave: 'saw',    notes: [0, 1, 4, 5, 7, 5, 4, 1] },
+    { name: '(זמני) תחנה 3', bpm: 74,  base: 196, wave: 'sine',   notes: [0, 7, 3, 10, 12, 10, 7, 3] },
   ];
 
   /* ---------- בורסת הפלאפל (בנק) ----------
@@ -581,5 +603,5 @@ window.GAME = (function () {
     { id: 'edifice', emoji: '🏗️', name: 'בנייה ספונטנית', min: 20, pct: 0.75, desc: 'נותן יחידה אחת בחינם מבניין אקראי שיש לך.',                                   bf: 'מוחק יחידה אחת מבניין אקראי שיש לך.' },
   ];
 
-  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, STOCKS: STOCKS, SPELLS: SPELLS };
+  return { MAX_OWNED: MAX_OWNED, FINAL_BUILDING: FINAL_BUILDING, ENDING: ENDING, TIPJAR_NOTES: TIPJAR_NOTES, PRESTIGE_BASE: PRESTIGE_BASE, REBIRTH_MIN: REBIRTH_MIN, REBIRTH_WORTH: REBIRTH_WORTH, HEAVEN_PCT: HEAVEN_PCT, prestigeLevel: prestigeLevel, HEAVEN: HEAVEN, heavenFx: heavenFx, SKINS: SKINS, MAOR: MAOR, achMet: achMet, MILK_PER_ACH: MILK_PER_ACH, GOLD_LEVEL_COST: GOLD_LEVEL_COST, MATERIAL_NAMES: MATERIAL_NAMES, GROWTH: GROWTH, TITLE: TITLE, DEFAULT_NAME: DEFAULT_NAME, BUILDINGS: BUILDINGS, UPGRADES: UPGRADES, ACHIEVEMENTS: ACHIEVEMENTS, FOODS: FOODS, SHOP: SHOP, RADIO_SONGS: RADIO_SONGS, RADIO_TEMP: RADIO_TEMP, STOCKS: STOCKS, SPELLS: SPELLS };
 })();

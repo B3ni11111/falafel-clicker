@@ -4,7 +4,9 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>דום: המסעדה</title>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@500;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&display=swap">
+  <script>document.write('<link rel="stylesheet" href="css/paper.css?v=' + Date.now() + '">');</script>
   <style>
     html, body { margin: 0; height: 100%; background: #000; color: #ddd; font-family: 'Rubik', Arial, sans-serif; overflow: hidden; }
     #wrap { position: absolute; inset: 0; display: grid; place-items: center; }
@@ -14,6 +16,8 @@
     #msg { position: absolute; left: 22%; right: 22%; top: 3%; text-align: center; font-weight: 900; font-size: 3.4vmin; color: #fff; direction: rtl;
            text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000, 2px -2px 0 #000, -2px -2px 0 #000; pointer-events: none; opacity: 0; transition: opacity .25s; }
     #msg.on { opacity: 1; }
+    body.boss-bar #msg { top: 10%; }
+    body.boss-cine #msg { top: auto !important; bottom: 3%; font-size: 2.9vmin; }
     /* כרזת הגל: מופיעה כשמתחיל גל חדש או כשגל נוקה */
     #wave { position: absolute; left: 0; right: 0; top: 24%; text-align: center; font-weight: 900; font-size: 11vmin; color: #e03020; direction: rtl; line-height: 1.05; opacity: 0; transform: scale(1.35); transition: opacity .45s, transform .45s; pointer-events: none;
             text-shadow: 0 0 6px #000, 4px 4px 0 #3a0804, -3px 3px 0 #000, 3px -3px 0 #000, -3px -3px 0 #000; }
@@ -22,6 +26,72 @@
     /* רמז אינטראקציה (E) כשעומדים ליד מגירה או הרכב של מאור */
     #hint { position: absolute; left: 0; right: 0; bottom: 23%; text-align: center; font-weight: 900; font-size: 3vmin; color: #ffe040; direction: rtl; opacity: 0; transition: opacity .15s; pointer-events: none; text-shadow: 0 0 4px #000, 2px 2px 0 #000, -2px 2px 0 #000; }
     #hint.on { opacity: 1; }
+    /* קרב הבוס: סליידרים של ווליום לצד המסך (js/doom-mix.js) */
+    #mix { position: fixed; left: 0; top: 50%; transform: translateY(-50%); z-index: 95; display: flex; align-items: center; direction: ltr; font: 600 13px 'Rubik', Arial, sans-serif; color: #f2e6c0; }
+    #mix .box { position: relative; width: 262px; max-height: 96vh; overflow: auto; box-sizing: border-box; padding: 10px 10px; direction: rtl; text-align: right; background: rgba(22, 18, 14, .95); border: 2px solid #6a5e4a; border-left: 0; }
+    #mix.shut .box { display: none; }
+    body.mixing #wrap { left: 268px; }
+    body.mixing #stage { width: min(calc(100vw - 268px), 133.33vh); }
+    #mix h4 { margin: 0 0 4px; font-size: 15px; font-weight: 900; color: #e8c040; }
+    #mix label { display: flex; align-items: center; gap: 6px; margin: 3px 0; font-size: 12px; font-weight: 500; }
+    #mix label span:empty { display: none; }
+    #mix label span { width: 44px; flex: none; }
+    #mix label b { width: 40px; flex: none; color: #ffe040; direction: ltr; text-align: left; font-size: 12px; }
+    #mix input { flex: 1; min-width: 0; margin: 0; accent-color: #e03020; cursor: pointer; }
+    #mix .global, #mix .stage { margin-top: 8px; padding: 5px 7px 4px; border: 1px solid #4a4236; border-radius: 4px; }
+    #mix .global { border-color: transparent; background: rgba(110, 90, 60, .22); }
+    #mix .stage.now { border-color: #ffe040; background: rgba(255, 224, 64, .12); }
+    #mix .head { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+    #mix .name { font-weight: 800; font-size: 12.5px; line-height: 1.3; }
+    #mix .stage.now .name { color: #ffe040; }
+    #mix .play { flex: none; width: 28px; height: 22px; padding: 0; font-size: 11px; color: #f2e6c0; background: #4a4236; border: 1px solid #8e8068; border-radius: 3px; cursor: pointer; }
+    #mix .play:hover, #mix .act:hover { background: #6a5a42; }
+    #mix .act.run { background: #8a2418; border-color: #d05040; font-size: 13.5px; }
+    #mix .act.run:hover { background: #b03020; }
+    #mix .act { display: block; width: 100%; margin-top: 8px; padding: 6px; font: 700 12px 'Rubik', Arial, sans-serif; color: #f2e6c0; background: #4a4236; border: 1px solid #8e8068; cursor: pointer; }
+    #mix .tab { writing-mode: vertical-rl; padding: 12px 5px; font: 800 13px 'Rubik', Arial, sans-serif; color: #f2e6c0; background: rgba(60, 50, 40, .92); border: 2px solid #6a5e4a; border-left: 0; border-radius: 0 8px 8px 0; cursor: pointer; }
+    #mix .tab:hover { color: #ffe040; }
+    /* קרב הבוס: המטרה הנוכחית, בצד המסך למעלה */
+    #objective { position: absolute; right: 2%; top: 21%; max-width: 30%; padding: 1.1vmin 1.8vmin; direction: rtl; text-align: right; background: rgba(10, 14, 10, .82); border-right: .8vmin solid #ffd23a; pointer-events: none; opacity: 0; transform: translateX(8vmin); transition: opacity .35s, transform .35s; }
+    #objective.on { opacity: 1; transform: none; animation: objflash 1.1s ease-out; }
+    #objective.hide { opacity: 0; }
+    #objective b { display: block; font-size: 2.1vmin; font-weight: 700; color: #ffd23a; }
+    #objective span { display: block; font-size: 2.9vmin; font-weight: 900; line-height: 1.25; color: #fff; text-shadow: .2vmin .2vmin 0 #000; }
+    @keyframes objflash { 0%, 40% { box-shadow: 0 0 3vmin #ffd23a; } 100% { box-shadow: 0 0 0 transparent; } }
+    /* אחרי דילוג בקרדיטים: הלוגו (בקנבס) למעלה, והתפריט עולה מתחתיו */
+    body.boss-end #overlay { background: transparent; align-items: end; }
+    body.boss-end #panel { width: 62%; max-height: 53%; margin-bottom: 2%; padding: 1.6vmin 3vmin; animation: endup .6s .45s cubic-bezier(.2, .75, .3, 1) both; }
+    body.boss-end #ovTitle, body.boss-end #ovText { display: none !important; }
+    body.boss-end #ovBody { display: grid; grid-template-columns: 1fr 1fr; gap: 0 1.6vmin; }
+    body.boss-end #ovBody > :not(.mbtn) { grid-column: 1 / -1; }
+    body.boss-end #ovBody .mbtn { margin: .7vmin 0; padding: 1vmin; font-size: 2.6vmin; }
+    @keyframes endup { from { transform: translateY(70%); opacity: 0; } to { transform: none; opacity: 1; } }
+    .paper-view { -webkit-backdrop-filter: blur(1.2vmin); backdrop-filter: blur(1.2vmin); }       /* כשקוראים מסמך בתוך המשחק, המשחק שמאחור מטושטש */
+    /* קרב הבוס: מסמך המחקר (12 שניות). הדף המלא מטושטש ובא מימין אל המרכז. מעליו קטע מוגדל, כמו גזור מהדף: השורה המסומנת חדה, וחצאי השורות שמעליה ומתחתיה מטושטשים. הקטע השני, בזווית קטנה, נוחת על הראשון */
+    .docfly { position: fixed; inset: 0; z-index: 90; overflow: hidden; direction: ltr; background: radial-gradient(circle, rgba(0, 10, 4, .42), rgba(0, 0, 0, .8)); -webkit-backdrop-filter: blur(1.2vmin); backdrop-filter: blur(1.2vmin); animation: docfade .4s ease-out; }       /* המשחק שמאחור מטושטש יותר מהדף המטושטש: כל תשומת הלב לקטעים */
+    .docfly-page { position: absolute; top: 3vh; left: 50%; width: 560px; margin-left: -280px; transform-origin: top center; filter: blur(2.6px) brightness(.8); animation: docpage 12s cubic-bezier(.25, .5, .5, 1) both; }
+    .docfly-front { position: absolute; inset: 0; display: grid; grid-template-columns: min(90vw, 112vmin); place-content: center; animation: docpush 12s linear both; }
+    .docfly-line { grid-area: 1 / 1; display: flex; flex-direction: column; box-sizing: border-box; direction: rtl; text-align: right; color: #15130e; background: #f7f3e6; box-shadow: 0 2vmin 7vmin #000; }
+    .docfly-line p { margin: 0; padding: 0 4vmin; font-size: 5.6vmin; line-height: 1.5; }
+    .docfly-line > p { flex: 1; display: flex; align-items: center; padding-top: 1.4vmin; padding-bottom: 1.4vmin; }
+    .docfly-ctx { position: relative; height: 5vmin; overflow: hidden; filter: blur(.42vmin); opacity: .6; }
+    .docfly-ctx p { position: absolute; left: 0; right: 0; display: flex; white-space: nowrap; overflow: hidden; line-height: 1.5; }
+    .docfly-ctx.above p { justify-content: flex-end; }
+    .docfly-ctx.above p { bottom: .4vmin; }
+    .docfly-ctx.below p { top: .4vmin; }
+    .docfly-line .pb-run { font-weight: 700; }
+    .docfly-line .pb-mark { margin: 0 -1vmin; padding: 0 1vmin; white-space: nowrap; font-weight: 700; background: linear-gradient(transparent 8%, #ffe83a 8% 92%, transparent 92%) right center / 0% 100% no-repeat; }       /* כל span הוא שורה אחת על המסך (openShow ב-js/doom-boss.js) */
+    .docfly-line.one { animation: docin 1.1s .35s cubic-bezier(.2, .75, .3, 1) both, docunder .6s 5.6s ease-in forwards; }
+    .docfly-line.one .pb-mark { animation: docmark 2.8s 1.35s linear both; }
+    .docfly-line.two { z-index: 1; box-shadow: 0 -1vmin 5vmin rgba(0, 0, 0, .75), 0 2vmin 7vmin #000; animation: docin2 .95s 5.35s cubic-bezier(.2, .75, .3, 1) both; }
+    .docfly-line.two .pb-mark { animation: docmark 2s 6.5s linear both; }
+    @keyframes docfade { from { opacity: 0; } to { opacity: 1; } }
+    @keyframes docpage { from { transform: translateX(44vw) scale(var(--k, 1)); } to { transform: translateX(0) scale(var(--k, 1)); } }
+    @keyframes docpush { 0%, 45% { transform: scale(1); } 100% { transform: scale(1.07); } }
+    @keyframes docin { from { transform: translate(-104vw, -2vmin); } to { transform: translate(0, -2vmin); } }
+    @keyframes docunder { from { filter: none; } to { filter: brightness(.55) blur(.3vmin); } }
+    @keyframes docin2 { from { transform: translate(-104vw, 3vmin) rotate(-10deg) scale(1.16); } to { transform: translate(0, 3vmin) rotate(-3deg) scale(1.04); } }
+    @keyframes docmark { from { background-size: 0% 100%; } to { background-size: 100% 100%; } }
     /* מבט מקרוב על הלפטופ (E): צילום המסך ברזולוציה מלאה, במסגרת של לפטופ */
     #lapview { position: absolute; left: 20%; right: 20%; top: 11%; pointer-events: none; }
     #lapview[hidden] { display: none; }
@@ -41,6 +111,17 @@
     .mbtn.primary:hover, .mbtn.primary:focus { background: linear-gradient(#d03a24, #8a1c10); }
     .mbtn.danger { color: #e8a090; }
     .mbtn.small { width: auto; margin: 0; padding: .8vmin 2.4vmin; font-size: 2.6vmin; min-width: 14vmin; }
+    /* מסך הפתיחה: שני ריבועים, אינסופי או סיפור */
+    .tiles { display: grid; grid-template-columns: 1fr 1fr; gap: 2.4vmin; margin: 0 0 1.8vmin; }
+    .tile { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: .7vmin; min-width: 0; min-height: 30vmin; padding: 1.5vmin; font-family: 'Rubik', Arial, sans-serif; color: #f2e6c0; background: linear-gradient(#5e5446, #3a3329); border: .35vmin solid #14100c; border-top-color: #8e8068; border-left-color: #8e8068; cursor: pointer; text-shadow: .2vmin .2vmin 0 #000; }
+    .tile canvas { width: 100%; aspect-ratio: 7 / 5; image-rendering: pixelated; border: .35vmin solid #090705; box-sizing: border-box; }
+    .tile b { font-size: 3.5vmin; font-weight: 900; }
+    .tile small { font-size: 2.1vmin; line-height: 1.3; color: #d9c99a; }
+    .tile:hover, .tile:focus { color: #ffe040; background: linear-gradient(#6e6250, #453d30); outline: none; box-shadow: 0 0 0 .5vmin #e03020; }
+    /* רשימת השלבים של מצב הסיפור: ארבעה כרטיסים עם תמונה מכל שלב */
+    .tiles.levels .tile { min-height: 0; padding: 1.2vmin; }
+    .tiles.levels img { width: 100%; aspect-ratio: 16 / 10; object-fit: cover; image-rendering: pixelated; border: .35vmin solid #090705; box-sizing: border-box; background: #120c08; }
+    .tiles.levels b { font-size: 3vmin; }
     #ovBody h3 { margin: 2vmin 0 .8vmin; font-size: 3vmin; color: #e8c040; }
     .hgoal { margin: 0 0 1vmin; font-size: 2.5vmin; line-height: 1.5; color: #f2e6c0; }
     .htable { text-align: right; font-size: 2.3vmin; line-height: 1.4; }
@@ -69,6 +150,6 @@
     </div>
   </div>
   <!-- משחק דום עצמאי, בלי ספריות. הציורים בקוד הם זמניים: בני יחליף נשקים, זומבים ודמויות (ראו assets/doom/README.md) -->
-  <script>['systems/content', 'content/doom/maor', 'content/doom/benjamin', 'content/doom/messages', 'content/doom/radio', 'content/doom/story', 'content/doom/endless', 'data', 'art', 'doom-art', 'systems/dialogue', 'doom'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });</script>
+  <script>['systems/content', 'content/doom/maor', 'content/doom/benjamin', 'content/doom/messages', 'content/doom/radio', 'content/doom/story', 'content/doom/endless', 'content/doom/boss', 'content/doom/city', 'content/clicker/documents', 'data', 'art', 'doom-art', 'doom-grip', 'doom-zombies', 'maor-model', 'systems/dialogue', 'lyricshow', 'paper', 'doom-light', 'doom-mix', 'doom-chamber', 'doom-phone', 'doom-maor', 'doom-boss', 'doom-lift', 'doom-city', 'doom-lab', 'doom'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });</script>
 </body>
 </html>

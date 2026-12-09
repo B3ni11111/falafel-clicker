@@ -13,9 +13,10 @@
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik:wght@400;500;700;900&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Rubik+Dirt&display=swap">
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Secular+One&display=swap">
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Gveret+Levin&display=swap">
 
   <!-- העיצוב והקוד נטענים עם חותמת זמן, כדי שרענון תמיד יציג את הגרסה העדכנית ולא גרסה ישנה מהמטמון של הדפדפן -->
-  <script>document.write('<link rel="stylesheet" href="css/style.css?v=' + Date.now() + '">');</script>
+  <script>document.write('<link rel="stylesheet" href="css/style.css?v=' + Date.now() + '"><link rel="stylesheet" href="css/paper.css?v=' + Date.now() + '">');</script>
 </head>
 <body class="loading">
   <div id="app">
@@ -72,7 +73,7 @@
         <span class="wall-spot" id="shotgunSpot" title="שוטגאן: ההגנה מפני הפרוטקשן" hidden><img src="assets/shop/shotgun.png" alt="" draggable="false" onerror="this.parentNode.textContent = '🔫'"></span>
 
         <button class="sign" id="sign" title="לחץ כדי לשנות שם">
-          <span class="sign-pre">הבסטה של</span>
+          <span class="sign-pre">הפלאפל של</span>
           <span class="sign-name" id="standName"></span>
         </button>
 
@@ -101,7 +102,7 @@
             <div class="nametag"><span class="tag-body">בנימין</span><i class="tag-flap"></i></div>
           </div>
           <!-- רדיו מהפיצוציה: יושב משמאל לבנימין, והשחקן יכול ללחוץ עליו (אימוג'י זמני, עד שתאושר גרפיקה) -->
-          <button type="button" class="radio-spot" id="radioSpot" title="רדיו: לחץ להפעלה או הפסקה" hidden><img src="assets/shop/radio.png" alt="" draggable="false" onerror="this.parentNode.textContent = '📻'"></button>
+          <button type="button" class="radio-spot" id="radioSpot" title="רדיו: לחץ לפתוח את הנגן" hidden><img src="assets/shop/radio.png" alt="" draggable="false" onerror="this.parentNode.textContent = '📻'"></button>
           <!-- כאן, במקום צנצנת הטחינה שהוסרה, יבוא הקונטיינר התעשייתי (מחכים לסקיצה של בני). הצנצנת של הטיפים יושבת עכשיו במקום שלה -->
           <!-- צנצנת הטיפים (פיצוציה): שטרות ומטבעות, ומקל עם פתק שהטקסט שלו נבחר פעם בכל רענון (G.TIPJAR_NOTES). מופיעה רק אחרי הקנייה -->
           <div class="tip-jar" id="tipJar" hidden aria-label="צנצנת טיפים">
@@ -119,6 +120,13 @@
           <div class="counter-front">
             <span class="menu-note">אין עמבה</span>
           </div>
+        </div>
+
+        <!-- נגן הרדיו: נפתח בלחיצה על הרדיו. תחנות, השתקה וווליום (game.js). הרדיו מנגן מעצמו כל הזמן, חוץ מכשהוא מושתק -->
+        <div class="radio-player" id="radioPlayer" hidden>
+          <div class="rp-head"><b>רדיו</b><button type="button" class="rp-x" aria-label="סגור">×</button></div>
+          <div class="rp-stations" id="rpStations"></div>
+          <div class="rp-row"><button type="button" id="rpMute" class="rp-mute" aria-label="השתקה"></button><input type="range" id="rpVol" min="0" max="100" aria-label="ווליום"></div>
         </div>
 
         <!-- שידור חירום מהרדיו (רק אחרי המסמך האחרון בעלילה): כתוב בלבד, מעל הרדיו. המיקום נקבע ב-game.js (broadcast) -->
@@ -201,7 +209,7 @@
 
   <script>
     // הסדר חשוב: קודם קורא הטקסטים והטקסטים עצמם, אחר כך data, art, minigames, ובסוף game. כל קובץ עם חותמת זמן (ראו למעלה)
-    ['systems/content', 'content/clicker/news', 'content/clicker/benjamin', 'content/clicker/stand', 'content/clicker/story', 'content/clicker/documents', 'content/clicker/radio', 'data', 'art', 'rowbg', 'minigames', 'systems/dialogue', 'systems/story', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
+    ['systems/content', 'content/clicker/news', 'content/clicker/benjamin', 'content/clicker/stand', 'content/clicker/story', 'content/clicker/documents', 'content/clicker/radio', 'data', 'art', 'rowbg', 'minigames', 'systems/dialogue', 'systems/story', 'paper', 'game'].forEach(function (n) { document.write('<script src="js/' + n + '.js?v=' + Date.now() + '"><\/script>'); });
   </script>
 </body>
 </html>

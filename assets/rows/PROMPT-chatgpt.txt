@@ -1,0 +1,34 @@
+פרומט לתחילת סשן ב-ChatGPT: רקעים לשורות הבניינים
+=====================================================
+העתק את כל מה שמתחת לקו לתחילת השיחה. אחר כך כל בקשה היא רק שם הבניין והחומר שלו.
+שמור כל תמונה כ-row-<מספר הבניין לפי הסדר בחנות>.png (או jpg) בתיקייה הזאת.
+
+------------------------------------------------------------------
+
+You will create background images for the building rows of a falafel idle/clicker game (a browser game in the style of Cookie Clicker). Keep every image in the same style and level of detail across the whole session. Wait for me to name a building and its material, then produce the image.
+
+WHAT THE IMAGE IS
+- One horizontal strip that sits BEHIND a row of small repeated unit icons (for example a row of tongs, fry baskets, scoops). It is a backdrop, not a scene and not a poster.
+- Aspect ratio about 5:1 (for example 1500x290). Wide, short strip. Output a PNG.
+- Pixel art. Crisp, hard pixel edges, no anti-aliasing, no blur, no gradients that look airbrushed, no photo texture. A limited, warm palette (browns, golds, oranges) that sits well on a dark wooden UI.
+- Light comes from the top left. A slight top-down angle, so surfaces read as seen from above and a little in front.
+
+HOW TO COMPOSE IT
+1. The vast majority of the strip is the background MATERIAL itself, as a plain repeating pattern: for example batter, a pile of falafel balls, bubbling frying oil, green grass, fabric. Think "a tile that repeats", not "a picture".
+2. The pattern must be a seamless LOOP horizontally: the left edge continues into the right edge with no visible seam, and the same motif simply repeats again and again along the strip. Do not make one big unique central object. Do not put anything important in the middle, because small icons will be drawn on top of it.
+3. Keep the pattern calm and low in contrast, so the icons stay readable on top of it. Same amount of detail everywhere along the strip, no area that is busier than the rest.
+4. Only the EDGES carry details that say what the thing is, especially a thin bar along the bottom edge (a small silver frame) with small details: lights, dials, switches, rivets, vents, a bowl rim, a rail. Keep it thin, a few percent of the height.
+5. If there is a frame or a control panel, it follows the same rules as the other rows: the same corner radius on every frame, silver/steel look, and nothing is painted over a frame. A control panel, if the building needs one, sits at the far RIGHT end of the strip, narrow (about one tenth of the width), and the pattern ends cleanly next to it. Everything else stays loopable.
+6. The bottom strip of the image (about the lowest 20 percent) should stay fairly clear of important detail, because the unit icons stand on it like a floor.
+
+DO NOT
+- No text, letters, numbers or logos. No people, animals or creatures. No characters.
+- No big central subject, no dramatic lighting, no vignette, no dark borders around the image.
+- Do not change the style, palette, pixel size or amount of detail between images. If I ask for a new building, it must look like it belongs to the same set.
+
+STYLE REFERENCE FROM THE GAME (already done, match them)
+- Scoop row: pale green grass or batter pattern, thin silver bar along the bottom.
+- Tongs row: a dense pile of round brown-orange falafel balls, no frame at all.
+- Fry baskets row: golden frying oil with small bubbles, and a narrow silver control panel with a green screen and little lights at the far right end.
+
+When I send a building name and a material, reply with only the image. If something in my request is unclear, ask one short question first.

@@ -66,9 +66,12 @@
     if (parseFloat(s) >= 1000 && idx < BIG.length - 1) { idx++; s = (n / Math.pow(1000, idx)).toFixed(3); }   // עיגול ל-1000.000 → הסדר הבא
     return parseFloat(s) + ' ' + BIG[idx];
   }
-  function fmtTime(ms) {
-    const t = Math.floor(ms / 1000), hh = Math.floor(t / 3600), mm = Math.floor((t % 3600) / 60), ss = t % 60;
-    return hh + ':' + (mm < 10 ? '0' : '') + mm + ':' + (ss < 10 ? '0' : '') + ss;
+  function fmtTime(ms) {                                                     // זמן במילים, בלי מה שאפס: "2 ימים, 3 שעות ו-5 שניות", "דקה ו-12 שניות"
+    const t = Math.floor(ms / 1000), units = [[Math.floor(t / 86400), 'יום', 'ימים'], [Math.floor((t % 86400) / 3600), 'שעה', 'שעות'], [Math.floor((t % 3600) / 60), 'דקה', 'דקות'], [t % 60, 'שנייה', 'שניות']];
+    const parts = units.filter(function (u) { return u[0] > 0; }).map(function (u) { return u[0] === 1 ? u[1] : u[0].toLocaleString('en-US') + ' ' + u[2]; });
+    if (!parts.length) return '0 שניות';
+    const last = parts.pop();
+    return parts.length ? parts.join(', ') + ' ' + (/^\d/.test(last) ? 'ו-' : 'ו') + last : last;
   }
 
   /* ================= מצב המשחק ================= */
@@ -98,7 +101,7 @@
     return d;
   }
   function fresh() {
-    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: 0 }, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
+    return { v: SAVE_VERSION, name: G.DEFAULT_NAME, falafel: 0, total: 0, clicks: 0, clickMade: 0, made: {}, ev: { calmUntil: 0, pledges: 0, covenant: false, level: 0, since: 0 }, rebirths: 0, heavenLevel: 0, heavenSpent: 0, resetTotal: 0, tree: {}, perm: [], savedAt: 0, reborn: 0, golden: 0, goldClicks: 0, inspections: 0, taxes: 0, protections: 0, shop: {}, mk: null, mkMin: false, mkLight: false, mg: null, mgMin: false, plays: {}, owned: {}, bought: {}, seen: {}, ach: {}, min: {}, looks: {}, playMs: 0, ended: 0, endShown: false, endStats: null, story: STORY.fresh() };
   }
   function load() {
     try {
@@ -125,6 +128,8 @@
       if (typeof n === 'number' && n > 0) s.owned[b.id] = Math.min(Math.floor(n), b.id === G.FINAL_BUILDING ? 1 : G.MAX_OWNED);          // תקרה לכל בניין
       if (d.seen && d.seen[b.id]) s.seen[b.id] = true;
       if (d.min && d.min[b.id]) s.min[b.id] = true;
+      const lk = b.costumes && d.looks && d.looks[b.id];                                    // תחפושות שהוחלפו בקנייה: מספר היחידה ← שם
+      if (lk && typeof lk === 'object') { s.looks[b.id] = {}; Object.keys(lk).forEach(function (i) { if (+i >= 0 && +i < G.MAX_OWNED && (lk[i] === 'original' || b.costumes.indexOf(lk[i]) >= 0)) s.looks[b.id][i] = lk[i]; }); }
     });
     // סדר הקנייה נשמר (הרשימה בסטטיסטיקות מוצגת לפיו). "פיתה חמה" הוחלפה בפלאפל הצהוב, באותו מחיר.
     if (d.bought && typeof d.bought === 'object') {
@@ -157,6 +162,7 @@
     s.gl = {};
     if (d.gl && typeof d.gl === 'object') G.BUILDINGS.forEach(function (b) { const n = d.gl[b.id]; if (typeof n === 'number' && n > 0) s.gl[b.id] = Math.floor(n); });
     G.ACHIEVEMENTS.forEach(function (a) { if (d.ach && d.ach[a.id]) s.ach[a.id] = true; });
+    if (d.achBackup && typeof d.achBackup === 'object') { s.achBackup = {}; G.ACHIEVEMENTS.forEach(function (a) { if (d.achBackup[a.id]) s.achBackup[a.id] = true; }); }       // אדמין: מה היה לפני "לפתוח את כל ההישגים"
     if (d.plays && typeof d.plays === 'object') {           // כמה פעמים שיחקו בכל מיני-גיים (קובע את רמת הקושי)
       Object.keys(d.plays).forEach(function (k) { const n = d.plays[k]; if (typeof n === 'number' && isFinite(n) && n >= 0) s.plays[k] = Math.floor(n); });
     }
@@ -258,11 +264,47 @@
   // גרסאות גוף קטנות לעמודה האמצעית: assets/buildings/<id>_row_1.png, _row_2.png ...
   // כל יחידה מקבלת גרסה אחרת (בחירה "אקראית" אבל יציבה). אם אין – משתמשים באיקון של החנות.
   const rowArt = {};
+  const PLAIN_LOOK = 'original';                           // שם ה"תחפושת" של מאור בלי תחפושת (kid_row_1)
+  const costumeArt = {};                                   // תחפושות שנטענו (b.costumes), לפי הסדר ברשימה
+  function rowPool(b) { return (rowArt[b.id] || []).concat((costumeArt[b.id] || []).filter(Boolean)); }
+  /* אקראי אבל יציב: כל סבב של כל הציורים מעורבב מחדש, כך שאין שניים זהים זה ליד זה וכל הסוגים מופיעים לפני שמשהו חוזר */
+  function bagPick(i, n) {
+    const order = []; for (let k = 0; k < n; k++) order.push(k);
+    let seed = (Math.floor(i / n) + 1) * 2654435761 >>> 0;
+    for (let k = n - 1; k > 0; k--) { seed = (Math.imul(seed ^ (seed >>> 15), 2246822519) + 374761393) >>> 0; const j = (seed >>> 8) % (k + 1), t = order[k]; order[k] = order[j]; order[j] = t; }
+    return order[i % n];
+  }
+  /* תחפושות: בכל שלישייה אחד בלי תחפושת (הציור הרגיל), והשאר מתוך הסבב. קנייה יכולה להחליף ליחידה את התחפושת (S.looks) */
+  function defaultLook(b, i) {
+    const t = Math.floor(i / 3), plain = t ? ((t * 2654435761 >>> 0) >>> 8) % 3 : 0;         // הראשון תמיד רגיל
+    return i % 3 === plain ? PLAIN_LOOK : b.costumes[bagPick(i - t - (i % 3 > plain ? 1 : 0), b.costumes.length)];
+  }
+  function lookOf(b, i) { return (S.looks[b.id] && S.looks[b.id][i]) || defaultLook(b, i); }
+  function lookURL(b, name) { return (costumeArt[b.id] || [])[b.costumes.indexOf(name)] || (rowArt[b.id] || [])[0] || ''; }
   function rowIconHTML(b, i) {
-    const v = rowArt[b.id];
-    if (!v || !v.length) return iconHTML(b);
-    const k = (((i + 1) * 2654435761) >>> 0) % v.length;
-    return '<img src="' + v[k] + '" alt="" draggable="false">';
+    const v = rowPool(b);
+    if (!v.length) return iconHTML(b);
+    const url = b.costumes ? lookURL(b, lookOf(b, i)) || v[0] : v[(((i + 1) * 2654435761) >>> 0) % v.length];
+    return '<img src="' + url + '" alt="" draggable="false">';
+  }
+  /* לפעמים, כשקונים משהו, אחד המאורים שרואים בשורה מחליף תחפושת */
+  const LOOK_CHANCE = 0.35;
+  function maybeSwapLook() {
+    if (Math.random() >= LOOK_CHANCE) return;
+    G.BUILDINGS.forEach(function (b) {
+      const row = b.costumes && $('#view-stand .row[data-id="' + b.id + '"]');
+      if (!row) return;
+      const box = $('.row-icons', row).getBoundingClientRect(), units = $$('.mini', row), all = units.map(function (el, i) { return i; });
+      const seen = all.filter(function (i) { const r = units[i].getBoundingClientRect(); return box.width > 0 && r.left > box.left && r.left < box.right; });
+      const from = seen.length ? seen : all.slice(0, 30);                                     // כשהבסטה לא על המסך בוחרים מהראשונים
+      if (!from.length) return;
+      const i = from[Math.floor(Math.random() * from.length)], now = lookOf(b, i);
+      let next = Math.random() < 1 / 3 ? PLAIN_LOOK : now;
+      while (next === now) next = b.costumes[Math.floor(Math.random() * b.costumes.length)];
+      (S.looks[b.id] = S.looks[b.id] || {})[i] = next;
+      const img = $('img', units[i]);
+      if (img) img.src = lookURL(b, next);
+    });
   }
   /* טעינת הציורים האמיתיים: המשחק נסתר (body.loading) עד שכולם נטענו (או נכשלו, כי לא לכל פריט יש קובץ),
      כדי שלא יופיעו לרגע הציורים הזמניים (אמוג'י, ציורי הפלאפל שנוצרים בקוד) ואז יוחלפו. אחרי 2.5 שניות מציגים בכל מקרה. */
@@ -283,6 +325,16 @@
       (rowArt[b.id] = rowArt[b.id] || []).push(url);
       renderStand(true);
       if (n < 16) probeRows(b, n + 1);
+    });
+  }
+  let costumeTimer = 0;
+  function loadCostumes(b) {
+    (b.costumes || []).forEach(function (name, k) {
+      const url = 'assets/buildings/' + b.id + '_skins/' + name + '.png';
+      loadArt(url, function () {
+        (costumeArt[b.id] = costumeArt[b.id] || [])[k] = url;
+        clearTimeout(costumeTimer); costumeTimer = setTimeout(function () { renderStand(true); }, 60);          // ציור אחד מחדש אחרי שכולם הגיעו, ולא אחד לכל קובץ
+      });
     });
   }
 
@@ -387,15 +439,23 @@
 
   /* ================= עמודה מרכזית ================= */
   let standKey = '';
+  let lookHover = null, lookPtr = null;                        // היחידה שהעכבר עליה בשורה הצפופה, ומקום העכבר
+  const lookTag = document.createElement('div');               // השם שמעליה
+  lookTag.className = 'look-tag';
+  lookTag.hidden = true;
+  document.body.appendChild(lookTag);
+  const alphaMasks = new Map();
   /* העמודה האמצעית: שורה אחת לכל בניין, בלי שם ובלי ספירה (הכול כבר בחנות).
      שורה בגובה קבוע – כשיש יותר יחידות ממה שנכנס, הן פשוט ממשיכות מעבר לקצה ונחתכות.
      כפתור "מזער" בכל שורה מעביר את הבניין לרצועת איקונים בראש הרשימה; לחיצה על איקון מחזירה אותו. */
-  const ROW_MAX_ICONS = 60;
+  const ROW_MAX_ICONS = 60, CROWD_MAX_ICONS = 90;             // שורה עם תחפושות צפופה יותר, אז נכנסות בה יותר יחידות
   function renderStand(force) {
     const key = G.BUILDINGS.map(function (b) { return (S.owned[b.id] || 0) + (S.min[b.id] ? 'm' : ''); }).join(',') + (doomOpen() ? ',doom' : '');
     if (!force && key === standKey) return;
     standKey = key;
     const box = $('#view-stand');
+    lookHover = null;
+    lookTag.hidden = true;
     box.innerHTML = '';
     const owned = G.BUILDINGS.filter(function (b) { return (S.owned[b.id] || 0) > 0; });
     if (!owned.length) {
@@ -415,10 +475,10 @@
       box.appendChild(bar);
     }
     owned.filter(function (b) { return !S.min[b.id]; }).forEach(function (b) {
-      const shown = Math.min(S.owned[b.id], ROW_MAX_ICONS);
+      const crowd = !!b.costumes, shown = Math.min(S.owned[b.id], crowd ? CROWD_MAX_ICONS : ROW_MAX_ICONS);
       let icons = '';
-      for (let i = 0; i < shown; i++) icons += '<div class="mini">' + rowIconHTML(b, i) + '</div>';
-      const row = mk('div', 'row');
+      for (let i = 0; i < shown; i++) icons += '<div class="mini' + (crowd && i & 1 ? ' back' : '') + '"' + (crowd ? ' style="--i:' + i + '"' : '') + '>' + rowIconHTML(b, i) + '</div>';
+      const row = mk('div', crowd ? 'row crowd' : 'row');
       row.dataset.id = b.id;
       row.innerHTML = '<div class="row-icons">' + icons + '</div><button type="button" class="row-min" title="מזער" aria-label="מזער">–</button>' +
         '<button type="button" class="row-gold" data-gold-row="' + b.id + '" aria-label="שדרוג בפלאפל זהב"></button>' + (S.owned[b.id] >= capOf(b) ? '<span class="row-max">MAX</span>' : '') +
@@ -437,7 +497,52 @@
     syncGrimMin();
     updateRowGold();
     if (window.ROWBG) ROWBG.refit();                                       // הרקעים מצוירים לפי הרוחב האמיתי של השורה
+    hoverLook();                                                           // השורה נבנתה מחדש מתחת לעכבר
   }
+  /* ריחוף על מאור: הדמויות עולות אחת על השנייה, אז בוחרים את מי שבאמת רואים מתחת לעכבר: לפי הפיקסלים (לא לפי המלבן של התמונה)
+     ובסדר השכבות (הקדמית מעל האחורית). הבחירה לפי המקומות במנוחה, כך שמי שגדל לא מסתיר את השכנים מהעכבר */
+  function solidAt(img, x, y) {                                // x,y בין 0 ל-1
+    let m = alphaMasks.get(img.src);
+    if (!m) {
+      if (!img.naturalWidth) return false;
+      const c = document.createElement('canvas'); c.width = img.naturalWidth; c.height = img.naturalHeight;
+      const g = c.getContext('2d'); g.drawImage(img, 0, 0);
+      try { m = { w: c.width, h: c.height, a: g.getImageData(0, 0, c.width, c.height).data }; } catch (err) { m = { w: 0 }; }        // בפתיחה מקובץ אין גישה לפיקסלים: מסתפקים במלבן
+      alphaMasks.set(img.src, m);
+    }
+    return !m.w || m.a[(Math.floor(y * m.h) * m.w + Math.floor(x * m.w)) * 4 + 3] > 40;
+  }
+  function unitUnder(row, p) {
+    const clip = $('.row-icons', row).getBoundingClientRect();
+    if (p.x < clip.left || p.x > clip.right) return null;
+    const units = $$('.mini', row);
+    const order = units.map(function (el, i) { return i; }).sort(function (a, b) { return (a & 1) - (b & 1) || b - a; });          // מלמעלה למטה בציור
+    for (let k = 0; k < order.length; k++) {
+      const el = units[order[k]], img = $('img', el);
+      if (!img) continue;
+      const at = el.getBoundingClientRect(), left = at.left + img.offsetLeft, top = at.top + img.offsetTop, w = img.offsetWidth, h = img.offsetHeight;
+      const x = (p.x - left) / w, y = (p.y - top) / h;
+      if (x >= 0 && x < 1 && y >= 0 && y < 1 && solidAt(img, x, y)) return { i: order[k], el: el, mid: left + w / 2, top: top + h - h * 1.08 };
+    }
+    return null;
+  }
+  function hoverLook() {
+    const under = lookPtr && document.elementFromPoint(lookPtr.x, lookPtr.y);
+    const row = under && !under.closest('button') && under.closest('#view-stand .row.crowd');
+    const hit = row ? unitUnder(row, lookPtr) : null;
+    if (lookHover && (!hit || hit.el !== lookHover)) lookHover.classList.remove('hov');
+    lookHover = hit && hit.el;
+    lookTag.hidden = !hit;
+    if (!hit) return;
+    hit.el.classList.add('hov');
+    const b = G.BUILDINGS.find(function (x) { return x.id === row.dataset.id; });
+    lookTag.textContent = (b.costumeNames && b.costumeNames[lookOf(b, hit.i)]) || b.name;
+    lookTag.style.left = Math.max(4, Math.min(window.innerWidth - lookTag.offsetWidth - 4, hit.mid - lookTag.offsetWidth / 2)) + 'px';
+    lookTag.style.top = Math.max(4, hit.top - lookTag.offsetHeight - 3) + 'px';
+  }
+  $('#view-stand').addEventListener('pointermove', function (e) { lookPtr = e.pointerType === 'touch' ? null : { x: e.clientX, y: e.clientY }; hoverLook(); });
+  $('#view-stand').addEventListener('pointerleave', function () { lookPtr = null; hoverLook(); });
+  window.addEventListener('scroll', function () { if (lookPtr) hoverLook(); }, true);
   $('#view-stand').addEventListener('click', function (e) {
     const mini = e.target.closest('.minico'), minBtn = e.target.closest('.row-min');
     if (mini) { delete S.min[mini.dataset.id]; hideTip(); renderStand(true); save(true); }
@@ -649,8 +754,8 @@
   }
   if (window.ResizeObserver) { const ro = new ResizeObserver(function () { requestAnimationFrame(placeWallStuff); }); ['#main', '#stage', '#vendorZone', '#vendorWrap'].forEach(function (s) { const e = $(s); if (e) ro.observe(e); }); }
   window.addEventListener('resize', placeWallStuff); setTimeout(placeWallStuff, 0);
-  function jarFill(n, total) {                                            // כמה מלא הקונטיינר לעין: בלי הישגים ריק, ומההישג הראשון כבר רואים טחינה (8% מהזכוכית), ואז עולה מהר בהתחלה ובאיטיות בהמשך. המספר האמיתי של הטחינה (טולטיפ והכפל של החתולים) לא משתנה
-    if (n <= 0) return 0; return Math.min(1, 0.08 + 0.92 * Math.pow(Math.min(1, n / Math.max(1, total)), 0.55));
+  function jarFill(n, total) {                                            // ביחס ישר לכל אורך הדרך: החלק המלא מול החלק הריק הוא בדיוק ההישגים שיש מול אלה שאין. קו האפס הוא המדד התחתון והמלא הוא העליון (style.css, .tk-liquid)
+    return Math.max(0, Math.min(1, n / Math.max(1, total)));
   }
   function syncJar() { if (jarEl) { const n = achCount(); jarEl.style.setProperty('--fill', jarFill(n, G.ACHIEVEMENTS.length).toFixed(3)); jarEl.classList.toggle('tk-empty', n <= 0); } }          // בלי הישגים גם הקו העליון של הנוזל (שני פיקסלים) מוסתר
   function tipMini(b) {
@@ -751,6 +856,7 @@
     if (S.falafel < cost) return false;
     S.falafel -= cost;
     S.owned[b.id] = owned + n;
+    maybeSwapLook();
     afterChange();
     if (b.id === FINAL && !S.ended) finishGame();
     if (Math.random() < 0.3) sayFrom('benny.buy');
@@ -797,6 +903,7 @@
     S.falafel -= u.cost;
     S.bought[u.id] = true;
     hideTip();
+    maybeSwapLook();
     afterChange();
   }
   function nudge(el) {
@@ -958,7 +1065,7 @@
     });
     // בעל הבסטה
     loadArt('assets/vendor.png', function (v) {
-      els.vendor.width = v.width; els.vendor.height = v.height;
+      els.vendor.width = v.width; els.vendor.height = v.height; groove.custom();
       const c = els.vendor.getContext('2d'); c.clearRect(0, 0, v.width, v.height); c.drawImage(v, 0, 0);
       sizeVendor();
     });
@@ -966,7 +1073,7 @@
     G.BUILDINGS.forEach(function (b) {
       loadArt('assets/buildings/' + b.id + '.png', function (img) { artOk[b.id] = true; if (TIER_ART[b.id]) { bldImg[b.id] = img; buildTierArt(); renderUpgrades(true); if (tab === 'stats') updateStats(); } refreshIcons(); });
     });
-    G.BUILDINGS.forEach(function (b) { probeRows(b, 1); });
+    G.BUILDINGS.forEach(function (b) { probeRows(b, 1); loadCostumes(b); });
     // שדרוגים
     G.UPGRADES.forEach(function (u) {
       loadArt('assets/upgrades/' + u.id + '.png', function (img) { upArtOk[u.id] = true; if (u.id === 'cat_1') { catImg = img; buildTierArt(); } else if (u.id === 'thumb_1') { thumbImg = img; buildTierArt(); } renderUpgrades(true); });
@@ -1334,14 +1441,15 @@
 
   /* ================= המסגרת התלויה על הקיר =================
      המסמר שלה תמיד טיפה בתוך המלבן העליון של הבסטה: רצועת הבניינים הממוזערים אם יש, ואחרת השורה הראשונה של הבניינים.
-     המיקום מחושב מחדש בכל שינוי בגובה או ברוחב של הבסטה (ResizeObserver). אם הבסטה ריקה: מתחת להודעה "הבסטה ריקה". */
-  const frameEl = $('.frame'), wallClock = $('#wallClock'), FRAME_NAIL_INSIDE = 12;
+     המיקום מחושב מחדש בכל שינוי בגובה או ברוחב של הבסטה (ResizeObserver). אם הבסטה ריקה: באותו מקום, כאילו כבר יש שורה. */
+  const frameEl = $('.frame'), wallClock = $('#wallClock'), FRAME_NAIL_INSIDE = 12, FIRST_ROW_H = 96;       // FIRST_ROW_H: הגובה של שורת בניין (--row-h ב-style.css)
   function placeFrame() {
     const stand = $('#view-stand');
     if (!stand.offsetParent) return;                                // לשונית אחרת פתוחה: משאירים כמו שהיה
     const center = $('#center').getBoundingClientRect(), tb = $('.tab-body');
     const rect = $('.minbar', stand) || $('.row', stand);
-    const nailY = rect ? rect.getBoundingClientRect().bottom - center.top + tb.scrollTop - FRAME_NAIL_INSIDE : 190;
+    const bottom = rect ? rect.getBoundingClientRect().bottom : stand.getBoundingClientRect().top + FIRST_ROW_H;     // בסטה ריקה: כמו עם שורה ראשונה, כדי שהמסגרת והשעון לא יקפצו בקנייה הראשונה
+    const nailY = bottom - center.top + tb.scrollTop - FRAME_NAIL_INSIDE;
     const frameTop = Math.round(nailY - frameEl.offsetWidth * 0.05);
     frameEl.style.top = frameTop + 'px';
     wallClock.style.top = Math.round(frameTop + frameEl.offsetWidth * 0.67 - wallClock.offsetHeight / 2) + 'px';       // שעון הקיר באותו גובה של המסגרת (מרכז הגוף שלה), בצד השני       // המסמר נמצא 5% מרוחב המסגרת מתחת לראשה (ה-SVG של החוט בגובה 34% מהרוחב, והמסמר ב-5/34 ממנו)
@@ -1425,7 +1533,7 @@
 
   function renameStand() {
     modal({
-      title: 'איך קוראים לבסטה?', text: 'הבסטה של...', input: 'text', value: S.name, maxlength: 24,
+      title: 'איך קוראים לבסטה?', text: 'הפלאפל של...', input: 'text', value: S.name, maxlength: 24,
       buttons: [
         { label: 'שמור', onClick: function (v) {
           const nm = (v || '').trim() || G.DEFAULT_NAME, changed = nm !== S.name;
@@ -1638,6 +1746,17 @@
     S.story.avail = true;
     if (STORY.start(S.story, S.playMs)) { renderDisc(); save(true); floatText('העלילה התחילה', innerWidth / 2, 100); }
   }
+  function adminAchRefresh() { recalc(); renderUpgrades(); updateStore(); updateAch(); syncJar(); if (tab === 'stats') updateStats(); save(true); }
+  function adminAllAch() {                                               // לפתוח את כל ההישגים (כדי לקרוא את כולם). מה שהיה קודם נשמר, וכפתור ההחזרה מחזיר אותו
+    if (!S.achBackup) S.achBackup = Object.assign({}, S.ach);
+    G.ACHIEVEMENTS.forEach(function (a) { S.ach[a.id] = true; });
+    adminAchRefresh(); floatText('כל ההישגים פתוחים', innerWidth / 2, 100);
+  }
+  function adminAchBack() {
+    if (!S.achBackup) return;
+    S.ach = S.achBackup; delete S.achBackup;
+    adminAchRefresh(); checkAch(true); floatText('ההישגים חזרו למה שהיה', innerWidth / 2, 100);
+  }
   function openAdmin() {
     const body = mk('div', 'admin-body');
     let close = null;
@@ -1670,6 +1789,10 @@
     group('עלילה', [
       S.story.stage === 0 ? ['להתחיל את העלילה', startStoryNow] : ['העלילה כבר התחילה', null],
       ['צעד קדימה בעלילה', storySkip],
+    ]);
+    group('הישגים', [
+      ['לפתוח את כל ההישגים', adminAllAch],
+      ['להחזיר למה שהיה', S.achBackup ? adminAchBack : null],
     ]);
     group('להפעיל עכשיו', [
       ['פלאפל זהוב', function () { spawnGolden(false); }],
@@ -2137,28 +2260,198 @@
 
   /* ================= הפיצוציה ממול (לשונית) =================
      קניות חד פעמיות (G.SHOP). הרדיו מנגן את השירים מ-G.RADIO_SONGS (הוספה ב-data.js). */
-  let radioAudio = null, radioIdx = 0, radioOn = false;
-  function radioPlay() {
-    const songs = G.RADIO_SONGS;
-    if (!songs.length) return;
-    if (!radioAudio) {
-      radioAudio = new Audio();
-      radioAudio.addEventListener('ended', function () { radioIdx = (radioIdx + 1) % songs.length; radioPlay(); });
+  /* ----- נגן הרדיו -----
+     כל תחנה היא שיר אחד שמתנגן בלופ, וכל התחנות "משדרות" כל הזמן: המקום בשיר נקבע לפי השעון (Date.now), גם כשלא מקשיבים וגם בין רענונים.
+     מעבר לתחנה קופץ למקום שבו היא נמצאת עכשיו, כך שהשיר הקודם לא מחכה לך. התחנה והווליום נשמרים בדפדפן.
+     הקובץ נטען כולו לזיכרון (blob) כדי שאפשר לקפוץ לאמצע גם בשרת בלי תמיכה בטווחים (serve.py). */
+  const RADIO_KEY = 'falafelClicker.radio';
+  const radio = (function () {
+    let d = {}; try { d = JSON.parse(localStorage.getItem(RADIO_KEY)) || {}; } catch (e) { /* ברירת מחדל */ }
+    return { st: d.st > 0 ? Math.floor(d.st) : 0, vol: d.vol >= 0 && d.vol <= 1 ? d.vol : 0.6, muted: !!d.muted };
+  })();
+  let radioAudio = null, radioOn = false, radioAsk = 0, radioFailed = false;
+  const radioUrls = {};
+  function radioStations() { return G.RADIO_SONGS.length ? G.RADIO_SONGS : G.RADIO_TEMP; }
+  function radioStation() { const n = radioStations().length; radio.st = ((radio.st % n) + n) % n; return radioStations()[radio.st]; }
+  function radioKeep() { try { localStorage.setItem(RADIO_KEY, JSON.stringify(radio)); } catch (e) { /* אחסון חסום */ } }
+  function tempLoop(t) {                                                     // תחנה זמנית (עד שיש שירים): לופ קצר שנבנה בקוד כקובץ WAV
+    const rate = 11025, beat = 60 / t.bpm / 2, steps = t.notes.length * 4, n = Math.round(rate * beat * steps), buf = new DataView(new ArrayBuffer(44 + n * 2));
+    const text = function (o, s) { for (let i = 0; i < s.length; i++) buf.setUint8(o + i, s.charCodeAt(i)); };
+    text(0, 'RIFF'); buf.setUint32(4, 36 + n * 2, true); text(8, 'WAVEfmt '); buf.setUint32(16, 16, true); buf.setUint16(20, 1, true); buf.setUint16(22, 1, true);
+    buf.setUint32(24, rate, true); buf.setUint32(28, rate * 2, true); buf.setUint16(32, 2, true); buf.setUint16(34, 16, true); text(36, 'data'); buf.setUint32(40, n * 2, true);
+    const wave = function (ph) { return t.wave === 'square' ? (ph % 1 < 0.5 ? 0.6 : -0.6) : t.wave === 'saw' ? (ph % 1) * 1.4 - 0.7 : Math.sin(ph * 6.2832); };
+    for (let i = 0; i < n; i++) {
+      const s = Math.floor(i / rate / beat), local = i / rate - s * beat, part = Math.floor(s / t.notes.length);            // ארבעה חלקים, כל אחד קצת שונה, כדי שיישמע איפה בשיר נמצאים
+      const semi = t.notes[s % t.notes.length] + [0, 3, 5, -2][part], f = t.base * Math.pow(2, semi / 12), env = Math.exp(-local * 7);
+      let v = wave(i / rate * f) * env * 0.5;
+      if (s % 2 === 0) v += Math.sin(local * 6.2832 * (110 - local * 400)) * Math.exp(-local * 22) * 0.5;                // תוף
+      if (part % 2 === 1) v += wave(i / rate * f * 2) * env * 0.18;
+      buf.setInt16(44 + i * 2, Math.max(-1, Math.min(1, v)) * 20000, true);
     }
-    radioAudio.src = songs[radioIdx].src;
-    radioAudio.play().then(function () { radioOn = true; renderShop(); syncRadioSpot(); }).catch(function () { radioOn = false; renderShop(); syncRadioSpot(); });
+    return URL.createObjectURL(new Blob([buf.buffer], { type: 'audio/wav' }));
   }
-  function radioToggle() {
-    if (radioOn && radioAudio) { radioAudio.pause(); radioOn = false; renderShop(); } else radioPlay();
-    syncRadioSpot();
+  function radioUrl(st) {                                                    // כתובת מקומית לשיר (נטען פעם אחת)
+    const key = st.src || 'temp:' + st.name;
+    if (!radioUrls[key]) radioUrls[key] = st.src ? fetch(st.src).then(function (r) { if (!r.ok) throw new Error(r.status); return r.blob(); }).then(function (b) { return URL.createObjectURL(b); })
+      .catch(function (e) { delete radioUrls[key]; throw e; }) : Promise.resolve(tempLoop(st));
+    return radioUrls[key];
   }
+  function radioSync() { const d = radioAudio.duration; if (d > 0 && isFinite(d)) radioAudio.currentTime = (Date.now() / 1000) % d; }
+  function radioVolume() { if (radioAudio) radioAudio.volume = radio.vol; }          // הווליום של השירים נקבע רק מהסליידר בנגן. שום דבר במשחק לא משנה אותו
+  function radioPlay() {
+    const st = radioStation(), ask = ++radioAsk;
+    if (!radioAudio) { radioAudio = new Audio(); radioAudio.loop = true; radioAudio.addEventListener('loadedmetadata', radioSync); radioAudio.addEventListener('playing', function () { groove.sync(); }); }
+    radioOn = true; radioKeep(); radioRefresh();
+    radioUrl(st).then(function (url) {
+      if (ask !== radioAsk || !radioOn) return;                              // בינתיים עברו תחנה או כיבו
+      if (radioAudio.src !== url) radioAudio.src = url; else radioSync();
+      radioVolume();
+      return radioAudio.play();
+    }).catch(function (e) { if (ask !== radioAsk || (e && e.name === 'AbortError')) return; if (e && e.name === 'NotAllowedError') return; radioOn = false; radioFailed = true; radioRefresh(); floatText('התחנה לא נטענה', innerWidth / 2, 100); });
+  }
+  function radioIcon(muted) {                                               // אייקון רמקול בפיקסלים (SVG): עם גלי קול, או עם X כשמושתק
+    return '<svg viewBox="0 0 16 16" width="16" height="16" shape-rendering="crispEdges" aria-hidden="true"><path fill="currentColor" d="M2 6h3l4-3v10l-4-3H2z"/>' +
+      (muted ? '<path fill="none" stroke="currentColor" stroke-width="1.6" d="M11 6l4 4M15 6l-4 4"/>'
+             : '<path fill="none" stroke="currentColor" stroke-width="1.4" d="M11 6.2q1.4 1.8 0 3.6M12.8 4.4q3 3.6 0 7.2"/>') + '</svg>';
+  }
+  document.addEventListener('pointerdown', function () { if (radioWanted() && radioAudio && radioAudio.paused && radioOn && radioAudio.src) { radioSync(); radioAudio.play().catch(function () {}); } }, true);
+  function radioStop() { radioOn = false; radioAsk++; if (radioAudio) radioAudio.pause(); radioRefresh(); }
+  /* הרדיו מנגן מעצמו כל הזמן כשהוא על הדלפק (קנו אותו, או שידור חירום), חוץ מכשהוא מושתק. מושתק = השיר עוצר לגמרי ולא נטען,
+     כדי לא לעבוד סתם. כשמבטלים השתקה הוא ממשיך מהמקום שבו השיר "משודר" עכשיו (לפי השעון).
+     דפדפנים לא מנגנים לפני שהשחקן נגע בדף, אז אם זה נחסם, מנסים שוב בלחיצה הראשונה */
+  let radioAuto = false;
+  function radioWanted() { return !radio.muted && !radioFailed && !radioSpot.hidden; }
+  function radioAutoSync() {
+    if (radioAuto) return; radioAuto = true;
+    try { if (radioWanted() && !radioOn) radioPlay(); else if (!radioWanted() && radioOn) radioStop(); } finally { radioAuto = false; }
+  }
+  function radioMute(m) { radio.muted = m; radioKeep(); radioFailed = false; radioRefresh(); }
+  function radioToggle() { radioMute(!radio.muted); }
+  function radioTune(i) { radio.st = i; radioFailed = false; radio.muted = false; radioKeep(); radioPlay(); }
+  function radioNext() { radioTune(radio.st + 1); }
+  const radioBox = $('#radioPlayer');
+  function radioDraw() {
+    if (radioBox.hidden) return;
+    radioStation();
+    $('#rpStations').innerHTML = radioStations().map(function (s, i) { return '<button type="button" class="rp-st' + (i === radio.st ? ' sel' : '') + (i === radio.st && radioOn ? ' on' : '') + '" data-st="' + i + '"><span></span></button>'; }).join('');
+    $$('#rpStations .rp-st span').forEach(function (el, i) { el.textContent = radioStations()[i].name; });
+    const mb = $('#rpMute'); mb.innerHTML = radioIcon(radio.muted); mb.classList.toggle('muted', radio.muted); mb.setAttribute('aria-label', radio.muted ? 'ביטול השתקה' : 'השתקה');
+    $('#rpVol').value = Math.round(radio.vol * 100);
+  }
+  function radioPlace() {                                                    // הנגן יושב מעל הרדיו, בצד שמאל
+    if (radioBox.hidden) return;
+    const m = $('#main').getBoundingClientRect(), r = radioSpot.getBoundingClientRect();
+    radioBox.style.bottom = Math.min(Math.round(m.bottom - r.top + 8), Math.max(8, m.height - radioBox.offsetHeight - 8)) + 'px';
+  }
+  function radioOpen(open) { radioBox.hidden = !open; if (open) { radioDraw(); radioPlace(); } }
+  function radioRefresh() { radioDraw(); renderShop(); syncRadioSpot(); radioAutoSync(); if (typeof groove !== 'undefined') groove.sync(); }
+  radioBox.addEventListener('click', function (e) {
+    const st = e.target.closest('[data-st]');
+    if (st) { radioTune(+st.dataset.st); return; }
+    if (e.target.closest('#rpMute')) radioToggle(); else if (e.target.closest('.rp-x')) radioOpen(false);
+  });
+  $('#rpVol').addEventListener('input', function (e) { radio.vol = e.target.value / 100; radioVolume(); radioKeep(); });
+  document.addEventListener('pointerdown', function (e) { if (!radioBox.hidden && !e.target.closest('#radioPlayer, #radioSpot, #view-shop')) radioOpen(false); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !radioBox.hidden) radioOpen(false); });
+  window.addEventListener('resize', function () { radioPlace(); });
   const radioSpot = $('#radioSpot');
+  /* ================= בנימין נהנה מהרדיו (אושר בסקיצה benny-music-sketch.html) =================
+     כשהרדיו מנגן: הראש של בנימין מתנדנד לאט (בערך 100 פעימות בדקה), כל כמה שניות הוא עוצם עיניים בהנאה (ART.vendorBliss),
+     ומהרדיו עולים תווים קטנים בפיקסלים, חיוורים, שמתפתלים כמו עשן ונעלמים. כשהרדיו נכבה הכול חוזר לרגיל. */
+  const groove = (function () {
+    const NOTE_SHAPES = [
+      ['..11', '..1.1', '..1', '..1', '111', '111', '.1.'],
+      ['.1111', '.1..1', '.1..1', '.1..1', '11.11', '11.11'],
+      ['.1', '.11', '.1.1', '.1', '11', '11'],
+    ];
+    const PX = 2, NW = 90, NH = 110;                                         // התווים: קנבס קטן מעל הרדיו, כל פיקסל = 2 פיקסלי מסך
+    const nc = document.createElement('canvas'); nc.width = NW; nc.height = NH; nc.className = 'radio-notes';
+    $('#main').appendChild(nc);
+    const ng = nc.getContext('2d');
+    let base = null, bliss = null, custom = false, showing = 'base';
+    let raf = 0, last = 0, t0 = 0, blinkUntil = 0, nextBlink = 0, nextNote = 0;
+    const notes = [];
+    const still = window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches;
+    function frames() {                                                      // נבנה פעם אחת, מהציור שבקוד (לא כשיש assets/vendor.png)
+      if (base || custom) return;
+      base = document.createElement('canvas'); base.width = els.vendor.width; base.height = els.vendor.height;
+      base.getContext('2d').drawImage(els.vendor, 0, 0);
+      bliss = ART.vendorBliss(base);
+    }
+    function show(which) {
+      if (custom || which === showing || !base) return;
+      showing = which;
+      const c = els.vendor.getContext('2d'); c.clearRect(0, 0, els.vendor.width, els.vendor.height); c.drawImage(which === 'bliss' ? bliss : base, 0, 0);
+    }
+    function place() {                                                       // התחתית של קנבס התווים נוגעת בחלק העליון של הרדיו
+      const m = $('#main').getBoundingClientRect(), r = radioSpot.getBoundingClientRect();
+      nc.style.left = Math.round(r.left - m.left + r.width / 2 - NW * PX / 2) + 'px';
+      nc.style.top = Math.round(r.top - m.top - NH * PX + 30) + 'px';
+    }
+    function playing() { return radioOn && radioAudio && !radioAudio.paused && !radioSpot.hidden; }
+    function tick(t) {
+      const dt = Math.min(0.05, (t - last) / 1000); last = t;
+      const on = playing();
+      if (on) {
+        const beat = (t - t0) / 1000 * (100 / 60) * Math.PI;
+        els.vendor.style.rotate = (Math.sin(beat) * 3).toFixed(2) + 'deg';
+        els.vendor.style.translate = '0 ' + (Math.abs(Math.cos(beat)) * -3).toFixed(1) + 'px';
+        if (t > nextBlink) { blinkUntil = t + 900 + Math.random() * 700; nextBlink = t + 3500 + Math.random() * 4500; }
+        show(t < blinkUntil ? 'bliss' : 'base');
+        if (t > nextNote) { notes.push({ x: NW / 2 - 8 + Math.random() * 14, y: NH - 12, s: Math.floor(Math.random() * 3), age: 0, life: 3 + Math.random() * 1.5, ph: Math.random() * 6 }); nextNote = t + 650 + Math.random() * 700; }
+      } else { els.vendor.style.rotate = ''; els.vendor.style.translate = ''; show('base'); }
+      if (notes.length) place();
+      ng.clearRect(0, 0, NW, NH);
+      for (let i = notes.length - 1; i >= 0; i--) {
+        const n = notes[i]; n.age += dt;
+        if (n.age > n.life) { notes.splice(i, 1); continue; }
+        n.y -= dt * 14; n.x += Math.sin(n.ph + n.age * 2.2) * dt * 9 + dt * 3;
+        ng.globalAlpha = Math.min(1, n.age * 3) * (1 - n.age / n.life) * 0.8;
+        NOTE_SHAPES[n.s].forEach(function (row, y) {
+          for (let x = 0; x < row.length; x++) if (row[x] === '1') {
+            const X = Math.round(n.x) + x, Y = Math.round(n.y) + y;
+            ng.fillStyle = 'rgb(28,18,12)'; ng.fillRect(X + 1, Y + 1, 1, 1);
+            ng.fillStyle = 'rgb(246,232,200)'; ng.fillRect(X, Y, 1, 1);
+          }
+        });
+      }
+      ng.globalAlpha = 1;
+      raf = (on || notes.length) ? requestAnimationFrame(tick) : 0;
+    }
+    return {
+      sync: function () {                                                    // נקרא בכל שינוי ברדיו, ובכל פעם שהשיר מתחיל או נעצר
+        if (still || raf || !playing()) return;
+        frames(); last = t0 = performance.now(); nextBlink = t0 + 2500; nextNote = t0;
+        raf = requestAnimationFrame(tick);
+      },
+      custom: function () { custom = true; base = bliss = null; },       // יש assets/vendor.png: בלי עצימת עיניים (הפריים לא מתאים לתמונה אחרת)
+    };
+  })();
   /* ================= צנצנת הטיפים (פיצוציה) =================
      צנצנת על הדלפק עם שטרות ומטבעות, ומקל שמבצבץ ממנה עם פתק. הטקסט בפתק נבחר פעם אחת בכל רענון מהרשימה tipjar.note (js/content/clicker/stand.js).
      אחרי הקנייה, מדי פעם לקוח משאיר טיפ: ערך של TIP_SECONDS שניות ייצור, כל כ-TIP_EVERY שניות. */
-  const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12, tipParam = location.search.match(/[?&]tipnote=(d+)/), tipPreview = /[?&]tipjar/.test(location.search) || !!tipParam;       // לתצוגה מקדימה: ?tipjar מציג את הצנצנת בלי לקנות, ו-?tipnote=2 מציג את הפתק מספר 2 מהרשימה (מתחילים מ-0)
+  const tipJarEl = $('#tipJar'), TIP_EVERY = 45, TIP_SECONDS = 12, tipParam = location.search.match(/[?&]tipnote=(\d+)/), tipPreview = /[?&]tipjar/.test(location.search) || !!tipParam;       // לתצוגה מקדימה: ?tipjar מציג את הצנצנת בלי לקנות, ו-?tipnote=2 מציג את הפתק מספר 2 מהרשימה (מתחילים מ-0)
   let tipIn = TIP_EVERY * (0.5 + Math.random() * 0.5);
-  (function () { const list = G.TIPJAR_NOTES || [], i = tipParam ? (+tipParam[1]) % Math.max(1, list.length) : Math.floor(Math.random() * list.length), txt = list.length ? list[i] : 'טיפים בבקשה'; $('#tipNote').textContent = txt; })();                // בלי title: הפתק קטן וצריך להתאמץ לקרוא אותו, זה חלק מהבדיחה
+  /* הפתק: נבחר באקראי מתוך כל הטקסטים (tipjar.note) וכל הציורים שבתיקייה assets/tipjar/ (כל תמונה png/jpg/jpeg/webp/gif, כל שם).
+     רשימת הציורים נקראת מהשרת (רשימת התיקייה). ?tipnote=N: קודם הטקסטים לפי הסדר, אחריהם הציורים לפי שם הקובץ */
+  (function () {
+    const texts = G.TIPJAR_NOTES || [], note = $('#tipNote');
+    function show(pool) {
+      if (!pool.length) { note.textContent = 'טיפים בבקשה'; return; }
+      const it = pool[tipParam ? (+tipParam[1]) % pool.length : Math.floor(Math.random() * pool.length)];
+      const box = note.parentNode;
+      if (it.pic) { note.textContent = ''; const im = new Image(); im.alt = ''; im.draggable = false; im.src = 'assets/tipjar/' + it.pic; note.appendChild(im); box.classList.add('pic'); }
+      else { note.textContent = it.txt; box.classList.remove('pic'); }      // בלי title: הפתק קטן וצריך להתאמץ לקרוא אותו, זה חלק מהבדיחה
+    }
+    const pool = texts.map(function (t) { return { txt: t }; });
+    show(pool);                                                              // טקסט מיד, ואם יש ציורים מגרילים שוב מכל הרשימה
+    fetch('assets/tipjar/', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }).then(function (html) {
+      const pics = [], re = /href="([^"?#]+\.(?:png|jpe?g|webp|gif))"/gi; let m;
+      while ((m = re.exec(html))) { const f = decodeURIComponent(m[1]).replace(/^.*\//, ''); if (pics.indexOf(f) < 0) pics.push(f); }
+      if (!pics.length) return;
+      pics.sort(); show(pool.concat(pics.map(function (f) { return { pic: encodeURIComponent(f) }; })));
+    });
+  })();
   function tipTick(dt) {
     if (!(S.shop && S.shop.tipjar)) return;
     tipIn -= dt; if (tipIn > 0) return;
@@ -2171,14 +2464,13 @@
     tipJarEl.hidden = !((S.shop && S.shop.tipjar) || tipPreview);
     radioSpot.hidden = !((S.shop && S.shop.radio) || (S.story.stage >= STORY.APOC && !calmed()));          // בזמן האפוקליפסה הרדיו משדר גם למי שלא קנה
     $('#shotgunSpot').hidden = !(S.shop && S.shop.shotgun);                  // שוטגאן שנקנה נתלה על הקיר מאחורי בנימין
-    radioSpot.classList.toggle('on', radioOn || !$('#radioNews').hidden);          // הרדיו קופץ כשהוא מנגן או משדר
+    radioSpot.classList.toggle('on', !$('#radioNews').hidden);          // הרדיו קופץ רק בזמן שידור חירום
+    radioAutoSync();                                                         // הרדיו הופיע או נעלם: מתחיל או מפסיק לנגן מעצמו
   }
   radioSpot.addEventListener('click', function () {
-    if (S.shop && S.shop.radio && G.RADIO_SONGS.length) { radioToggle(); return; }
-    if (apocOn()) { broadcast(); return; }                                 // בזמן האפוקליפסה לחיצה משמיעה את השידור
-    nudge(radioSpot);                                                      // עוד אין שירים
+    if (S.shop && S.shop.radio) radioOpen(radioBox.hidden);                // הנגן: תחנות, ווליום והפעלה
+    if (apocOn()) broadcast();                                             // בזמן האפוקליפסה לחיצה משמיעה גם את השידור
   });
-  function radioNext() { if (!G.RADIO_SONGS.length) return; radioIdx = (radioIdx + 1) % G.RADIO_SONGS.length; radioPlay(); }
   function renderShop() {
     const box = $('#view-shop');
     let h = '<div class="section-title">הפיצוציה ממול</div><p class="dim shop-note">קניות חד פעמיות, נשארות איתך לכל המשחק.</p><div class="shop-list">';
@@ -2190,10 +2482,7 @@
     h += '</div>';
     h += evShopHTML();
     if (S.shop && S.shop.radio) {
-      const songs = G.RADIO_SONGS;
-      h += '<div class="section-title">הרדיו</div><div class="radio">' + (songs.length
-        ? '<span class="radio-name">' + songs[radioIdx].name + '</span><button type="button" data-radio="toggle">' + (radioOn ? '⏸' : '▶') + '</button><button type="button" data-radio="next">⏭</button>'
-        : '<span class="dim">אין עדיין שירים. מוסיפים ל-RADIO_SONGS ב-data.js.</span>') + '</div>';
+      h += '<div class="section-title">הרדיו</div><div class="radio"><span class="radio-name">' + radioStation().name + '</span><button type="button" class="rp-mute' + (radio.muted ? ' muted' : '') + '" data-radio="toggle" aria-label="' + (radio.muted ? 'ביטול השתקה' : 'השתקה') + '">' + radioIcon(radio.muted) + '</button><button type="button" data-radio="next">⏭</button></div>';
     }
     setHTML(box, h);
   }
@@ -2601,11 +2890,14 @@
     $('.pop-x', w).addEventListener('click', function () { dismissPopup(w); });
     addPopup(w);
   }
-  function claimAway() {                                                       // ייצור בזמן שהמשחק היה סגור: רק אחרי הלידה הראשונה, בהתחלה קטן וקצר
-    if (!S.rebirths || !S.savedAt) return;
+  function nightKey() { const it = G.SHOP.filter(function (x) { return x.night; })[0]; return it && S.shop && S.shop[it.id] ? it.night : null; }       // המפתח המשוכפל מהפיצוציה
+  function claimAway() {                                                       // ייצור בזמן שהמשחק היה סגור: אחרי הלידה הראשונה (בהתחלה קטן וקצר), או עם מפתח משוכפל
+    const key = nightKey();
+    if ((!S.rebirths && !key) || !S.savedAt) return;
     const away = (Date.now() - S.savedAt) / 1000;
     if (away < 60) return;
-    const gain = cps * Math.min(away, FX.offCap) * FX.offRate;
+    const born = S.rebirths ? Math.min(away, FX.offCap) : 0;                   // הזמן של מתנות הלידה מחדש, ואחריו המפתח משלים עד השעות שלו
+    const gain = cps * (born * FX.offRate + (key ? Math.max(0, Math.min(away, key.cap) - born) * key.rate : 0));
     S.savedAt = Date.now();
     if (!(gain > 0)) return;
     S.falafel += gain; S.total += gain;
@@ -2743,12 +3035,13 @@
     storyShow(r);
   }
   function popImg(src) { return '<img class="pop-pix" src="' + src + '" alt="">'; }
+  function docFrom(d) { return textOf('paper.from.' + d.icon); }                        // ממי המסמך, לפי הנייר שלו
   function storyShow(r) {
     if (!Object.keys(r).length) return;
     if (r.avail) showInfoPopup(textOf('story.trigger.title'), textOf('story.notice.avail'), '❓');
     if (r.docs) {
       const list = STORY.docs().filter(function (d) { return r.docs.indexOf(d.key) >= 0; }), one = list.length === 1;
-      showInfoPopup('משרד הבריאות', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), popImg(ART.letterIcon(list[0].icon)));
+      showInfoPopup(one ? docFrom(list[0]) : 'מסמכים', textOf(one ? 'story.notice.doc' : 'story.notice.backlog') + (one ? '<br><b>' + list[0].title.show + '</b>' : ''), popImg(ART.letterIcon(list[0].icon)));
       if (one) sayFrom('benny.doc', 4000, 1);
       renderDocs();
     }
@@ -2800,7 +3093,7 @@
     });
   }
   function tipDisc(key) {
-    const sub = key === 'maor' ? BY_ID.kid.name : key === 'start' ? 'לחץ' : 'משרד הבריאות · חדש, לחץ לפתוח';
+    const sub = key === 'maor' ? BY_ID.kid.name : key === 'start' ? 'לחץ' : docFrom(STORY.byKey(key)) + ' · חדש, לחץ לפתוח';
     return '<div class="tip-head"><div class="tip-icon"><img class="pop-pix" src="' + discIcon(key) + '" alt=""></div><div class="tip-title"><div class="tip-name">' + discName(key) + '</div><div class="tip-owned">' + sub + '</div></div></div>';
   }
   $('#discoveries').addEventListener('click', function (e) {
@@ -2847,9 +3140,7 @@
     const d = gotDocs().filter(function (x) { return x.key === key; })[0];
     if (!d) return;
     STORY.read(S.story, key, storyCtx()); save(true); renderDocs(); renderDisc(); syncApoc();      // פתיחת מסמך המפתח של השלב הבא היא מה שמקדם את העלילה. ההשלכות באות אחר כך (step)
-    const body = mk('div', 'talk');
-    body.innerHTML = d.body.map(function (p) { return '<p>' + p.show + '</p>'; }).join('');
-    modal({ title: d.title.show, body: body, cls: 'doc', buttons: [{ label: 'סגור' }] });
+    PAPER.view(d, S.name, { label: d.title.show, close: 'סגור', parent: $('#modal-root') });          // הדף עצמו במסך מלא (js/paper.js)
   }
   $('#view-docs').addEventListener('click', function (e) { const b = e.target.closest('[data-doc]'); if (b) openDoc(b.dataset.doc); });
 
@@ -2871,7 +3162,7 @@
     if (!on) hideBroadcast();
     syncRadioSpot();
   }
-  function hideBroadcast() { clearTimeout(radioTimer); radioNews.hidden = true; radioSpot.classList.toggle('on', radioOn); }
+  function hideBroadcast() { clearTimeout(radioTimer); radioNews.hidden = true; radioSpot.classList.remove('on'); }
   function broadcast() {
     const level = evStage(), e = pickLine('radio.emergency.' + level);
     if (!e) return;
@@ -2882,6 +3173,7 @@
     const m = $('#main').getBoundingClientRect(), r = radioSpot.getBoundingClientRect();         // מעל הרדיו, בצד שמאל (הבועה של בנימין בצד ימין)
     radioNews.style.bottom = Math.round(m.bottom - r.top + 6) + 'px';
     radioNews.style.setProperty('--tail', Math.max(8, Math.round(r.left + r.width / 2 - radioNews.getBoundingClientRect().left - 7)) + 'px');
+    if (!radioBox.hidden) radioNews.style.bottom = Math.round(parseFloat(radioBox.style.bottom) + radioBox.offsetHeight + 12) + 'px';
     radioSpot.classList.add('on');
     DLG.voice(e);
     clearTimeout(radioTimer);
@@ -2951,7 +3243,7 @@
 
 
   /* ================= לולאה ראשית ================= */
-  let last = performance.now(), uiAcc = 0, saveAcc = 0, lastLabel = '';
+  let last = performance.now(), uiAcc = 0, slowAcc = 1, saveAcc = 0, lastLabel = '';
   const FRAME_MS = 1000 / 30;         // תקרת קצב ציור: 30 פריימים בשנייה. מפחית עומס על כרטיס המסך (חשוב במסך מלא ובמסכים מהירים)
   function frame(now) {
     if (now - last < FRAME_MS - 2) { requestAnimationFrame(frame); return; }     // עוד מוקדם מדי: מדלגים (המשחק מתקדם לפי הזמן שחלף, לא לפי מספר הפריימים)
@@ -3026,6 +3318,10 @@
       uiAcc = 0;
       if (buffs.length) renderBuffs();
       updateStore(); renderUpgrades(); refreshTip(); checkAch(false); updateRowGold(); marketTick(); grimoireTick(); syncRebirthBtn(); storyTick();
+    }
+    slowAcc += dt;
+    if (slowAcc >= 1) {                                                      // כותרת הלשונית והסטטיסטיקות: פעם בשנייה, כדי שלא יקפצו כל הזמן
+      slowAcc = 0;
       document.title = fmt(S.falafel) + ' כדורים · ' + G.TITLE;
       if (tab === 'stats') updateStats();
     }
@@ -3054,7 +3350,7 @@
   window.addEventListener('resize', function () { resizeBg(); sizeVendor(); sizeFalafel(); hideTip(); });
   window.addEventListener('beforeunload', function () { save(true); });
   document.addEventListener('visibilitychange', function () { if (document.hidden) save(true); else claimAway(); });
-  claimAway();                                     // אחרי לידה מחדש: מה שהבסטה הרוויחה בזמן שהמשחק היה סגור
+  claimAway();                                     // אחרי לידה מחדש או עם מפתח: מה שהבסטה הרוויחה בזמן שהמשחק היה סגור
   syncRebirthBtn();
   if (S.reborn) { showInfoPopup('נולדת מחדש', 'קיבלת ' + S.reborn + ' דרגות חדשות. את המתנות קונים בכפתור "לידה מחדש" למעלה.', '✨'); S.reborn = 0; save(true); }
   probeArt();

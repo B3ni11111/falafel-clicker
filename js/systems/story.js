@@ -52,11 +52,11 @@
     return out;
   }
 
-  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק, {icon=} הציור בתגליות.
+  /* המסמכים: כל מקבץ doc.<שם> ב-documents.js. {stage=} השלב, {key} המסמך שפתיחתו פותחת את השלב, {after=} דקות משחק, {icon=} הציור בתגליות, {nohead} דף בלי הכותרת הקבועה.
      מסמך מפתח: after נספר מתחילת השלב שלפניו. מסמך רגיל: מתחילת השלב שלו. השורה הראשונה היא הכותרת, והשאר הן הפסקאות */
   function docs() {
     return C.sections('doc.').filter(function (s) { return s.items.length; }).map(function (s) {
-      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, isKey: !!s.flags.key, icon: s.flags.icon || 'letter', title: s.items[0], body: s.items.slice(1) };
+      return { key: s.name.slice(4), stage: +s.flags.stage || 2, after: +s.flags.after || 0, isKey: !!s.flags.key, icon: s.flags.icon || 'letter', noHead: !!s.flags.nohead, title: s.items[0], body: s.items.slice(1) };
     });
   }
   function byKey(key) { return docs().filter(function (d) { return d.key === key; })[0] || null; }
