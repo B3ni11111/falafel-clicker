@@ -620,8 +620,28 @@ window.ART = (function () {
     ctx.putImageData(img, 0, 0);
   }
 
+  /* בנימין נהנה מהרדיו (אושר בסקיצה benny-music-sketch.html): עיניים עצומות כקשתות (^ ^), לחיים מורמות, וגבות רגועות פיקסל אחד גבוה יותר.
+     מקבל את הקנבס של drawVendor ומחזיר קנבס חדש באותו גודל */
+  function vendorBliss(base) {
+    const W = base.width, H = base.height, c = document.createElement('canvas'); c.width = W; c.height = H;
+    const g = c.getContext('2d'); g.drawImage(base, 0, 0);
+    const skin = g.getImageData(28, 13, 1, 1).data, sk = 'rgb(' + skin[0] + ',' + skin[1] + ',' + skin[2] + ')';
+    const px = function (x, y, col) { g.fillStyle = col; g.fillRect(x, y, 1, 1); };
+    [23, 33].forEach(function (cx) {
+      g.fillStyle = sk; g.fillRect(cx - 3, 15, 7, 4);
+      const D = 'rgb(40,24,16)';
+      px(cx - 2, 17, D); px(cx - 1, 16, D); px(cx, 16, D); px(cx + 1, 16, D); px(cx + 2, 17, D);
+      px(cx - 3, 18, 'rgb(180,114,68)'); px(cx + 3, 18, 'rgb(180,114,68)');
+    });
+    g.fillStyle = sk; g.fillRect(19, 11, 8, 4); g.fillRect(30, 11, 8, 4);
+    const B = 'rgb(48,30,22)';
+    for (let x = 19; x <= 26; x++) { px(x, x < 21 || x > 24 ? 12 : 11, B); px(x, x < 21 || x > 24 ? 13 : 12, B); }
+    for (let x = 30; x <= 37; x++) { px(x, x < 32 || x > 35 ? 12 : 11, B); px(x, x < 32 || x > 35 ? 13 : 12, B); }
+    return c;
+  }
+
   /* ================= אייקוני המכתבים בתגליות (48×48) וכפתור הדום =================
-     ארבעה אייקונים שמסלימים עם העלילה (אושרו בסקיצה): מכתב רגיל, טופס, מעטפה ממשלתית, ומכתב מקומט עם כתמי דם.
+     ארבעה אייקונים שמסלימים עם העלילה (אושרו בסקיצה): מכתב רגיל, טופס משרד הבריאות, מעטפה ממשלתית, ומכתב מקומט עם כתמי דם.
      איזה מסמך מקבל איזה אייקון: הדגל {icon=} ב-js/content/clicker/documents.js. */
   function sprite48(draw) {
     const c = document.createElement('canvas'); c.width = c.height = 48;
@@ -649,6 +669,23 @@ window.ART = (function () {
     for (let y = 0; y < 48; y++) for (let x = 0; x < 48; x++) if (!solid(x, y) && (solid(x - 1, y) || solid(x + 1, y) || solid(x, y - 1) || solid(x, y + 1))) px(x, y, '#1b1208');
     return c.toDataURL();
   }
+  // הצלב של משרד הבריאות, מוקטן ל-15×14 מהלוגו (assets/documents/health.png): שורה לכל שורת פיקסלים, צבע לכל פיקסל
+  const CROSS = [
+    ',,,,,198aae,198baf,198baf,188aaf,198aaf,,,,,',
+    ',,,,,178aaf,198bb0,198cb1,188ab0,178ab0,,,,,',
+    ',,,,,1689af,188aaf,188bb0,178ab0,168ab0,,,,,',
+    ',,,,,1789af,188ab0,188bb1,178ab0,1689b0,,,,,',
+    '19689f,18699f,186aa0,176ba1,147ca8,138bab,148dac,158ead,148ead,108ca9,048883,02857e,02857c,02827a,048179',
+    '19689e,196a9f,186a9f,186ba0,1478a6,128ca9,138eab,138fac,128fac,0f8da5,02877f,01857c,02847b,01837a,028279',
+    '18689e,19699f,196aa0,196ba1,1675a5,118ca9,138eab,138fac,1390ad,0d8c9c,02867d,02857b,02847b,02847a,028279',
+    '17669c,18689e,196a9f,1a6ca1,1971a3,138aab,138dab,148fac,148faa,068987,02857c,02847b,02847b,02837a,028179',
+    '17659c,18689d,18699f,1a6ca1,1b6fa4,177aa7,148bab,118ca6,088a8d,03877e,02847b,02837b,02847b,02837a,018179',
+    '16649a,16669c,17689d,186b9f,176c9c,136a8f,0e7187,047877,037973,037c75,02827a,02817a,02827b,02827a,028179',
+    ',,,,,036363,036261,026261,026260,026161,,,,,',
+    ',,,,,036160,03605f,02605f,025f5e,025f5f,,,,,',
+    ',,,,,035f5f,035f5d,025e5d,025d5d,025c5d,,,,,',
+    ',,,,,035d5e,035c5c,025c5c,025b5c,02595b,,,,,',
+  ];
   const LETTERS = {
     letter: function (a) {                                                         // מעטפה רגילה, מהגב
       const rect = a.rect, poly = a.poly, line = a.line;
@@ -660,21 +697,17 @@ window.ART = (function () {
       line(5, 14, 23, 29, '#d6c8a3'); line(42, 14, 24, 29, '#d6c8a3');
       rect(4, 37, 40, 1, '#cbbb93');
     },
-    form: function (a) {                                                           // טופס עם כותרת, תיבות סימון, חתימה וחותמת
-      const rect = a.rect, px = a.px, poly = a.poly, line = a.line, disc = a.disc;
-      poly([[10, 4], [31, 4], [38, 11], [38, 44], [10, 44]], '#f8f3e3');
-      rect(35, 12, 3, 32, '#ded4b8');
-      poly([[31, 4], [38, 11], [31, 11]], '#c9bd9b');
-      rect(13, 8, 15, 4, '#2f4d86'); rect(14, 9, 3, 1, '#9db4e0'); rect(19, 9, 7, 1, '#9db4e0');
-      [16, 22, 28].forEach(function (y, i) {
-        rect(30, y, 4, 4, '#6f6757'); rect(31, y + 1, 2, 2, '#f8f3e3');
-        rect(13, y + 1, 14 - i * 2 + (i === 2 ? 3 : 0), 1, '#9b927d'); rect(16, y + 3, 11 - i, 1, '#c0b79f');
-      });
-      line(31, 17, 32, 19, '#b3201a'); line(32, 19, 35, 15, '#b3201a');
-      rect(13, 34, 9, 1, '#9b927d');
-      rect(13, 40, 11, 1, '#6f6757'); line(14, 38, 16, 36, '#2f4d86'); line(16, 36, 18, 39, '#2f4d86'); line(18, 39, 21, 37, '#2f4d86');
-      for (let i = 0; i < 80; i++) { const t = i / 80 * Math.PI * 2; px(Math.round(30 + 5 * Math.cos(t)), Math.round(37 + 5 * Math.sin(t)), '#b3201a'); }
-      disc(30, 37, 2, '#d8604e'); px(30, 37, '#b3201a');
+    form: function (a) {                                                           // טופס משרד הבריאות בקטן: הצלב מהלוגו, קו בצבעי הצלב, שורות, חתימה וחותמת
+      const rect = a.rect, px = a.px, line = a.line;
+      const PAGE = '#f4f2e8', INK = '#132a4e', GREY = '#8d96a0', TEAL = '#08706e', BARS = ['#05605f', '#08857c', '#1593ad', '#1c6ba1'];
+      rect(8, 2, 32, 44, PAGE); rect(37, 3, 3, 43, '#dcd9c9');
+      CROSS.forEach(function (row, y) { row.split(',').forEach(function (c, x) { if (c) px(16 + x, 4 + y, '#' + c); }); });
+      BARS.forEach(function (c, i) { rect(15 + i * 4, 20, i === 3 ? 6 : 4, 2, c); });
+      rect(17, 24, 14, 1, INK);
+      [[28, 0], [30, 3], [32, 1], [34, 9]].forEach(function (r) { rect(11 + r[1], r[0], 26 - r[1], 1, GREY); });
+      line(11, 41, 13, 39, INK); line(13, 39, 15, 42, INK); line(15, 42, 19, 40, INK);          // חתימה
+      rect(21, 37, 11, 6, TEAL); rect(22, 38, 9, 4, PAGE); rect(23, 39, 2, 2, TEAL); rect(26, 39, 4, 1, TEAL); rect(26, 40, 3, 1, '#6aa9a5');          // חותמת
+      BARS.forEach(function (c, i) { rect(11 + i * 3, 44, i === 3 ? 5 : 3, 1, c); });
     },
     gov: function (a) {                                                            // מעטפה ממשלתית: חומה, שרוך אדום, סמל וחותמת
       const rect = a.rect, poly = a.poly, line = a.line, disc = a.disc;
@@ -735,5 +768,5 @@ window.ART = (function () {
     return doomURL;
   }
 
-  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite, colorwaySprite: colorwaySprite, MATERIAL_COUNT: MATERIALS.length - 1, letterIcon: letterIcon, doomButton: doomButton };
+  return { pixelFalafel: pixelFalafel, drawVendor: drawVendor, vendorBliss: vendorBliss, tintSprite: tintSprite, chipSprite: chipSprite, pepperSprite: pepperSprite, eggplantSprite: eggplantSprite, tierSprite: tierSprite, colorwaySprite: colorwaySprite, MATERIAL_COUNT: MATERIALS.length - 1, letterIcon: letterIcon, doomButton: doomButton };
 })();

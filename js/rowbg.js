@@ -118,19 +118,64 @@ function sceneFryer(g) {
     img.onload = function () {
       FALAFEL_IMG = img;
       const w = rowWidth() || lastW || 320; lastW = w;
-      Object.keys(SCENES).forEach(function (id) { document.documentElement.style.setProperty('--bg-' + id, 'url(' + make(id, w).toDataURL() + ')'); });
+      Object.keys(SCENES).forEach(function (id) { if (!IMG_IDS[id]) document.documentElement.style.setProperty('--bg-' + id, 'url(' + make(id, w).toDataURL() + ')'); });
       if (cb) cb();
     };
     img.src = 'assets/falafel.png';
   }
   function refit() {                                                      // כשרוחב הבסטה משתנה: מציירים מחדש לפי הרוחב החדש
     const w = rowWidth(); if (!w || Math.abs(w - lastW) < 3 || !FALAFEL_IMG) return;
-    lastW = w; Object.keys(SCENES).forEach(function (id) { document.documentElement.style.setProperty('--bg-' + id, 'url(' + make(id, w).toDataURL() + ')'); });
+    lastW = w; Object.keys(SCENES).forEach(function (id) { if (!IMG_IDS[id]) document.documentElement.style.setProperty('--bg-' + id, 'url(' + make(id, w).toDataURL() + ')'); });
   }
   let rafId = 0;
   function scheduleRefit() { cancelAnimationFrame(rafId); rafId = requestAnimationFrame(refit); }
-  window.ROWBG = { ids: Object.keys(SCENES), make: make, build: build, refit: scheduleRefit };
+  /* תמונות רקע מוכנות: כל קובץ assets/rows/row-<מספר הבניין לפי הסדר בחנות>.<png|jpg|jpeg|webp|gif> הופך לרקע של אותו בניין
+     (מחליף את המצויר, או נותן רקע למי שלא היה לו). התמונה ממלאת את גובה השורה ביחס המקורי שלה, צמודה לימין, וחוזרת על עצמה לרוחב אם השורה רחבה ממנה (בלי מתיחה). בלי קובץ: הרקע הרגיל.
+     רשימת הקבצים נקראת מהשרת (רשימת התיקייה), וחוזרת לבדוק שוב בכל פעם שחוזרים ללשונית, אז מספיק לגרור קובץ ולחזור למשחק. */
+  const IMG_IDS = {}, EXTS = ['png', 'jpg', 'jpeg', 'webp', 'gif'];
+  function bldIds() { return (window.GAME && GAME.BUILDINGS) ? GAME.BUILDINGS.map(function (b) { return b.id; }) : Object.keys(SCENES); }
+  function findFiles() {                                                  // מחזיר הבטחה למפה {מספר: שם קובץ}
+    return fetch('assets/rows/', { cache: 'no-store' }).then(function (r) { return r.ok ? r.text() : ''; }).catch(function () { return ''; }).then(function (html) {
+      const found = {}; let m; const re = /href="([^"]*?row-(\d+)\.(png|jpe?g|webp|gif))"/gi;
+      while ((m = re.exec(html))) found[+m[2]] = decodeURIComponent(m[1]).replace(/^.*\//, '');
+      if (Object.keys(found).length || html) return found;
+      return probeBlind();                                                // אין רשימת תיקייה (אירוח אחר): בודקים קובץ-קובץ
+    });
+  }
+  function probeBlind() {
+    const n = bldIds().length, found = {}, jobs = [];
+    for (let i = 1; i <= n; i++) (function (i) {
+      jobs.push(EXTS.reduce(function (p, ext) {
+        return p.then(function (ok) { return ok ? ok : new Promise(function (res) { const im = new Image(); im.onload = function () { res('row-' + i + '.' + ext); }; im.onerror = function () { res(null); }; im.src = 'assets/rows/row-' + i + '.' + ext; }); });
+      }, Promise.resolve(null)).then(function (f) { if (f) found[i] = f; }));
+    })(i);
+    return Promise.all(jobs).then(function () { return found; });
+  }
+  function applyImages() {
+    const ids = bldIds(), stamp = Date.now();
+    return findFiles().then(function (found) {
+      let css = '';
+      ids.forEach(function (id, idx) {
+        const f = found[idx + 1], root = document.documentElement.style;
+        if (f) {
+          IMG_IDS[id] = true; root.setProperty('--bg-' + id, 'url("assets/rows/' + f + '?t=' + stamp + '")');
+          css += '#center .row[data-id="' + id + '"] { background: var(--bg-' + id + ') right top / auto 100% repeat-x; border: 0; box-shadow: none; image-rendering: pixelated; }\n';
+        } else if (IMG_IDS[id]) {                                          // הקובץ נמחק: חוזרים לרקע שמצויר בקוד (או בלי רקע)
+          delete IMG_IDS[id]; root.removeProperty('--bg-' + id);
+        }
+      });
+      let el = document.getElementById('rowbg-images');
+      if (!el) { el = document.createElement('style'); el.id = 'rowbg-images'; document.head.appendChild(el); }
+      el.textContent = css;
+      lastW = 0; refit();                                                  // מציירים מחדש את הרקעים המצוירים שחזרו
+    });
+  }
+  function probeImages() { applyImages(); }
+  window.addEventListener('focus', probeImages);
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) probeImages(); });
+  window.ROWBG = { ids: Object.keys(SCENES), make: make, build: build, refit: scheduleRefit, images: IMG_IDS };
   build();
+  probeImages();
   const st = document.getElementById('view-stand');
   if (st && window.ResizeObserver) new ResizeObserver(scheduleRefit).observe(st);
   window.addEventListener('resize', scheduleRefit);

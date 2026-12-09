@@ -1,0 +1,79 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>סנכרון מילות השיר</title>
+<style>
+  body { margin: 0; min-height: 100vh; display: grid; place-items: center; background: #0d0a08; color: #f2e6c0; font-family: 'Rubik', Arial, sans-serif; }
+  main { width: min(760px, 94vw); text-align: center; }
+  h1 { margin: 0 0 6px; font-size: 26px; color: #e03020; }
+  p { margin: 6px 0; line-height: 1.6; color: #d9c99a; }
+  .big { margin: 18px 0; min-height: 190px; display: grid; place-content: center; gap: 10px; background: #1b1612; border: 3px solid #6a5e4a; padding: 14px; direction: ltr; }
+  #next { font-size: 34px; font-weight: 900; color: #ffe040; }
+  #prev, #after { font-size: 17px; color: #8d8068; min-height: 20px; }
+  .row { display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; margin: 12px 0; }
+  button, a.btn { font: 700 16px 'Rubik', Arial, sans-serif; padding: 10px 18px; cursor: pointer; color: #f2e6c0; background: #4a4034; border: 2px solid #8e8068; text-decoration: none; }
+  button.primary { background: #a02414; border-color: #e8806a; }
+  #info { font-weight: 700; }
+  audio { width: 100%; }
+</style>
+</head>
+<body>
+<main>
+  <h1>סנכרון מילות השיר</h1>
+  <p>לוחצים "להתחיל". כששורה <b>מתחילה להישמע</b> לוחצים <b>רווח ומחזיקים</b>, ו<b>משחררים כשהיא נגמרת</b>. ככה השורה נשארת על המסכים בדיוק כל זמן השירה, ובקטעים בלי מילים מופיעים גלי הסאונד. (לחיצה קצרה מסמנת רק התחלה.) כשהסולו מתחיל לוחצים <b>S</b>, וכשהוא נגמר שוב <b>S</b>. שורה שכתובה כאן ולא שרים אותה? <b>D</b> מדלג עליה. טעות? <b>Backspace</b> מבטל שורה וחוזר כמה שניות.</p>
+  <audio id="audio" controls></audio>
+  <div class="big"><div id="prev"></div><div id="next">...</div><div id="after"></div></div>
+  <p id="info"></p>
+  <div class="row">
+    <button type="button" class="primary" id="start">להתחיל מההתחלה</button>
+    <button type="button" id="mark">שורה (רווח)</button>
+    <button type="button" id="solo">סולו (S)</button>
+    <button type="button" id="skip">לדלג על שורה (D)</button>
+    <button type="button" id="undo">ביטול (Backspace)</button>
+  </div>
+  <div class="row">
+    <button type="button" id="clear">למחוק את הסנכרון</button>
+    <button type="button" id="copy">להעתיק את התזמון</button>
+    <a class="btn" href="doom.html?level=lab">לשלב המעבדה</a>
+  </div>
+</main>
+<script src="js/lyricshow.js"></script>
+<script>
+(async function () {
+  'use strict';
+  const $ = function (id) { return document.getElementById(id); }, audio = $('audio');
+  let song;
+  try { song = await LyricShow.load(); } catch (e) { $('info').textContent = 'קובץ השיר לא נמצא.'; return; }
+  audio.src = song.url;
+  let data = LyricShow.readSync() || { lines: [], ends: [], solo: null }, soloFrom = null, held = null;
+  if (!data.ends) data.ends = [];
+  function draw(note) {
+    const n = data.lines.length, L = song.lines;
+    $('prev').textContent = n ? L[n - 1].text : '';
+    $('next').textContent = n < L.length ? L[n].text : '✓';
+    $('after').textContent = n + 1 < L.length ? L[n + 1].text : '';
+    $('info').textContent = note || (n + ' מתוך ' + L.length + ' שורות מסומנות' + (data.solo ? ', הסולו מסומן' : soloFrom !== null ? ', הסולו מתנגן...' : ''));
+  }
+  const save = function () { LyricShow.writeSync(data.lines.length || data.solo ? data : null); };
+  const empty = function () { return { lines: [], ends: [], solo: null }; };
+  function start() { data = empty(); soloFrom = null; held = null; save(); audio.currentTime = 0; audio.play(); draw(); }
+  function markDown() { if (audio.paused || held !== null || data.lines.length >= song.lines.length) return; data.lines.push(+audio.currentTime.toFixed(2)); held = data.lines.length - 1; data.ends[held] = null; save(); draw('מחזיקים... משחררים כשהשורה נגמרת'); }
+  function markUp() { if (held === null) return; const t = +audio.currentTime.toFixed(2); if (t - data.lines[held] > 0.35) data.ends[held] = t; held = null; save(); draw(); }
+  function solo() { if (audio.paused) return; if (soloFrom === null) { soloFrom = +audio.currentTime.toFixed(2); data.solo = null; } else { data.solo = [soloFrom, +audio.currentTime.toFixed(2)]; soloFrom = null; save(); } draw(); }
+  function skip() { if (data.lines.length >= song.lines.length) return; data.lines.push(null); data.ends[data.lines.length - 1] = null; save(); draw(); }
+  function undo() { if (!data.lines.length) return; held = null; const t = data.lines.pop(); data.ends.length = data.lines.length; if (t !== null) audio.currentTime = Math.max(0, t - 4); save(); draw(); }
+  $('start').onclick = start; $('mark').addEventListener('pointerdown', markDown); $('mark').addEventListener('pointerup', markUp); $('mark').addEventListener('pointerleave', markUp); $('solo').onclick = solo; $('skip').onclick = skip; $('undo').onclick = undo;
+  $('clear').onclick = function () { data = empty(); soloFrom = null; held = null; save(); draw('הסנכרון נמחק. בשלב יש עכשיו תזמון אוטומטי.'); };
+  $('copy').onclick = function () { navigator.clipboard.writeText(JSON.stringify(data)).then(function () { draw('הועתק.'); }, function () { draw(JSON.stringify(data)); }); };
+  document.querySelectorAll('button').forEach(function (b) { b.addEventListener('click', function () { b.blur(); }); });
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) markDown(); } else if (e.code === 'KeyS') solo(); else if (e.code === 'KeyD') skip(); else if (e.code === 'Backspace') { e.preventDefault(); undo(); }
+  });
+  document.addEventListener('keyup', function (e) { if (e.code === 'Space') { e.preventDefault(); markUp(); } });
+  draw();
+})();
+</script>
+</body>
+</html>

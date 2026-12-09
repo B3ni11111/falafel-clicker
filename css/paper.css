@@ -1,0 +1,118 @@
+/* הטפסים הרשמיים והפתק (js/paper.js). כל דף בגודל מכתב קבוע: 560×792 (אותם מספרים ב-PAGE שם). התצוגה במסך מלא מגדילה בזום. */
+.paper, .paper * { box-sizing: border-box; }
+.paper {
+  position: relative; flex: none; display: flex; flex-direction: column; align-items: center;
+  width: 560px; height: 792px; padding: 24px 40px 32px; text-align: right;
+  color: #241c12; font-family: 'Rubik', system-ui, Arial, sans-serif;
+  background-size: 100% 100%; image-rendering: pixelated;
+  box-shadow: 0 0 0 1px #6f6344, 0 10px 26px rgba(0, 0, 0, .55);
+}
+.paper-bsd { position: absolute; top: 14px; right: 22px; font-size: 14px; font-weight: 500; }
+.paper-meta { position: absolute; top: 24px; left: 28px; max-width: 192px; font-size: 10.5px; line-height: 1.55; color: #4a412f; }
+.paper-logo { flex: none; height: 87px; width: auto; image-rendering: auto; }
+.paper-dept { margin-top: 5px; font-size: 11.5px; font-weight: 700; text-align: center; }
+
+/* קו מפריד בין הלוגו לכותרת: לא מגיע עד הקצוות */
+.paper-rule { position: relative; width: 52%; height: 2px; margin: 12px 0 10px; }
+
+.paper-head { margin: 0; text-align: center; font-family: 'Secular One', 'Rubik', sans-serif; font-weight: 400; line-height: 1.35; }
+.paper-head span { display: block; font-size: 14.25px; }
+.paper-head span + span { font-size: 16.5px; text-wrap: balance; }
+
+/* גוף המכתב: גודל הכתב נקבע ב-JS לפי כמות הטקסט, וכל השאר ביחס אליו (em) */
+.paper-body { flex: 1; min-height: 0; overflow: hidden; align-self: stretch; padding-top: .9em; line-height: 1.42; }
+.paper-body p { margin: 0 0 .42em; }
+.paper-body .pb-subject { margin: .1em 0 .8em; text-align: center; font-weight: 700; font-size: 1.07em; text-decoration: underline; text-underline-offset: 3px; text-wrap: balance; }
+.paper-body .pb-section { margin: .65em 0 .3em; font-weight: 700; }
+.paper-body .pb-section::before { content: attr(data-num) ' '; }
+.paper-body .pb-bullet, .paper-body .pb-num { position: relative; margin-bottom: .12em; padding-right: 20px; }
+.paper-body .pb-bullet::before { content: ''; position: absolute; right: 5px; top: .55em; width: 5px; height: 5px; background: currentColor; }
+.paper-body .pb-num::before { content: attr(data-num); position: absolute; right: 2px; font-weight: 700; }
+.paper-body .pb-bullet + .pb-p, .paper-body .pb-num + .pb-p, .paper-body .pb-bullet + .pb-section, .paper-body .pb-num + .pb-section { margin-top: .6em; }
+.paper-body .pb-note { margin-top: .75em; font-size: .93em; color: #453c2c; }
+.paper-next { padding-top: 46px; }
+.paper-pageno { position: absolute; left: 0; right: 0; bottom: 24px; font-size: 10px; text-align: center; color: #6a604b; }
+
+/* תחתית הדף האחרון: חתימת היד והחותמת בצד שמאל, והחתימה המודפסת לידן */
+.paper-foot { position: relative; flex: none; align-self: stretch; min-height: 74px; display: flex; align-items: flex-end; gap: 10px; margin-bottom: 4px; direction: ltr; }
+.paper-mark { position: relative; flex: none; width: 150px; height: 74px; }
+.paper-signed { flex: 0 1 auto; min-width: 0; padding-bottom: 8px; font-size: 11.5px; line-height: 1.4; text-align: right; }
+.paper-signed div:first-child { margin-bottom: 2px; }
+.paper-sign { position: absolute; left: 4px; bottom: 17px; width: 71px; height: 29px; }
+.paper-line { position: absolute; left: 2px; bottom: 16px; width: 75px; height: 1px; background: repeating-linear-gradient(90deg, #4a412f 0 2px, transparent 2px 4px); }
+.paper-stamp { position: absolute; left: 52px; bottom: 3px; height: auto; mix-blend-mode: multiply; image-rendering: auto; }
+
+.paper-band { position: absolute; left: 15%; right: 15%; bottom: 13px; height: 6px; }
+
+/* מסמך באנגלית (מסמך המחקר של קרב הבוס): משמאל לימין, ושורה שסומנה במרקר */
+.paper[dir=ltr] { text-align: left; }
+.paper[dir=ltr] .paper-body .pb-bullet, .paper[dir=ltr] .paper-body .pb-num { padding-right: 0; padding-left: 20px; }
+.paper[dir=ltr] .paper-body .pb-bullet::before { right: auto; left: 5px; }
+.paper[dir=ltr] .paper-body .pb-num::before { right: auto; left: 2px; }
+.pb-mark { padding: 0 3px; font-weight: 700; background: linear-gradient(transparent 6%, #ffe83a 6% 94%, transparent 94%); -webkit-box-decoration-break: clone; box-decoration-break: clone; }
+
+/* ----- עירייה: כחול כהה, קו עם ריבוע בכל קצה ----- */
+.paper-city .paper-head { color: #1c2a58; }
+.paper-city .paper-rule { background: #22305f; }
+.paper-city .paper-rule::before, .paper-city .paper-rule::after { content: ''; position: absolute; top: -2px; width: 6px; height: 6px; background: #22305f; }
+.paper-city .paper-rule::before { left: -6px; }
+.paper-city .paper-rule::after { right: -6px; }
+.paper-city .paper-band { height: 7px; border-top: 3px solid #22305f; border-bottom: 1px solid #22305f; }
+
+/* ----- משרד הבריאות: הקו והפס התחתון בצבעי הצלב ----- */
+.paper-health .paper-logo { height: 95px; }
+.paper-health .paper-head { color: #132a4e; }
+.paper-health .paper-rule { height: 4px; background: linear-gradient(90deg, #05605f 0 25%, #08857c 25% 50%, #1593ad 50% 75%, #1c6ba1 75%); }
+.paper-health .paper-band { left: 40px; right: auto; width: 96px; background: repeating-linear-gradient(90deg, #1c6ba1 0 18px, transparent 18px 20px, #1593ad 20px 38px, transparent 38px 40px, #08857c 40px 58px, transparent 58px 60px, #05605f 60px 78px, transparent 78px 96px); }
+
+/* ----- ממשלה: מסגרת כפולה מסביב לדף, וקו כפול עם מעוין באמצע ----- */
+.paper-gov { padding: 30px 44px; }
+.paper-gov.paper-next { padding-top: 46px; }
+.paper-gov .paper-meta { top: 28px; left: 30px; }
+.paper-gov .paper-pageno { bottom: 23px; }
+.paper-gov .paper-logo { height: 98px; }                                          /* קצת גדול יותר, כדי שיראו את המשקפיים והשפם */
+.paper-gov::before { content: ''; position: absolute; inset: 11px; border: 3px solid #223064; outline: 1px solid #223064; outline-offset: -7px; pointer-events: none; }
+.paper-gov .paper-head { color: #17224e; }
+.paper-gov .paper-rule { height: 5px; border-top: 2px solid #223064; border-bottom: 1px solid #223064; }
+.paper-gov .paper-rule::after { content: ''; position: absolute; left: 50%; top: -3px; width: 7px; height: 7px; margin-left: -4px; background: #223064; transform: rotate(45deg); box-shadow: 0 0 0 3px #e9e2cc; }
+.paper-gov .paper-band { display: none; }
+
+/* ----- המכתב הממשלתי המקומט (PAPER.letter): הצורה, המסגרת, הקמטים והדם מצוירים בקנבס ----- */
+.letter, .letter * { box-sizing: border-box; }
+.letter {
+  position: relative; flex: none; width: 560px; text-align: right; color: #241c12; font-family: 'Rubik', system-ui, Arial, sans-serif;
+  transform: rotate(-1.1deg); filter: drop-shadow(0 11px 12px rgba(0, 0, 0, .6));
+}
+.letter > canvas { position: absolute; inset: 0; width: 100%; height: 100%; image-rendering: pixelated; pointer-events: none; }
+.letter-base { z-index: 0; }
+.letter-in { position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center; min-height: 792px; padding: 41px 50px 30px; }
+.letter > .letter-wrinkle { z-index: 2; }
+.letter > .letter-blood { z-index: 3; mix-blend-mode: multiply; }
+.letter .paper-logo { height: 80px; transform: rotate(-3.5deg) skewX(2.5deg); }
+.letter-rule { flex: none; align-self: stretch; height: 20px; }
+.letter .paper-head { color: #17224e; transform: rotate(1.2deg) skewY(-.5deg); }
+.letter .paper-foot { display: block; height: 70px; min-height: 0; margin: -42px 0 0; }          /* החתימה עולה לצד השורות האחרונות הקצרות. אם הן ארוכות, JS מוריד אותה (letter.fit) */
+
+/* כתב היד */
+.letter-hand { flex: 1; align-self: stretch; padding-top: .55em; font-family: 'Gveret Levin', 'Amatic SC', cursive; font-size: 18px; line-height: 1.22; color: #171a36; }
+.hw-stain { display: inline-block; width: 70px; height: 1.2em; vertical-align: bottom; }
+.letter-hand p { width: fit-content; max-width: 100%; }          /* כל שורה נוטה סביב האמצע של עצמה, אחרת שורה קצרה קופצת על שכנתה */
+.hw-word { position: relative; display: inline-block; white-space: nowrap; }
+.hw-word i { display: inline-block; font-style: normal; }
+.hw-word.hard { color: #0b0c20; text-shadow: .7px 0 currentColor, 0 .6px currentColor; }
+.hw-word.struck::after { content: ''; position: absolute; left: -2px; right: -2px; top: 52%; height: 2px; background: currentColor; transform: rotate(var(--slash, -3deg)); box-shadow: 0 3px 0 -1px currentColor; }
+
+.letter-falafel { position: absolute; left: 50px; bottom: -6px; width: 84px; height: auto; opacity: .88; mix-blend-mode: multiply; transform: rotate(-13deg); }
+
+/* ----- תצוגה במסך מלא (PAPER.view): הדפים אחד ליד השני מימין לשמאל, ומסך צר מוריד שורה ----- */
+.paper-view { position: fixed; inset: 0; z-index: 100; display: flex; overflow: auto; padding: 0; background: rgba(12, 8, 5, .9); -webkit-user-select: text; user-select: text; }
+.paper-pages { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 22px; margin: auto; padding: 18px; }
+.paper-view .letter { margin: 4px 0; }
+.paper-close { position: fixed; top: 12px; left: 14px; z-index: 5; width: 40px; height: 40px; font: 700 18px 'Rubik', Arial, sans-serif; color: #f1e4bd; background: #3e2d1a; border: 2px solid #8a6a3a; border-radius: 8px; cursor: pointer; }
+.paper-close:hover { background: #55401f; }
+/* ההבזק לפני הטחינה: המסמך עולה, ומתקרבים לשורה המסומנת */
+.paper-view.flashback { overflow: hidden; background: rgba(22, 15, 4, .96); }
+.paper-view.flashback .paper-pages { transition: transform 1.2s cubic-bezier(.45, 0, .2, 1); }
+.paper-view.flashback .paper { filter: sepia(.2) contrast(1.06); }
+.paper-measure { position: fixed; left: -3000px; top: 0; width: 600px; visibility: hidden; pointer-events: none; }
+.paper-measure .paper, .paper-measure .letter { margin-bottom: 10px; }

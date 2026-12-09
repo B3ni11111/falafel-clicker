@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl"><head><meta charset="utf-8"><title>סקיצה: הטלפון</title>
+<style>body{margin:0;background:#000;color:#ccc;font-family:Arial,sans-serif}#one{display:block;margin:12px auto;width:960px;max-width:100%;image-rendering:pixelated}#bar{text-align:center}button{font-size:16px;margin:4px}</style></head>
+<body><canvas id="one" width="320" height="168"></canvas><div id="bar"><button id="play">נגן / עצור</button><button id="again">מההתחלה</button> <span id="at"></span></div>
+<script src="js/systems/content.js"></script><script src="js/content/doom/boss.js"></script><script src="js/doom-art.js"></script><script src="js/doom-phone.js"></script>
+<script>
+/* מנגן את סצנת הטלפון לבד, על רקע זמני, לפי זמני השיר. הציור עצמו הוא של המשחק: js/doom-phone.js */
+const Q = { ring: 113.96, up: 114.86, rage: 118.7, hang: 121.48 };
+const grid = /grid=1/.test(location.search);
+const benny = new Image(); benny.src = 'assets/doom/benny.png';
+const clamp = (v, a, b) => v < a ? a : v > b ? b : v, ease = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); };
+const T = id => window.CONTENT.get(id).show;
+const anger = s => s < Q.rage ? 0 : s < Q.hang ? 0.3 + 0.7 * ease((s - Q.rage) / Math.max(0.3, Q.hang - Q.rage - 0.5)) : Math.max(0, 1 - (s - Q.hang) * 1.6);
+function scene(g, s) {
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = '#10130f'; g.fillRect(0, 0, 320, 168);
+  let gr = g.createRadialGradient(160, 60, 10, 160, 60, 190); gr.addColorStop(0, 'rgba(120,160,90,0.42)'); gr.addColorStop(1, 'rgba(0,0,0,0)'); g.fillStyle = gr; g.fillRect(0, 0, 320, 168);
+  const mad = anger(s); if (mad > 0) { gr = g.createRadialGradient(160, 84, 55, 160, 84, 190); gr.addColorStop(0, 'rgba(160,0,0,0)'); gr.addColorStop(1, 'rgba(160,0,0,' + ((0.14 + 0.42 * mad) * (0.8 + 0.2 * Math.sin(s * 10))).toFixed(3) + ')'); g.fillStyle = gr; g.fillRect(0, 0, 320, 168); }
+  window.DOOM_PHONE.draw(g, { s: s, ring: Q.ring, up: Q.up, hang: Q.hang, shake: Q.rage, mad: mad, clock: s, look: 0, benny: benny, text: { name: T('boss.phone.name'), in: T('boss.phone.in'), end: T('boss.phone.end') } });
+  g.fillStyle = '#000'; g.fillRect(0, 0, 320, 11); g.fillRect(0, 160, 320, 8);
+}
+const FROM = Q.ring - 0.2, TO = Q.hang + 1.1, FPS = 15, COLS = 6;
+window.onload = function () {
+  const one = document.getElementById('one'), g = one.getContext('2d');
+  window.DOOM_ART.hands.ready(function () {
+    if (grid) {                                              // כל הפריימים על קנבס אחד, לצילום
+      const n = Math.ceil((TO - FROM) * FPS), big = document.createElement('canvas'); big.width = COLS * 640; big.height = Math.ceil(n / COLS) * 402;
+      const b = big.getContext('2d'); b.imageSmoothingEnabled = false;
+      for (let k = 0; k < n; k++) { scene(g, FROM + k / FPS); b.drawImage(one, (k % COLS) * 640, Math.floor(k / COLS) * 402, 640, 402); }
+      document.body.innerHTML = ''; document.body.appendChild(big); big.style.display = 'block'; return;
+    }
+    one.style.height = '603px';
+    let s = FROM, run = true, last = null;
+    document.getElementById('play').onclick = () => { run = !run; };
+    document.getElementById('again').onclick = () => { s = FROM; run = true; };
+    (function loop(t) { if (run && last !== null) s += Math.min(0.05, (t - last) / 1000); last = t; if (s > TO + 0.6) s = FROM; scene(g, s); document.getElementById('at').textContent = s.toFixed(2); requestAnimationFrame(loop); })(0);
+  });
+};
+</script></body></html>
